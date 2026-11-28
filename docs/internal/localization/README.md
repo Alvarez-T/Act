@@ -6,7 +6,7 @@
 > **2026-11-28** (user, gallery review GR9): ⚑LZ27 not needed now; ⚑LZ35–LZ42 approved as recommended; ⚑LZ43 left for
 > later; ⚑LZ44 answered by GR9 (gallery texts move to keys). Run-time language switch designed and built: ⚑LZ45–LZ50
 > approved (LZ46 with the simpler `{g:GalleryText Name}` syntax the user asked for, LZ49 revised after the user asked to
-> store the choice where views keep what they remember); ⚑LZ51–LZ52 pending (§3.8, log §7).
+> store the choice where views keep what they remember); ⚑LZ51–LZ52 pending (§3.8, log §7). GR9 phase 3 (controls and shell follow a switch): ⚑LZ53–LZ59 decided by recommendation.
 > Prefix `LZ` was unused.
 > Origin: review of the Rules "why" plan ([validation/14](../validation/14-explanations-for-ui.md)) against
 > `_ignore/SaleScenario`. The user found the plan too dependent on strings (`[Situation("sale")]`, `"stock.out"`,
@@ -200,7 +200,7 @@ Layer order becomes core → Localization → Validation → … Libraries that 
 contracts; composition roots reference the engine. Alternative: keep the ~250-line renderer in core and add only the
 generator package (smaller move, but behaviour stays in core against the core rule).
 
-### 3.8 Run-time language switch (⚑LZ45–LZ52)
+### 3.8 Run-time language switch (⚑LZ45–LZ59)
 
 The UI read its texts when a template was applied (`{x:Static loc:UiStrings.X}`) or a control was built, so a language
 change needed a restart. Built 2026-11-28 (GR9 phase 1):
@@ -292,6 +292,13 @@ announces all its properties after a switch (rare, but every binding re-reads); 
 | LZ50 ✅ | Controls that set texts in C# once (about 60 files, other sessions editing them) (approved 2026-11-28) | mechanism now (`BindText`, templates swept); the C# sweep runs in GR9 phase 3 with the gallery pages | sweep now (merge conflicts) | 3.8 |
 | LZ51 ⚑ | Who owns a language preference beyond one device | YFex.Tenancy scoped setting as the default language of a tenant or store, the per-user `IFormStore` choice above it (today); YFex.Profiling only if it gains user preferences | a language field in YFex.Profiling's profile; YFex.Authentication account settings | 3.8 |
 | LZ52 ⚑ | `IFormStore` now holds a non-form preference (the language) | keep the name, its doc says "what forms and views remember per user" | rename to `IViewStore` / `IUiPreferenceStore` (breaking in Mvvm, UI.Forms, apps) | 3.8 |
+| LZ53 ✅ | How a control redoes texts it builds in C# (decided by recommendation 2026-11-28, GR9 phase 3) | internal `RedoOnCultureChange(static c => …)`: the control's own update method again, on the UI thread, listener kept with the control in a `ConditionalWeakTable` and held weakly by the locator | each control implements `ICultureListener` (60+ class declarations touched, thread checks repeated) | 3.8 |
+| LZ54 ✅ | Inputs after a switch (decided by recommendation 2026-11-28, GR9 phase 3) | a value is shown again in the new format, also in a focused field when its text came from the value (focus returns to the field after the menu closes); text the user typed is left alone; the control's own pattern hint changes, an app's placeholder stays | skip focused fields (stays stale in the common case); re-parse typed text in the new culture (changes what the user typed) | 3.8 |
+| LZ55 ✅ | Data grid cells (decided by recommendation 2026-11-28, GR9 phase 3) | realized rows rebuild their cells after a switch (a bound cell formats only when bound); drawn rows drop their layout cache | re-read only reader cells (bound `StringFormat` cells stay stale) | 3.8 |
+| LZ56 ✅ | Formatted texts kept on screen from code (decided by recommendation 2026-11-28, GR9 phase 3) | public `BindText(target, property, Func<string>)` next to the key overload | app-local helpers per page | 3.8 |
+| LZ57 ✅ | Choice labels in the gallery (decided by recommendation 2026-11-28, GR9 phase 3) | keys per enum value named `<EnumType><Value>`, resolved through the generated `Ids` (no hand map), `ValueLabel.Of` attached property; font names are product names | rebuild the choice lists on a switch (resets the bound selections) | 3.8 |
+| LZ58 ✅ | Open tab titles (decided by recommendation 2026-11-28, GR9 phase 3) | `YPageDockItem` re-reads the visible route's `IRoute.DisplayName` (routes compute it on read) | NavigatR re-announcing its state after a switch (a NavigatR change for a UI concern) | 3.8 |
+| LZ59 ✅ | YFex.State API (decided by recommendation 2026-11-28, GR9 phase 3) | `protected RaiseAllPropertiesChanged()` + public `ValidationBag.RaiseMessagesChanged()` (the bag raises for its own paths) | a public enumeration of the bag's paths for the Mvvm layer | 3.8 |
 
 ## 5. Ecosystem fit
 
@@ -678,3 +685,9 @@ Tests close each phase (00-start-here §3); AOT smoke for the new repo.
   - **Verified:** probe in both languages (switch from the title bar, open page, header, nav, view-model plural and money
     format change in place; short window and dark lint), `LanguageSwitchTests` (5) and `GalleryLanguageTests` (1).
   - **Left for phase 3:** see the GR9 plan (`YFex.UI/docs/plans/gallery-review-2026-11-28.md`, "GR9 phase 3 list").
+- **2026-11-28, GR9 phase 3 (sessions loc-controls, loc-pages-a, loc-pages-b; merged into main)** — every gallery page,
+  the shell and the controls follow a run-time switch: controls redo C#-built texts through `RedoOnCultureChange` (⚑LZ53),
+  inputs, grid cells and formatted texts re-format (⚑LZ54–LZ56), choice labels keyed per enum value (⚑LZ57), open tab
+  titles re-read the route (⚑LZ58); `UiStrings` removed. ⚑LZ47 finished: YFex.State `MvvmStateObject.RaiseAllPropertiesChanged()`
+  and `ValidationBag.RaiseMessagesChanged()` (⚑LZ59), the Mvvm stop-gap removed. Record: YFex.UI
+  `docs/plans/gallery-review-2026-11-28.md` § "GR9 phase 3". Next: phase 4 = LZ-P7 enforcement.
