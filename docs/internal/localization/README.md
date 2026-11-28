@@ -3,6 +3,10 @@
 > Status: **APPROVED IN PART 2026-11-20.** ⚑LZ1–LZ7 approved (LZ2 and LZ10 as revised in §3.2–§3.3: every language lives in
 > files), plus sectioned language files and cultures pt-BR + en. 2026-11-21: ⚑LZ12, LZ13, LZ14, LZ26 approved; LZ11 withdrawn;
 > LZ15 folded into ⚑LZ28; Rules simplifications S1–S5 recorded as ⚑LZ28–LZ33; later the same day ⚑LZ9, LZ16, LZ28–LZ34 approved; the rest pending. **LZ-P4 built and closed 2026-11-21** (log §7). ⚑LZ8, LZ17–LZ25 approved 2026-11-21; ⚑LZ27 waits for a later review. LZ-P1, LZ-P2 and LZ-P3 **built 2026-11-20, uncommitted** (repo `YFex.Localization`; log: §7).
+> **2026-11-28** (user, gallery review GR9): ⚑LZ27 not needed now; ⚑LZ35–LZ42 approved as recommended; ⚑LZ43 left for
+> later; ⚑LZ44 answered by GR9 (gallery texts move to keys). Run-time language switch designed and built: ⚑LZ45–LZ50
+> approved (LZ46 with the simpler `{g:GalleryText Name}` syntax the user asked for, LZ49 revised after the user asked to
+> store the choice where views keep what they remember); ⚑LZ51–LZ52 pending (§3.8, log §7).
 > Prefix `LZ` was unused.
 > Origin: review of the Rules "why" plan ([validation/14](../validation/14-explanations-for-ui.md)) against
 > `_ignore/SaleScenario`. The user found the plan too dependent on strings (`[Situation("sale")]`, `"stock.out"`,
@@ -196,6 +200,42 @@ Layer order becomes core → Localization → Validation → … Libraries that 
 contracts; composition roots reference the engine. Alternative: keep the ~250-line renderer in core and add only the
 generator package (smaller move, but behaviour stays in core against the core rule).
 
+### 3.8 Run-time language switch (⚑LZ45–LZ52)
+
+The UI read its texts when a template was applied (`{x:Static loc:UiStrings.X}`) or a control was built, so a language
+change needed a restart. Built 2026-11-28 (GR9 phase 1):
+
+| Piece | Where | What |
+|---|---|---|
+| `CultureSwitch` (public) | YFex.Localization | one per app (DI singleton): `Cultures`, `Culture`, `FormatCulture`, `Set(culture, formats?)` sets the process defaults and the thread's cultures and raises `Changed`; `Match("pt-PT")` → the offered `pt-BR` |
+| `Ids` enum + `KeyOf(Ids)` | YFex.Localization generator | every `[Messages]` class's plain keys by name, for XAML and settings (keys with arguments are left out); YFL0010 also covers members named `Ids` / `KeyOf` |
+| `CultureLocator`, `ICultureListener` (internal) | YFex.UI.Public | the platform hands it the app's switch; listeners are held weakly and told after each switch |
+| `CulturePreference` (internal) | YFex.UI.Public | the choice in the app's per-user `IFormStore` under `ui/culture`; restored before the first window, saved after each switch |
+| `MessageTextExtension`, `BindText`, `{loc:UiText X}` | YFex.Avalonia | a live binding per text; control templates moved from `x:Static` (79 uses) |
+| `<Class>Extension` per `[Messages]` class | YFex.UI generator | `{g:GalleryText HomeTitle}`: IDE completion from `Ids`, build error on a wrong name |
+| `ViewModel.OnCultureChanged()` | YFex.Mvvm | weak listener; announces every property (empty name), so `Title => Text(Key)` and formatted values are read again |
+
+```xml
+<!-- before: read once -->
+<YButton ToolTip.Tip="{x:Static loc:UiStrings.Close}" />
+<TextBlock Text="Buttons" />
+<!-- after: follows the language -->
+<YButton ToolTip.Tip="{loc:UiText Close}" />
+<TextBlock Text="{vm:ActionsText Buttons}" />
+```
+
+```csharp
+services.AddSingleton(new CultureSwitch([CultureInfo.GetCultureInfo("pt-BR"), CultureInfo.GetCultureInfo("en")]))
+        .AddSingleton<IFormStore>(new KeyValueFormStore(new FileSystemKeyValueStore(folder)));   // remembers the choice
+YFexAvaloniaServices.Register(provider);   // restores it, then follows every switch
+
+[Computed] public string SavedText => catalog.Format(ActionsText.SavedTimes, SavedCount, CultureInfo.CurrentUICulture);
+```
+
+Cons: every live text is a binding with a small subscription object (weakly listed, purged on growth); a base view model
+announces all its properties after a switch (rare, but every binding re-reads); controls that set texts in C# once
+(about 60 files) still show the old language until they move to `BindText` (⚑LZ50, phase 3).
+
 ## 4. Decisions (⚑, all pending)
 
 | ⚑ | Topic | Proposal (recommended first) | Rejected alternatives | § |
@@ -226,7 +266,7 @@ generator package (smaller move, but behaviour stays in core against the core ru
 | LZ24 ✅ | `IStringLocalizer` bridge | optional `YFex.Localization.Extensions` (ASP.NET hosts, third-party components) | none; or make it the main API | 3.7 |
 | LZ25 ✅ | Personal data in arguments | arguments of `[Sensitive]` types are masked when a text is formatted for logs or AI; shown in the UI | always shown | 5 |
 | LZ26 ✅ | Ambient catalog | DI-provided `IMessageCatalog` + culture per call; remove `ErrorItem`'s static catalog setter | static global catalog (today, `YFex.State/Validation/ErrorItem.cs:55`) | 5 |
-| LZ27 ⏸ | Shipped identities file (**review later**, user 2026-11-21; not part of LZ-P7 until reviewed) | generator writes `Identities.Shipped.txt`; removing or renaming a shipped id is an error unless declared as moved (like PublicApiAnalyzers) — enables derived ids later | none (rely on explicit literals, ⚑LZ3) | 3.2 |
+| LZ27 ⊘ | Shipped identities file (**not needed now**, user 2026-11-28: explicit literals ⚑LZ3 protect stored ids; reopen if derived ids come back) | generator writes `Identities.Shipped.txt`; removing or renaming a shipped id is an error unless declared as moved (like PublicApiAnalyzers) — enables derived ids later | none (rely on explicit literals, ⚑LZ3) | 3.2 |
 | LZ28 ✅ | Rule-set outputs (S1; replaces `DerivedField` and ⚑LZ15) | `[Output]` static methods in the rule set, like `LineBase`: `[Output(After = nameof(Payment))] public static Money InstallmentValue(in SaleSituation s, in RunningTotals<Money> t) => …`; types from the signature (mismatch = compile error), generated ids and handles `SaleRules.Outputs.X`, `decision.Value(…)`, `Explanation.ForOutput(…)`, `ForObject()` | keep `DerivedField.After(stage, "Name", lambda)` (run-time type check, shared mutable object, "belongs to another rule set"); `RuleOutput<T>` fields | 3.6 |
 | LZ29 ✅ | Output name (S1a) | derived from the method name — checked 2026-11-21: output names are not stored (Rules.Dynamic specs bind only situation fields, `RuleStoreSchema` keeps cells in the payload; names match only at build time, `[ConstraintsFrom]` / table columns) | always explicit; derived + shipped-identities file (⚑LZ27) | 3.6 |
 | LZ30 ✅ | One directive vocabulary (S2; with ⚑LZ12) | table columns use attributes named like the `DirectiveWriter` methods: `[LimitMax(…)]`, `[LimitMin(…)]`, `[Grant(…)]`, `[Decrease(AdjustTarget.Line)]`, `[Deny(Keys.X)]`; `DirectiveKind` stays internal for the engine and Rules.Dynamic | `[Then(DirectiveKind.LimitMax, "Installments")]` (today) | 3.6 |
@@ -234,16 +274,24 @@ generator package (smaller move, but behaviour stays in core against the core ru
 | LZ32 ✅ | Typed field handles in Rules (S4) | `RuleParameter(…, editableAt: [SaleSituation.Fields.Tenant])`; attribute arguments keep `nameof` (constants required) | `nameof` string arrays (today) | 3.6 |
 | LZ33 ✅ | Rule method shapes (S5) | leave as is: marker `IRule<TS>` + generator check YFR0010 | `static abstract` / `static virtual` members (two interfaces for the with/without `RuleContext` shapes) | 3.6 |
 | LZ34 ✅ | Rules API documentation (user requirement 2026-11-21) | every public attribute, property, method and type of YFex.Rules gets a short `<summary>` and, where usage isn't obvious, an `<example><code>` (all-projects.md); the Rules generator writes `///` docs on every member it emits — `Fields.X`, `Outputs.X`, `Tables.X`, stage and group handles — saying what it is, where it comes from (`[Output]` method, `Stage.First("items")`, table code) and its title from the pt-BR file when there is one; partial members keep the doc on the user's declaring part | docs only on hand-written types | 3.6 |
-| LZ35 ⚑ | How devices get the text feed | YFex.Offline's site feed carries `MessageTextChange` (signed like rule data, one feed per site) | each app calls the server's `GetChangesAsync` over its own transport (today) | 7 |
-| LZ36 ⚑ | Who records text edits | `SqlMessageTextStore` edits also go to YFex.Audit (who changed a tenant's wording, before/after) | the edit log's `edited_by`/`edited_at` columns are enough (today) | 7 |
-| LZ37 ⚑ | Duplicate in-memory text stores | YFex.Tenancy's `InMemoryMessageTextStore` stays for tests only; the two adapters keep their own dictionary (about 20 lines each) | one shared in-memory store type, but core holds no behaviour and Data/Persistence must not reference Tenancy | 7 |
-| LZ38 ⚑ | Edit log growth | no compaction: edits are rare | `CompactAsync` keeping the latest row per text (devices below the cut then reload in full) | 7 |
-| LZ39 ⚑ | Built-in validation codes (LZ-P0) | one `BuiltInCodes` class in YFex.Validation; `Fluent.cs` uses it | keep literals, exempt `Fluent.cs` | [02](02-lz-p0-inventory.md) §6 |
+| LZ35 ✅ | How devices get the text feed (approved 2026-11-28) | YFex.Offline's site feed carries `MessageTextChange` (signed like rule data, one feed per site) | each app calls the server's `GetChangesAsync` over its own transport (today) | 7 |
+| LZ36 ✅ | Who records text edits (approved 2026-11-28) | `SqlMessageTextStore` edits also go to YFex.Audit (who changed a tenant's wording, before/after) | the edit log's `edited_by`/`edited_at` columns are enough (today) | 7 |
+| LZ37 ✅ | Duplicate in-memory text stores (kept as is, 2026-11-28) | YFex.Tenancy's `InMemoryMessageTextStore` stays for tests only; the two adapters keep their own dictionary (about 20 lines each) | one shared in-memory store type, but core holds no behaviour and Data/Persistence must not reference Tenancy | 7 |
+| LZ38 ✅ | Edit log growth (no compaction, 2026-11-28) | no compaction: edits are rare | `CompactAsync` keeping the latest row per text (devices below the cut then reload in full) | 7 |
+| LZ39 ✅ | Built-in validation codes (LZ-P0; approved 2026-11-28) | one `BuiltInCodes` class in YFex.Validation; `Fluent.cs` uses it | keep literals, exempt `Fluent.cs` | [02](02-lz-p0-inventory.md) §6 |
 | LZ40 ✅ | Engine rule codes (approved 2026-11-21 with ⚑RX24: one `[Messages] RuleText` class in YFex.Rules replaces the `RuleMessages` switch; `rules.decision.mismatch` in YFex.Cqrs) (`rules.table.*`, `rules.decision.mismatch`) | `[Messages]` keys in YFex.Rules / YFex.Cqrs | literals with an exemption | [02](02-lz-p0-inventory.md) §6 |
-| LZ41 ⚑ | `FieldPath` literals naming DTO members (31 in src) | `nameof` / generated `Fields` | keep literals | [02](02-lz-p0-inventory.md) §6 |
-| LZ42 ⚑ | Which literal texts are UI texts | ProblemDetails titles, chart defaults, libsecret label become keys; operator/developer texts exempt via an attribute (`[DeveloperText]`) | localize all; exempt by namespace | [02](02-lz-p0-inventory.md) §6 |
-| LZ43 ⚑ | Apps (YFex.LoggY views, YFex.Devices.Manager menus) | warning as samples; LoggY to keys when next worked on | out of LZ-P7 scope | [02](02-lz-p0-inventory.md) §6 |
-| LZ44 ⚑ | Gallery texts (970 XAML + 110 C#) | warning only | move to keys | [02](02-lz-p0-inventory.md) §6 |
+| LZ41 ✅ | `FieldPath` literals naming DTO members (31 in src; approved 2026-11-28) | `nameof` / generated `Fields` | keep literals | [02](02-lz-p0-inventory.md) §6 |
+| LZ42 ✅ | Which literal texts are UI texts (approved 2026-11-28) | ProblemDetails titles, chart defaults, libsecret label become keys; operator/developer texts exempt via an attribute (`[DeveloperText]`) | localize all; exempt by namespace | [02](02-lz-p0-inventory.md) §6 |
+| LZ43 ⏸ | Apps (YFex.LoggY views, YFex.Devices.Manager menus; **left for later**, user 2026-11-28: not part of LZ-P7) | warning as samples; LoggY to keys when next worked on | out of LZ-P7 scope | [02](02-lz-p0-inventory.md) §6 |
+| LZ44 ✅ | Gallery texts (970 XAML + 110 C#; **answered by GR9** 2026-11-28: the gallery is multi-language, pt-BR + en, with a language switch) | move to keys: shell, catalog and the Actions page in phase 1, every page in phase 3 | warning only | [02](02-lz-p0-inventory.md) §6 |
+| LZ45 ✅ | Where the run-time language switch lives (approved 2026-11-28) | public `CultureSwitch` in YFex.Localization (DI singleton; sets the thread defaults; `Changed`); YFex.UI's internal `CultureLocator` listens, app code injects it | a YFex.UI.Public `IUiLanguage` per platform; app code only | 3.8 |
+| LZ46 ✅ | How XAML texts update (approved 2026-11-28 with the user's simplification) | a live markup extension per `[Messages]` class, `{g:GalleryText HomeTitle}`: the Localization generator emits `Ids` + `KeyOf`, the YFex.UI generator the extension; templates `{loc:UiText X}`; C# `BindText(property, key)` | `{Text {x:Static g:GalleryText.HomeTitle}}` (nested, verbose); rebuild views on a switch (state lost); string-key indexer binding (magic strings, reflection) | 3.8 |
+| LZ47 ✅ | View-model texts after a switch (approved 2026-11-28) | `YFex.Mvvm.ViewModel` listens weakly, calls `OnCultureChanged()` and announces every property; request to YFex.State for a protected `RaiseAllPropertiesChanged` (stop-gap: `OnChanged` with an id no class knows) | opt-in per view model | 3.8 |
+| LZ48 ✅ | Number and date formats (approved 2026-11-28) | `Set(culture)` changes texts and formats; `Set(culture, formats:)` for English texts with Brazilian formats | texts only | 3.8 |
+| LZ49 ✅ | Where the user's language is stored (2026-11-28, revised at the user's request: "check persistence, where views keep what the user saves") | the app's per-user `IFormStore` (the store forms and views already use: `KeyValueFormStore` over a YFex.Persistence `IKeyValueStore`), key `ui/culture`, restored by the platform before the first window; the gallery keeps it under its settings folder with `FileSystemKeyValueStore` | the app's own settings file (the gallery's appearance.json) | 3.8 |
+| LZ50 ✅ | Controls that set texts in C# once (about 60 files, other sessions editing them) (approved 2026-11-28) | mechanism now (`BindText`, templates swept); the C# sweep runs in GR9 phase 3 with the gallery pages | sweep now (merge conflicts) | 3.8 |
+| LZ51 ⚑ | Who owns a language preference beyond one device | YFex.Tenancy scoped setting as the default language of a tenant or store, the per-user `IFormStore` choice above it (today); YFex.Profiling only if it gains user preferences | a language field in YFex.Profiling's profile; YFex.Authentication account settings | 3.8 |
+| LZ52 ⚑ | `IFormStore` now holds a non-form preference (the language) | keep the name, its doc says "what forms and views remember per user" | rename to `IViewStore` / `IUiPreferenceStore` (breaking in Mvvm, UI.Forms, apps) | 3.8 |
 
 ## 5. Ecosystem fit
 
@@ -259,6 +307,11 @@ generator package (smaller move, but behaviour stays in core against the core ru
 | YFex.Cqrs | used | formats ProblemDetails at the edge with the typed catalog; error codes become `MessageKey`s | LZ1 |
 | YFex.Messaging (Rules.Admin) | **fits, lacks feature** | `PublishTable.For(handle, …)`, `GetRuleDefinition` by `TableRef` | LZ16 |
 | YFex.NavigatR, YFex.Mvvm | fits (check in LZ-P0) | page titles and route names are display / identity strings | LZ1, LZ21 |
+| YFex.Mvvm (run-time switch) | **used** | base view models re-announce their properties after a language switch | LZ47 |
+| YFex.UI (run-time switch) | **used** | culture locator, live text extensions, `BindText`, the choice in `IFormStore` | LZ45, LZ46, LZ49, LZ52 |
+| YFex.State (run-time switch) | **fits, lacks feature** | `MvvmStateObject` has no protected "every property changed" and no way to re-raise `ErrorsChanged` so validation texts re-render | LZ47 |
+| YFex.Persistence (run-time switch) | **used** | `KeyValueFormStore` / `FileSystemKeyValueStore` keep the user's language | LZ49 |
+| YFex.Profiling, YFex.Tenancy (run-time switch) | fits | a user's language across devices; a tenant's or store's default language | LZ51 |
 | YFex.UI | **fits, lacks feature** | built-in texts as catalog keys; `YForm.Labels` already uses `IMessageCatalog` | LZ21 |
 | YFex.Authorization | **used, lacks feature** | the catalog pattern to copy; permission names into the catalog | LZ20 |
 | YFex.Authentication | **better placement** | Delivery challenge templates → catalog entries (F12) | LZ19 |
@@ -288,6 +341,7 @@ generator package (smaller move, but behaviour stays in core against the core ru
 | YFex.Authorization | permission texts to catalog, `Name` → `Title` | yes (rename) | LZ20 | LZ-P3 |
 | YFex.Capabilities, YFex.Authentication | adapters / templates (F12) | internal | LZ18, LZ19 | LZ-P6 |
 | YFex.UI | built-in texts | additive | LZ21 | LZ-P6 |
+| YFex.State | protected `RaiseAllPropertiesChanged()` on `MvvmStateObject`, and re-raising `ErrorsChanged` for properties with errors after a language switch (validation texts) | additive | LZ47 | GR9 phase 3 (stop-gap in YFex.Mvvm until then) |
 | validation/14 (RX plan) | RX7 revised by LZ10, RX14 superseded by LZ15 | plan change | LZ10, LZ15 | before RX-P1 |
 
 ## 6. Phases
@@ -301,7 +355,7 @@ generator package (smaller move, but behaviour stays in core against the core ru
 | **LZ-P4** Typed call sites ✅ 2026-11-21 | Validation, Rules, State, Messaging APIs of §3.6 | the sample compiles with zero identity literals outside declarations |
 | **LZ-P5** Plurals + translators ✅ 2026-11-21 | ICU subset, plural tables, export/import CLI, pseudo-locale | "1 parcela / 3 parcelas"; round-trip XLIFF |
 | **LZ-P6** Consolidation ✅ 2026-11-21 | Capabilities, Delivery, UI texts, `IStringLocalizer` bridge (F12) | one catalog system in the ecosystem; F12 closed |
-| **LZ-P7** Enforcement | YFX0100 at ⚑LZ17 severities; shipped-identities file if ⚑LZ27 | Release build of every repo clean |
+| **LZ-P7** Enforcement | YFX0100 at ⚑LZ17 severities; ⚑LZ39 `BuiltInCodes`, ⚑LZ41 `FieldPath` symbols, ⚑LZ42 `[DeveloperText]`; LoggY / Devices.Manager left out (⚑LZ43); no shipped-identities file (⚑LZ27) | Release build of every repo clean |
 
 Tests close each phase (00-start-here §3); AOT smoke for the new repo.
 
@@ -606,3 +660,21 @@ Tests close each phase (00-start-here §3); AOT smoke for the new repo.
   - Gates: localization.slnx Release 0 warnings, tests 35 + 31, AOT smoke 0 IL warnings, exit 0.
   - New pending decisions ⚑LZ39–LZ44 (built-in codes, engine codes, FieldPath literals, which texts are UI texts, apps,
     gallery). **Next:** LZ-P7 after those answers (and ⚑LZ27 review).
+- **2026-11-28, GR9 phase 1 (localization-ui session, branch `Agent/localization-ui`)** — decisions asked: ⚑LZ27 not needed
+  now; ⚑LZ35–LZ42 approved; ⚑LZ43 left for later; ⚑LZ44 answered by GR9; new ⚑LZ45–LZ50 approved, ⚑LZ51–LZ52 pending.
+  Built (§3.8):
+  - **YFex.Localization:** `CultureSwitch`; generator `Ids` enum + `KeyOf(Ids)` per `[Messages]` class (YFL0010 extended).
+    Tests 53 + 33 (+3 switch, +1 `Ids`, +2 generator); Release build 0 warnings; AOT smoke 0 IL warnings, exit 0.
+  - **YFex.UI:** `CultureLocator` / `ICultureListener` / `CulturePreference` (internal, UI.Public); `MessageTextExtension`,
+    `BindText`, internal `UiTextExtension`; the YFex.UI generator's `MessageTextExtensionGenerator`; every control template's
+    `{x:Static loc:UiStrings.X}` → `{loc:UiText X}` (C# `UiStrings` uses remain in `YCheckBoxGroup` and `NavBar.Bottom`);
+    `YFexAvaloniaServices.Register` wires the switch and the store; new `IconKey.LocalLanguage`.
+  - **YFex.Mvvm:** `ViewModel.OnCultureChanged()` + weak listening.
+  - **Gallery:** Language menu next to Appearance (PT/EN), saved per user (`Services/GalleryLanguage.cs`); shell, nav search
+    (accent-insensitive, both languages, `TextMatcher`), catalog (59 pages, sections, families: `Navigation/GalleryText.cs`,
+    `Messages/Shell/`) and the home page (Actions: `ViewModels/ActionsText.cs`, `Messages/Pages/Actions/`, plural
+    "Salvo 1 vez / 2 vezes", amounts in reais in the language's format) in pt-BR and en. `GalleryPage.Name` is the English
+    title for probe scripts, benchmark arguments and tests.
+  - **Verified:** probe in both languages (switch from the title bar, open page, header, nav, view-model plural and money
+    format change in place; short window and dark lint), `LanguageSwitchTests` (5) and `GalleryLanguageTests` (1).
+  - **Left for phase 3:** see the GR9 plan (`YFex.UI/docs/plans/gallery-review-2026-11-28.md`, "GR9 phase 3 list").
