@@ -104,13 +104,13 @@ are persisted identities: explicit once, never derived from a member name withou
 - **Areas:** `*.Testing` projects in `src` and AOT smokes in `tests` need an explicit rule for ⚑LZ17's severities
   (MSBuild property per project rather than path guessing).
 
-## 6. Decisions raised (pending)
+## 6. Decisions raised (decided 2026-11-28; see the README table)
 
 | ⚑ | Question | Recommended | Alternative |
 |---|---|---|---|
-| LZ39 | Built-in validation codes | one `BuiltInCodes` class in YFex.Validation (`RuleCode` statics, `[Messages]` keys for their texts), `Fluent.cs` uses them | keep the literals, exempt `Fluent.cs` |
-| LZ40 | Engine rule codes (`rules.table.*`, `rules.decision.mismatch`) | `[Messages]` keys in YFex.Rules / YFex.Cqrs with texts in their language files | literals with an exemption |
-| LZ41 | `FieldPath` literals naming DTO members | `nameof(...)` (or the generated `Fields`) everywhere; `Rows[]` / `Signals[]` via `FieldPath.Of(nameof(Rows)).Each()`-style helper if missing | keep literals |
-| LZ42 | Which literal texts are UI texts | ProblemDetails titles, chart default titles and the libsecret label become keys; operator/developer texts (Security anomaly descriptions, AgentTelemetry reports, `ViewLocator` errors) stay English and are exempt through an attribute such as `[DeveloperText]` | localize all of them; or exempt by namespace |
-| LZ43 | Apps outside libraries (YFex.LoggY views, YFex.Devices.Manager menus) | samples/apps: warning (⚑LZ17); LoggY moves to keys when it is next worked on | out of scope for LZ-P7 |
-| LZ44 | Gallery texts (970 XAML + 110 C#) | warning only (sample); the gallery shows English demo content | move to keys (large, little value) |
+| LZ39 ✅ approved 2026-11-28 | Built-in validation codes | one `BuiltInCodes` class in YFex.Validation (`RuleCode` statics, `[Messages]` keys for their texts), `Fluent.cs` uses them | keep the literals, exempt `Fluent.cs` |
+| LZ40 ✅ approved 2026-11-21 | Engine rule codes (`rules.table.*`, `rules.decision.mismatch`) | `[Messages]` keys in YFex.Rules / YFex.Cqrs with texts in their language files | literals with an exemption |
+| LZ41 ✅ approved 2026-11-28 | `FieldPath` literals naming DTO members | `nameof(...)` (or the generated `Fields`) everywhere; `Rows[]` / `Signals[]` via `FieldPath.Of(nameof(Rows)).Each()`-style helper if missing | keep literals |
+| LZ42 ✅ approved 2026-11-28 | Which literal texts are UI texts | ProblemDetails titles, chart default titles and the libsecret label become keys; operator/developer texts (Security anomaly descriptions, AgentTelemetry reports, `ViewLocator` errors) stay English and are exempt through an attribute such as `[DeveloperText]` | localize all of them; or exempt by namespace |
+| LZ43 ⏸ left for later (2026-11-28) | Apps outside libraries (YFex.LoggY views, YFex.Devices.Manager menus) | samples/apps: warning (⚑LZ17); LoggY moves to keys when it is next worked on | out of scope for LZ-P7 |
+| LZ44 ✅ answered by GR9: move to keys (2026-11-28) | Gallery texts (970 XAML + 110 C#) | warning only (sample); the gallery shows English demo content | move to keys (large, little value) |
