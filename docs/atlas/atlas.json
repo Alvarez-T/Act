@@ -297,11 +297,13 @@
       "status": "building",
       "progress": 80,
       "summary": "Which installed copy is this, and is that machine one of ours: enrollment, TPM keys, tenant CA certificates, signed rosters and bundles, peer channels (friends), site mesh, pairing, Android handhelds.",
-      "next": "I6 acceptance on a real handheld; ⚑I24 site-tag key, ⚑I42–I44.",
+      "next": "Durable central registry built 2026-11-27 (YFex.Installations.Central.Data, SqlInstallationRegistry over YFex.Data, ⚑I46–I59): Licensing LC-P3/LC-P4 are unblocked. Left: I6 acceptance on a real handheld; ⚑I24 site-tag key, ⚑I42–I44; Oracle live run of the registry.",
       "pending": [
         "⚑I24",
         "⚑I42–I44",
-        "real-handheld run"
+        "real-handheld run",
+        "registry on Oracle (DDL only, ⚑I52)",
+        "⚑I56–I58 (Backup tenant export, Audit facts, Actors stamps: later)"
       ],
       "docs": [
         "YFex/docs/internal/installations"
@@ -327,7 +329,7 @@
       "status": "building",
       "progress": 35,
       "summary": "Vendor-signed licences on top of Installations: products, modules (= permission sets), seats, activation lists, trusted-time expiry and grace, Authorization masking.",
-      "next": "LC-P3 central (vendor issuing / check-in). LC-P1 catalog committed, LC-P2 Authorization availability hook + AddYFexLicensing built 2026-11-09.",
+      "next": "LC-P3 central + LC-P4 vendor service, built together; unblocked 2026-11-27 (Installations durable registry: SqlInstallationRegistry, CountAsync inside the enrollment transaction, gapless ReadEventsAsync). LC-P1 catalog committed, LC-P2 Authorization availability hook + AddYFexLicensing built 2026-11-09.",
       "pending": [],
       "docs": [
         "YFex/docs/internal/licensing"
@@ -1279,7 +1281,7 @@
         "YFex.Notifications",
         "YFex.Files"
       ],
-      "detail": "Built: Persistence IDurableQueue (deletes on dequeue, TTL, synchronous=NORMAL), Messaging.Rpc IOutbox/StorageBackedOutbox, Cqrs.Compensation ICommandJournal, Orchestration.Rpc IInbox, EventSourcing IEventInbox/KeyValueEventInbox, Offline ISiteJournal + IBrokerRequestLedger + IOfflineAllowanceLedger. Planned: Audit durable journal (⚑A13), Notifications outbox, Files Exchange ledger. Each has its own idempotency, retention and fsync policy.",
+      "detail": "Built: Persistence IDurableQueue (deletes on dequeue, TTL, synchronous=NORMAL), Messaging.Rpc IOutbox/StorageBackedOutbox, Cqrs.Compensation ICommandJournal, Orchestration.Rpc IInbox, EventSourcing IEventInbox/KeyValueEventInbox, Offline ISiteJournal + IBrokerRequestLedger + IOfflineAllowanceLedger. Installations: the durable registry's event table (gapless sequence read by cursor; kept as its own table, ⚑I55, 2026-11-27). Planned: Audit durable journal (⚑A13), Notifications outbox, Files Exchange ledger. Each has its own idempotency, retention and fsync policy.",
       "recommendation": "New small design: durable append/claim/ack/dedupe primitives in Persistence (journal with idempotency key, retention policy, durability level) that the others compose. Do it before Audit A13, Notifications N-phases and Files F-phases start."
     },
     {

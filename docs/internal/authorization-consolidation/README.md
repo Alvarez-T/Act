@@ -1,7 +1,8 @@
 # YFex.Authorization — Consolidation of every "who may do/see what" mechanism — Design
 
 > **Status:** APPROVED (2026-10-02). All decisions **⚑Z1–Z19 are confirmed** by the user (table at the end, with the final wording).
-> Implementation follows [09-phases-and-acceptance.md](09-phases-and-acceptance.md) (Phases 0–2b, 3a, 3b, 4a and 4b done; Phase 3 decisions
+> Implementation follows [09-phases-and-acceptance.md](09-phases-and-acceptance.md) (Phases 0–6 done; **4c built 2026-11-27** on the
+> recommendations of ⚑AP1–AP9, which stay **pending** until the user reviews them — table "Phase 4c decisions" below; Phase 3 decisions
 > P1–P7, Phase 3b decisions S1–S6 and Phase 4 decisions A1–A5 at the end). No NuGet package is
 > added: everything uses the BCL (`HMACSHA256`, `ECDsa`, `FrozenDictionary`) and projects that already exist.
 > **Audience:** the sessions that implement the phases. Read this file, then the file your phase needs.
@@ -173,7 +174,39 @@ YFex.Cryptography** (user, 2026-10-04).
 | **A9** | (confirmed 2026-10-15) **v1 is dropped.** No deployment uses the Rules approval tokens, so there is nothing in flight: 4b builds v2 only, deletes `OverrideToken*`/`IDeviceKeyStore`, the v1 golden (`approval-token-v1.tsv`) and its tests, and needs no cut-off option. Supersedes crypto ⚑K12's "v1 verified for one `MaxAge`" and installations 07 §4's `[Obsolete]` period. | 09 Phase 4b |
 
 All Phase 4 decisions are confirmed. **4b DONE 2026-10-16** (A9 re-confirmed by the user that day; files, deviations and counts in the 09
-log). Next: 4c (approval-policy table) and Phase 5.
+log). **4c BUILT 2026-11-27** (⚑AP1–AP9 pending, table below).
+
+## Phase 4c decisions — PENDING (built on the recommendations 2026-11-27; the user reviews them later)
+
+4c is the Rules.Admin approval-policy table of ⚑A7: rows that admins publish (versioned, effective-dated, signed and synced like rule
+data) change who approves a message, whether separation of duties applies and whether the approval is needed, per scope. Build log:
+09 "Phase 4c". The user said on 2026-11-27 to build it and check the decisions later, so each row below is the built option and stays
+pending; changing one is a follow-up change.
+
+| ⚑ | Topic | Built (recommended) | Rejected alternatives |
+|---|---|---|---|
+| **AP1** | Hosting | `ApprovalPolicyTable : IRuleSetHost, IApprovalPolicySource` in the new project `YFex.Rules/src/YFex.Rules.Approvals` (references YFex.Rules + `YFex.Authorization.Public` only), rule set `authorization.approvals`, table `approval-policies`. Rules.Admin's `PublishTable`, history, diff, `IRuleAuditSink`, `IRuleDataSigner`, `GetSignedRuleData`, `RuleSetSync` and `KeyValueRuleDataCache` run on it unchanged; `Simulate` returns an empty report, "rule as applied" returns nothing. YFex.Rules gained `RuleCatalog.Of(...)` so a non-generated host lists its table. | a new `RuleDataKind` with its own commands (second pipeline); a real `[DecisionTable]` (outputs are rule directives, not policy fields); YFex.Tenancy scoped overrides (A7 chose Rules.Admin; no signing or sync there) |
+| **AP2** | Row shape | `ApprovalPolicyRow(Id, Message, Approval?, ApprovedBy?, SeparationOfDuties, Required, Note)`; `Message` is the value object `ApprovalMessageName` (type full name, `Of<T>()`, `Is(Type)`, `TryParse`, implicit `string`); switches are `ApprovalSwitch {Unchanged, On, Off}`. Stored as the Rules row document `{"rows":[{"id","note","cells":{…}}]}`. First matching row wins. | free JSON rules; combining rows of several scopes |
+| **AP3** | Scope | One tier, `Scope`, holding the `TenancyPath` text (`ApprovalPolicyTable.TierPathOf(scope)`; `TenancyPath.None` = every scope). Lookup: the caller's scope, then each parent, then the code policy. Avoids the 4-tier limit of Rules (`TenancyPath` has 8 levels). | one Rules tier per `TenancyPath` level |
+| **AP4** | Hook signature (breaking, `.Public`) | `IApprovalPolicySource.Resolve(in ApprovalPolicyQuery query, ApprovalPolicy current)`; `ApprovalPolicyQuery(MessageType, Scope, At)`; the Cqrs gate fills the caller's scope and `ApprovalOrigin.DecidedAt ?? now`. | the source reads the caller itself (hidden dependency; a replay would use the replay time) |
+| **AP5** | Loosening | Publishing needs `approvals.policies.publish` (the table's `PublishPermission`, checked by the RuleAdmin gate). Rows that switch an approval off or switch separation of duties off also need `approvals.policies.relax`, checked at publish against `IPrincipalAccessor` (no caller = refused). | publish permission alone; a `sealed:` flag on `.RequireApproval` (touches the Cqrs builder) |
+| **AP6** | Which messages | New `.Public` contract `IApprovalDeclarations` (`ApprovalDeclaration(MessageType, Declared?, RaisedByRules)`), implemented by `YFex.Cqrs.Approvals` (`RegistryApprovalDeclarations`, from the `CompiledMessagingRegistry`; registered by `AddYFexCqrsApprovals`). A row naming another message, or an approval a `.RequireApproval`-only message never asks for, is refused at publish; without declarations every row is refused. The table cannot add an approval to a message on its own. | any message bound to its type only (one token would approve every operation) |
+| **AP7** | Search/AI "needs approval" | Not in 4c: request to YFex.Capabilities (`ActionGate.NeedsApproval` should ask the policy sources; today it reads `RulesStage.DeclaredApproval`). The server check stays authoritative. | building it here |
+| **AP8** | Time and offline | The version in force on the decision date (UTC date of `ApprovalPolicyQuery.At`), newer version on the same date wins; the last 16 versions per scope are kept (`keepVersions`). Devices get the table through `RuleSetSync`, verified when an `IRuleDataVerifier` is registered. | always the newest version; the tenant's local date (needs a zone source) |
+| **AP9** | Atlas F32 / F40 | Not settled by 4c. F32 (⚑EG5) gets a note: both approval patterns end in the same tokens and the table configures both. F40 (⚑EG13) gets a note: Jobs' `IJobChangePolicy` could read `IApprovalPolicySource`. | settling ⚑EG5 / ⚑EG13 here |
+
+**Ecosystem fit (4c):** used — YFex.Rules (store, row document, diff, signing hooks), Rules.Admin (publish pipeline, gate, sync),
+YFex.Authorization.Public (hook, `Permission`, `IPrincipalAccessor`), YFex.Cqrs (gate) and YFex.Cqrs.Approvals (declarations), core
+`TenancyPath`, YFex.Validation (violations), YFex.Localization (`ApprovalPolicyText` keys, pt texts, permission titles), YFex.Offline.Rules
+(signing, through `IRuleDataSigner` / `IRuleDataVerifier`), YFex.Persistence (device cache), YFex.Audit (through `IRuleAuditSink`, no new
+code). Fits, the library lacks a feature — YFex.Capabilities (⚑AP7); YFex.UI data grid / YFex.Studio for an editor screen (no editor in 4c).
+Better placement — none found. Not a fit — the other libraries of the map (no role in policy lookup or publishing).
+
+**Requests to other libraries (4c):**
+
+| Library | Change | Breaking | Decision | Needed by |
+|---|---|---|---|---|
+| YFex.Capabilities | `ActionGate.NeedsApproval` resolves the declared approval through the registered `IApprovalPolicySource`s (caller scope, now) instead of only `RulesStage.DeclaredApproval` | no | ⚑AP7 | search/AI hints after a published row (not the server check) |
 
 ## Handheld decision — CONFIRMED 2026-10-20 (installations [11](../installations/11-mobile-handhelds.md), authentication request R8)
 

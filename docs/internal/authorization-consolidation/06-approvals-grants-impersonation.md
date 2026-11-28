@@ -63,6 +63,19 @@ time, so device tokens are judged **as of the sale** (F7; a Friday approval repl
 implements `Defer` (a fact is applied with a finding, a request is parked in the review queue). Site-signed tokens (`ApprovalTokenKind.Site`)
 come with the broker (Offline Phase 4).
 
+**As built with 4c (2026-11-27, ⚑AP1–AP9 pending):** an admin changes these policies at run time through the approval-policy table
+(`YFex.Rules.Approvals`): a row published for a scope makes `VoidSale` at store 7 need `sales.void.manager`, or switches the approval or
+separation of duties off there (the latter needs `approvals.policies.relax`). The gate resolves the policy for the caller's scope as of the
+decision time, so an offline sale replayed later uses the row that was in force when it was decided.
+
+```csharp
+// ✍ Admin screen (or a script) — RuleAdmin's PublishTable, like any rule table
+var rows = ApprovalPolicyTable.RowsJson(new ApprovalPolicyRow(Guid.Empty, ApprovalMessageName.Of<VoidSale>(), Approval: null,
+    ApprovedBy: SalesPermissions.VoidManager, Note: "loja 7: só gerente cancela"));
+await dispatcher.CommandAsync<RuleAdmin.Commands.PublishTable, long>(new(ApprovalPolicyTable.RuleSetName, ApprovalPolicyTable.TableCode,
+    ApprovalPolicyTable.TierPathOf(store7), baseVersion, effectiveFrom: today, rows, note: null));
+```
+
 ## 2. Temporary grants (⚑Z13)
 
 ```csharp

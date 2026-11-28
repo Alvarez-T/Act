@@ -705,6 +705,12 @@ Filtering before ranking guarantees a user never sees, and cannot rank up, an ac
 6. Which capability sources ship in v1, and whether CQRS describe/side-effect/keyword metadata lives on `IAggregateConfiguration<T>` (recommended — matches "configuration over attributes for CQRS") vs. a separate CQRS capability profile.
 7. Default side-effect derivation per source (verb-based for HTTP, `ICommand`/`IQuery` for CQRS) and whether a config override is always required for `Irreversible`.
 
+## 15. Requests from other libraries
+
+| From | Change | Breaking | Decision | Status |
+|---|---|---|---|---|
+| YFex.Authorization 4c (2026-11-27) | `ActionGate.NeedsApproval` (CqrsCapabilitySource) resolves the approval through the registered `IApprovalPolicySource`s (`ApprovalPolicyQuery` with the caller's scope and now) instead of only `RulesStage.DeclaredApproval`, so a published approval-policy row (switched off, other approver) shows in search/AI hints | no | authorization-consolidation ⚑AP7 (pending) | open |
+
 ---
 
 ### Critical Files for Implementation

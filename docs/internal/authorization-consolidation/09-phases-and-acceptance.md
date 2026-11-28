@@ -122,6 +122,15 @@ option remap honoured; undeclared table permission fails startup.
 **Acceptance:** ~~golden test of v1 tokens~~ (dropped by A9); `.RequireApproval` round-trip incl. offline device token flagged; refusals
 of 06 scenarios (other decision, other bound value, other scope, expired, tampered). All met — log below.
 
+### 4c — ✅ BUILT 2026-11-27 — approval-policy table (decision A7; ⚑AP1–AP9 pending)
+
+- `YFex.Rules.Approvals`: `ApprovalPolicyTable` as a Rules.Admin rule-data host and an `IApprovalPolicySource`; per-scope,
+  effective-dated rows change the approver, separation of duties or whether the approval is needed.
+
+**Acceptance:** a published row changes the approval the gate asks for in its scope only; loosening needs `approvals.policies.relax`;
+an offline replay uses the policy of the decision date; rows for messages without an approval are refused; clients follow versions
+through `RuleSetSync` and refuse tampered signed versions; AOT smoke clean. All met — log "Phase 4c" at the end.
+
 ## Phase 5 — Capabilities, Search, NavigatR, view-model commands (⚑Z19) — ✅ DONE 2026-10-29
 
 - Capabilities on `CompiledPolicy` per `PolicyKey`; `ActionGate` `[Union]` + `NeedsApproval`; remove reflection; search filters.
@@ -903,3 +912,61 @@ age at the decision, approver re-check, `ApprovalFlags.Offline`), except the ins
 registered `IApprovalSignatureVerifier` must also implement the new `IApprovalIssuerCheck` and accept that broker for the deciding installation;
 otherwise `OtherInstallation`. No verifier of the kind = `UnsupportedKind`, as before. The implementation is Offline's `SiteApprovalSignatures`
 (YFex.Offline.Central.Rpc). Tests: YFex.Authorization.Tests 104 → 105.
+
+### Phase 4c — BUILT 2026-11-27 (approval-policy table, decision A7; ⚑AP1–AP9 pending)
+
+The user confirmed the plan on 2026-11-27 ("start Phase 4c, the pending decisions later I will check") and asked that string identities
+be value objects with helpers and an implicit conversion to `string`. Everything below is built on the recommendation of each ⚑AP row
+(README "Phase 4c decisions"); the rows stay pending until the user reviews them. Nothing is committed.
+
+**What it does.** Admins publish rows (RuleAdmin `PublishTable`, rule set `authorization.approvals`, table `approval-policies`) for a scope
+(a `TenancyPath`, applying there and beneath) and an effective date. A row matches a message (and optionally the approval permission the
+code or a rule asks for) and changes who approves, separation of duties, or whether the approval is needed. The Cqrs approval gate asks
+the table for the caller's scope as of the decision time (the offline envelope's during a replay). Clients get versions through
+`RuleSetSync`, verified when an `IRuleDataVerifier` exists.
+
+| File | Change |
+|---|---|
+| Authorization.Public `Approvals.cs` | **breaking (⚑AP4):** `IApprovalPolicySource.Resolve(in ApprovalPolicyQuery, ApprovalPolicy)`; new `ApprovalPolicyQuery(MessageType, Scope, At)`, `ApprovalDeclaration(MessageType, Declared?, RaisedByRules)`, `IApprovalDeclarations` (⚑AP6). Still a leaf. |
+| Cqrs `Runtime/ApprovalStage.cs` | `ApprovalGate.Resolve` builds the query once (caller scope from `IPrincipalAccessor`, `ApprovalOrigin.DecidedAt ?? TimeProvider` now), only when a source is registered; `.RequireApproval` and rule-raised approvals both go through it (`RulesStage.cs` unchanged) |
+| Cqrs.Approvals `ApprovalDeclarations.cs` (new), `Approvals.cs` | `RegistryApprovalDeclarations` lists the commands/queries of the `CompiledMessagingRegistry` with `.RequireApproval` or a rule set; `AddYFexCqrsApprovals` registers it (empty without a registry) |
+| Rules `Definition/RuleSetDefinition.cs` | `RuleCatalog.Of(ruleSet, entries)`: a catalog for hosts that are not generated rule sets (the constructor is private) |
+| **new** `YFex.Rules/src/YFex.Rules.Approvals` (+ `rules.slnx`) | `ApprovalPolicyTable : IRuleSetHost, IApprovalPolicySource` (immutable per-scope version lists swapped by CAS, `keepVersions` 16, `TierPathOf(TenancyPath)`, `RowsJson(rows)`, `RowsAt`); `ApprovalPolicyRow` + `ApprovalSwitch`; internal codec of the Rules row document (`{"rows":[{"id","note","cells":{message, approval, approvedBy, separationOfDuties, required}}]}`; ids assigned once in `Canonicalize`); value object `ApprovalMessageName` (type full name, `Of<T>()`, `Is(Type)`, `TryParse`/`Parse`, implicit `string`, span formatting, JSON converter); `[PermissionCatalog] ApprovalPolicyPermissions` (`approvals.policies.publish`, `approvals.policies.relax`); `[Messages] ApprovalPolicyText` (7 publish violations) with `Messages/texts.json` + `texts.pt.json` (incl. pt permission titles); `AddYFexApprovalPolicyTable()` (one instance as `ApprovalPolicyTable`, `IRuleSetHost`, `IApprovalPolicySource`; idempotent) |
+| **new** `YFex.Rules/tests/YFex.Rules.Approvals.Tests` | 28 tests: scope walk, root scope, effective dates, same-day versions, approval column, load/apply idempotent, kept versions, wrong records, canonical ids, row document + `RuleDataDiff`, malformed documents, each publish violation with its cell path, relax permission, no declarations, duplicate ids, tier checks, host surface for Rules.Admin, DI, `ApprovalMessageName` |
+| **new** `YFex.Rules/app/YFex.Rules.Approvals.AotSmoke` | registration, publish check, canonical form, apply, resolve, source-generated JSON of the name |
+| Cqrs.Approvals.Tests `ApprovalFixture.cs`, `ApprovalPolicyTableTests.cs` (new), `RequireApprovalTests.cs`, csproj | fixture option `policyTable` (RuleAdmin baseline + handlers, in-memory store, the table, optional signer); 8 end-to-end tests: a published row changes the approver at store 7 only (supervisor token refused, manager token accepted, store 8 unchanged); switch-off needs `relax`; separation of duties off; offline replay uses the decision date; a row for a message without approval is refused; publishing needs the table permission; a client follows versions through `RuleSetSync`; a tampered signed version is refused on the client. The 4b test source moved to the new signature. |
+| Docs | README status + "Phase 4c decisions" (⚑AP1–AP9 pending, ecosystem fit, requests); 06 §1.3 "as built with 4c"; `capabilities-design.md` §15 request (⚑AP7); atlas `YFex.Authorization` (progress 97, next) and notes on F32 / F40 (not settled, ⚑AP9) |
+
+**Behaviour changes (release note):** (1) `IApprovalPolicySource.Resolve` takes `in ApprovalPolicyQuery` (source break; only a test
+implemented it). (2) `AddYFexCqrsApprovals` also registers `IApprovalDeclarations`. Nothing changes for hosts that do not register the
+table.
+
+**Deviations**
+
+1. **Rules.Admin needed no change.** The table is a hosted rule set, so the existing gate (`RuleAdminRequirements.PermissionFor` reads the
+   table's `PublishPermission`), the pipeline, sync and cache cover it. `Simulate` answers an empty report and "rule as applied" nothing:
+   an approval policy decides no amounts.
+2. **The relax check runs in `ValidateTable`** with the host's own `IPrincipalAccessor` (the hook has no caller parameter), so it is a
+   validation problem, not a `Forbidden` denial.
+3. **Effective date = UTC date** of the decision time (other rule data uses the situation's own date field); a tenant-local date needs a
+   zone source (noted in ⚑AP8).
+4. **Rows of different scopes do not combine:** the most specific scope with a matching row decides alone (first hit, like `HitPolicy.First`).
+
+**Not verified / not done:** the Capabilities hint (⚑AP7, request recorded); an editor screen; a real `IRuleDataSigner` (YFex.Offline.Rules)
+with this table (same hooks as any rule set; the tests use a stand-in signer); `messaging.slnx` / `yfex.slnx` solution builds (projects
+built one by one); macOS. Another session's uncommitted YFex.Cqrs changes were present in every build (not touched).
+
+All runs `-c Release --artifacts-path C:/Temp/authz4c/art -p:NuGetAudit=false` (runner `C:\Temp\authz4c\run-tests.sh`, logs
+`C:\Temp\authz4c\logs\before|after\`).
+
+| Suite | Before | After |
+|---|---|---|
+| YFex.Rules.Approvals.Tests (new) | — | **28** (Linux WSL Ubuntu 26.04: 28/28) |
+| YFex.Cqrs.Approvals.Tests | 12 | **20** (Linux WSL Ubuntu 26.04: 20/20) |
+| YFex.Authorization.Tests 106, Rules 153, Rules.Admin 33, Rules.Dynamic 32, Messaging 200 (+2 skipped), Capabilities 51, Capabilities.Cqrs 49 | = | = |
+
+**AOT:** `YFex.Rules.Approvals.AotSmoke` publishes native win-x64 with 0 IL2xxx/IL3xxx warnings (`TreatWarningsAsErrors`); the fresh exe
+(20:36) prints `ok=True` and exits 0. Log `C:\Temp\authz4c\logs\aot-publish.log`.
+
+**Open items:** user review of ⚑AP1–AP9; the Capabilities request ⚑AP7. With 4c, only the Phase 7 items that land with their features
+remain in the consolidation plan.
