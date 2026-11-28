@@ -12,7 +12,10 @@
 > 08 §2. **I5 pairing + key agreement built 2026-10-27** (SAS with commit/reveal, site issuing CA, provisional + central confirmation; 08 §5).
 > **I6b:** revocation from the site (2026-10-28), offline site revocation ⚑I42, **presence ⚑I30** (2026-10-29) and the **broker path and
 > sponsor push** (2026-10-31) built; I6 acceptance still needs the real-handheld run (08 §5 "I6b step 2" also lists an open point on sponsor
-> terminals as witnesses). **2026-10-31:** first run on two real machines (development PC and a Raspberry Pi 3, 32-bit Linux), 08 §5. The
+> terminals as witnesses). **2026-10-31:** first run on two real machines (development PC and a Raspberry Pi 3, 32-bit Linux), 08 §5.
+> **2026-11-27: durable central registry built** (⚑I46–I59, §6.7): `YFex.Installations.Central.Data` (`SqlInstallationRegistry`, schema
+> module `yfex.installations`) over YFex.Data, one rules engine `InstallationRegistry` shared with the in-memory registry; this unblocks
+> Licensing LC-P3/LC-P4 (08 §5 "2026-11-27"). The
 > site-mesh decisions **⚑O25–O30** and **⚑T13** (§7) were confirmed by the user on 2026-10-07 and are now part of the design.
 > **Why now:** user decision ⚑N6 (2026-10-05, time/networking sessions): installation identity and "friends" are their own library,
 > not part of YFex.Offline. Networking only finds candidate machines; Installations decides who is a friend, **only from enrollment
@@ -103,6 +106,7 @@ Three questions, three owners (unchanged from offline 02 §2, `02-topologies-and
 | `YFex.Installations.Android` *(Phase I6, ⚑I26)* | `UseAndroidKeyStore()` over `YFex.Cryptography.Android` (⚑K19), per-app state directory, Android hardware hint; handhelds are peer-channel clients only ([11](11-mobile-handhelds.md)) | the main package + YFex.Cryptography.Android |
 | `YFex.Installations.Windows` | `UseWindowsKeyStore()` (CNG/TPM through `YFex.Cryptography.Windows.CngSigningKeyStore`, machine scope for services), service-account notes | the above + YFex.Cryptography.Windows |
 | `YFex.Installations.Central` | enrollment codes, issuing CA operation, installation registry, roster and revocation publishing, renewal, `InstallationPermissions` catalog, `InstallationKeyDirectory` for verifiers at central | the above + YFex.Authorization, YFex.Cqrs (admin messages) |
+| `YFex.Installations.Central.Data` (2026-11-27, ⚑I46) | the durable registry: `SqlInstallationRegistry` over schema module `yfex.installations`, `UseSqlRegistry` | `.Central` + YFex.Data (the host adds the engine package) |
 | `YFex.Installations.Rpc` | installation assertion on the Messaging.Rpc connection (client) + `CallContext` installation and scope pinning (server) — online apps too (⚑I11) | the above + YFex.Messaging.Rpc |
 | `YFex.Installations.Testing` | in-memory key store, test CA, `InstallationHarness` (N installations on YFex.Networking's `InMemoryNetwork`) | the above + YFex.Networking.Testing, YFex.Cryptography.Testing |
 | ~~`YFex.Installations.Tool`~~ | **deferred (user, 2026-10-07):** command-line enrollment, firewall rules and service install belong to a future **YFex.Installer** library, built after everything else. Until then hosts call `IInstallationEnrollment` themselves (first-run screen, broker host argument) | — |
@@ -231,6 +235,27 @@ The Networking session ("Design and build YFex.Networking library") accepted thi
 | ⚑ | Question | Recommendation | Alternative (cost) | Details |
 |---|---|---|---|---|
 | **I45** | How do YFex.Inference model files (0.3–2 GB) reach sites? | a **bundle kind** for model files with their SHA-256 in the signed manifest; the broker caches and serves them to the site; loaded only after the hash check ([inference](../inference/README.md) ⚑IF17) | each machine downloads from the internet (unverified source, bandwidth) | inference README §5 |
+
+### 6.7 Added 2026-11-27 — durable central registry (decided by the user 2026-11-27: the recommendations)
+
+The requirement is 08 §5 "2026-11-10 — Open: durable installation registry"; the build log is in 08 §5 "2026-11-27".
+
+| ⚑ | Question | Decision | Rejected alternative | Details |
+|---|---|---|---|---|
+| **I46** ✅ | Where the SQL registry lives | a separate package **`YFex.Installations.Central.Data`** (like Authentication.Data, Offline.Data) | inside `.Central` (every central, even a test one, would pull YFex.Data) | 08 §5 |
+| **I47** ✅ | How the in-memory and SQL registries share the rules | **one engine over an internal store seam** (`InstallationRegistry` + `IRegistryStore`); `InMemoryInstallationRegistry` keeps its name and becomes the engine over a memory store | a second copy of the enrollment flow in the SQL registry (two copies drift) | 08 §5 |
+| **I48** ✅ | The per-tenant lock | the tenant's row in `installations_tenants`, locked by an `update` as the first statement of the transaction (same SQL on every engine) | a transaction-scoped named lock requested from YFex.Data (`pg_advisory_xact_lock`, `sp_getapplock`, `DBMS_LOCK` needs a grant) | 08 §5 |
+| **I49** ✅ | Contiguous event sequence numbers | one counter row taken **last** in the transaction (lock order tenant → counter; commits happen in sequence order) | an identity column with readers holding back at gaps | 08 §5 |
+| **I50** ✅ | Nested values (pending requests, event snapshots, chains, attestations) | versioned binary blobs written with `CanonicalWriter` / read with `CanonicalReader`, with golden tests | JSON; every field as a column | 08 §5 |
+| **I51** ✅ | Reads a policy makes inside the transaction (`CountAsync`) | run on the transaction's own connection (ambient), so no second pooled connection is held under the lock | a separate connection | 08 §5 |
+| **I52** ✅ | Engines run live | SQLite on Windows and Linux; PostgreSQL and SQL Server when `YFEX_TEST_*` is set (Docker on yfex-linux); Oracle by its generated SQL only | all four live | 08 §5 |
+| **I53** ✅ | Retrying transient database errors | none inside the registry (the lock order prevents deadlocks; the installation's client already retries) | YFex.Resilience around every call | 08 §5 |
+| **I54** ✅ | YFex.Cluster leases (design) for the tenant lock | not used: a lease outside the database does not fence the commit; the row lock does | a Cluster lease | ecosystem fit |
+| **I55** ✅ | The event table vs a shared journal (atlas F09) | keep the registry's own event table (its read API is decided, Licensing reads it); listed in F09's evidence | wait for a shared durable journal | atlas F09 |
+| **I56** ✅ | YFex.Backup per-tenant export | request recorded: Backup learns the module's tenant column (`tenant`) when it builds per-tenant export; no code now | — | databases-and-backups |
+| **I57** ✅ | Enrollments and revocations as YFex.Audit facts | a later phase in the enrollment service layer, not in the registry | in this phase | — |
+| **I58** ✅ | YFex.Actors for `decidedBy` / `RevokedBy` | later (contract change) | in this phase | — |
+| **I59** ✅ | A registry over YFex.Persistence for single-server centrals | **not built**: YFex.Data on SQLite covers single-server centrals with real transactions | ask Persistence for an atomic multi-key write, then add a third store | — |
 
 ## 7. Site mesh decisions from the time session (⚑O25–O30, ⚑T13) — confirmed 2026-10-07
 

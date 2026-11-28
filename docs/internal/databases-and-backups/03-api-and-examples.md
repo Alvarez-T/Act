@@ -130,6 +130,11 @@ backup.TenantData("notifications.outbox", t => t
 `OnRestore` tells the restore what to do with rows that represent **side effects in flight** (outbox, Jobs runs): drop, keep, or mark
 for review — never resend blindly (06 §4). A `[TenantDataSet]` attribute + generator may come later as a shortcut.
 
+**Waiting for DB-P4 (recorded by the owners):** YFex.Installations' durable registry, module `yfex.installations` (installations ⚑I56,
+2026-11-27). Its tenant column is `tenant`, holding the tenant name's **UTF-8 bytes** (binary, for ordinal comparisons), in every table
+except `installations_evidence_keys` (follows `installation_id`) and `installations_event_counter` (one global row, not tenant data).
+`installations_events` is one global sequence across tenants: a per-tenant restore must not renumber it (Licensing reads it by cursor).
+
 ## 7. Tests
 
 ```csharp

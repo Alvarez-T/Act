@@ -150,7 +150,87 @@ Devices plan §12 + `YFex.Devices/docs/04-serial.md:102`.
 
 ## 5. Implementation log
 
-### 2026-11-10 — Open: durable installation registry (noted by the Licensing session)
+### 2026-11-27 — Durable installation registry built (⚑I46–I59, README §6.7)
+
+The user confirmed the plan and every recommendation on 2026-11-27 (⚑I46–I59, including ⚑I59: no YFex.Persistence registry).
+
+**Built** in `C:\Dev\YFex\YFex.Installations`:
+- **One rules engine (⚑I47):** `InstallationRegistry` (public abstract, `private protected` constructor over the internal
+  `IRegistryStore` / `IRegistryTransaction` seam, `RegistryStore.cs`) holds every rule that `InMemoryInstallationRegistry` held: codes,
+  enrollment with policies inside the transaction, sponsored hold/reveal/confirm, atomic replacement, renewal, revocation, evidence-key
+  change, site CAs, pairing, bundle publication. `InMemoryInstallationRegistry` is now that engine over a memory store (same public
+  name, constructor and `EvidenceKeyDirectory`); its behaviour is unchanged (the 79 existing Central tests pass unchanged except one
+  assertion, below). `IsWithin` moved to `InstallationRegistry`.
+- **`YFex.Installations.Central.Data` (⚑I46):** `SqlInstallationRegistry(YFexConnectionFactory, policies, time)`;
+  `InstallationRegistrySchema.Module` (`yfex.installations` v1: `installations_tenants`, `_installations`, `_evidence_keys`, `_codes`,
+  `_pending_enrollments`, `_pending_pairings`, `_site_authorities`, `_rosters`, `_events`, `_event_counter`); the builder verb
+  `CentralInstallationsBuilder.UseSqlRegistry(sp => connections)` (registers the module in YFex.Data's schema registry and passes the
+  `AddPolicy` policies, through the new internal `ResolvePolicies`).
+  - **Per-tenant lock (⚑I48):** the tenant row is inserted if absent outside the transaction (autocommit, a racing insert is a
+    harmless duplicate), then the transaction's first statement is `update installations_tenants set revision = revision where
+    tenant = …`: a row lock on PostgreSQL / SQL Server / Oracle, the database write lock on SQLite. The tenant row is written back
+    (revision, revocation list) at the end.
+  - **Contiguous events (⚑I49):** events are buffered and inserted last, numbered from `installations_event_counter` (`update … set
+    last_sequence = last_sequence + n`, then read it): the counter row stays locked until commit, so commits happen in sequence
+    order and rollbacks leave no gap. Lock order is always tenant row → counter row. `ReadEventsAsync` pages by number range
+    (`sequence > after and sequence <= after + maximum`), so no engine-specific paging syntax.
+  - **Policy reads (⚑I51):** reads that start inside an open transaction (a seat policy's `CountAsync`) run on its connection
+    (`AsyncLocal`); other reads use a connection of their own.
+  - **Values (⚑I50):** each row's `value` column is the record as a versioned `CanonicalWriter` blob (`RegistryCodec`, format 1;
+    golden hashes pinned in `RegistrySchemaTests`, unknown versions throw); the other columns are only what the registry queries by.
+    Optional enums whose zero is a real value (`KeyProtection.Memory = 0`) are written shifted by one.
+  - **Exact names:** tenant, scope and application are stored as UTF-8 bytes (binary), so equality and the scope-prefix range
+    (`scope = p or (scope >= p/ and scope < p0)`) compare ordinally on every engine; SQL Server's default collation ignores case
+    and the registry's names are case-sensitive (tested: tenants `farmaviva` / `FarmaViva`, scopes `loja-centro` / `Loja-Centro`).
+    Instants are UTC ticks (exact, as in memory). Tenant names are limited to 256 UTF-8 bytes.
+- **Deviation from the explanation given to the user:** the installation's fields are not one column each; the record is the
+  `value` blob plus queried columns (tenant, application, role, scope, enrolled/revoked times). Same for codes, pending requests and
+  site CAs. A DBA reads the queried columns; everything else goes through the registry.
+
+**Tests** (`tests/YFex.Installations.Central.Tests/Registry`, engines in `RegistryEngines.cs`: memory and SQLite always,
+PostgreSQL / SQL Server / Oracle when `YFEX_TEST_POSTGRES` / `_SQLSERVER` / `_ORACLE` is set, ⚑I52):
+- `RegistryContractTests` (16 tests per engine): codes, expiry and pruning, the stored record, retry, identity conflicts, atomic
+  replacement and its events, a refusing policy writes nothing, renewal and hint events, revocation (idempotent, earlier time kept,
+  later clamped), evidence-key change, exact counts/lists/scopes, gapless events with concurrent tenants and paging, bundle versions,
+  pairing (direct, held for approval, rejected → registered revoked), sponsored enrollment (hold, reveal, wrong digits, confirm,
+  reject).
+- `DurableRegistryTests` (durable engines): **restart survival** (a new registry over the same database reads installations,
+  revocations, keys, codes, counts and events; the stored roster is served again; the next roster and revocation list continue at
+  version + 1; events continue at n + 1); **two nodes enrolling for the last seat** (two registries on one database, a seat policy
+  holding its decision for 300 ms: exactly one succeeds, the other gets `PolicyRefused` / `test.seats`); two nodes and two tenants
+  never number an event twice.
+- `RegistrySchemaTests`: valid DDL for SQLite, PostgreSQL, SQL Server and Oracle; module v1 checksum pinned; value blobs round-trip
+  byte for byte with pinned hashes.
+- `SqliteEnrollmentEndToEndTests`: every `EnrollmentEndToEndTests` flow (enroll, retry, renewal, revocation push, last seat,
+  replacement, HTTP binding…) again with central on a SQLite file. One assertion of the original class compared event envelopes by
+  record equality (reference equality on byte arrays); it now compares sequence numbers.
+- AOT smoke: a SQLite-backed central enrolls, renews and revokes over the wire codecs, and a restarted registry reads it back.
+
+**Verification (2026-11-27):**
+- Windows, Release: `installations.slnx` builds (no warnings from Installations code); Central.Tests **79 → 131** (memory + SQLite),
+  Installations.Tests 170, Rpc.Tests 16, Windows.Tests 9, all passing.
+- Linux (`linuxKit`, yfex-linux Ubuntu 26.04, SDK 11 preview 4) with a **live PostgreSQL 17.12** in Docker (`YFEX_TEST_POSTGRES`):
+  Central.Tests **149/149** (131 + the 18 contract and durable tests on PostgreSQL, including the last-seat race and restart
+  survival). One earlier Linux run failed `BrokerPairingTests.A_link_with_a_wrong_broker_key_or_id_is_refused_before_the_hello`
+  once under load (in-memory registry, peer networking); it passed alone (9/9) and in the full rerun: a timing flake, not this
+  change, noted for the owner of that test.
+- **Not run live:** SQL Server (its container needs its licence accepted: waiting for the user) and Oracle (no instance); both are
+  checked only by their generated DDL.
+- AOT (`dotnet publish tests/YFex.Installations.AotSmoke -c Release -r win-x64`): **0 IL warnings**, exe exits 0. With
+  `-p:SmokeData=true` (the durable registry on SQLite, the pattern of YFex.Authentication's smoke) the exe also exits 0; its 14 IL
+  warnings all come from **MemoryPack**, which YFex.Data references (third party, documented in YFex.Data's own smoke), none from YFex
+  assemblies.
+- Environment: SDK 11.0.100 on Windows reports NU1510 (explicit `Microsoft.Extensions.*.Abstractions` references in
+  `YFex.Installations` and `YFex.Networking` are now pruned) as an error; every command above ran with
+  `-p:WarningsNotAsErrors=NU1510`. Not fixed here (YFex.Networking is another repo).
+
+**Not done / open:** Oracle not run live (DDL only, ⚑I52); `EvidenceKeyDirectory` (synchronous) exists only on the in-memory
+registry (verifiers use `FindByEvidenceKeyAsync`); a cross-tenant id collision racing on two nodes surfaces as a database error
+instead of `IdentityConflict` (needs two tenants enrolling the same installation id at the same moment); no purge of old events or
+used codes beyond what the in-memory registry did; ⚑I56–I58 recorded for later (Backup per-tenant export note added to
+databases-and-backups 03 §6). **Licensing LC-P3 / LC-P4 are unblocked** (not touched here).
+
+### 2026-11-10 — Done 2026-11-27 (was open): durable installation registry (noted by the Licensing session)
 
 `IInstallationRegistry` has one implementation, `InMemoryInstallationRegistry`. Tests and the harness are fine with it, but a real
 central loses enrollments, codes, revocations and the event cursor on restart. Needed before any production central and by
