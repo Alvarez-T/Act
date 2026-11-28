@@ -69,7 +69,7 @@ Nothing about offline **sessions**, envelopes or lockout counters lives here.
 | Windows | sealed with the device storage ring, root key in CNG (TPM when present) | YFex.Cryptography.Windows + YFex.Persistence `IKeyValueStore` with storage encryption |
 | macOS | sealed; root key in the Keychain (Apple store spike pending in YFex.Cryptography) or the file root key (0600) | same |
 | Linux | sealed; file root key (0600, `FileSigningKeyStore`/`FileKeyRingStore` design, crypto 14) | same |
-| Android | sealed; root key wrapped by an Android Keystore key (`YFex.Cryptography.Android`, ⚑K19, designed 2026-10-20) | same |
+| Android | sealed; root key wrapped by an Android Keystore key (`YFex.Cryptography.Android`, ⚑K19): `AddYFexCryptography(c => c.UseAndroidKeystoreRootKey())` + `AddYFexStorageEncryption(s => s.KeyDirectory = AndroidKeyPaths.Directory("keys"))` (rings under `NoBackupFilesDir`); a lost Keystore key reads as "signed out" (⚑AN35, AN-P7) | same |
 | iOS | Keychain — later (`YFex.Cryptography.Apple`) | — |
 | Browser (WASM) | **no refresh token in the browser**: BFF cookie (07 §2) | — |
 

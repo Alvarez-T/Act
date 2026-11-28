@@ -2,10 +2,12 @@
 
 > **Status:** AN-P0 (core `EmailAddress`/`PhoneNumber`) + **AN-P1 + AN-P2 implemented 2026-10-18**, AN-P3a/P3b (external providers)
 > 2026-10-18, **AN-P4 (desktop client, shared terminals, offline bridge) 2026-10-19**, **AN-P5 (second factors, step-up, inline
-> re-authentication, sign-in on another device) 2026-10-19**, **AN-P6 (passkeys) 2026-11-12** in `C:\Dev\YFex\YFex.Authentication`
-> (245 tests on Windows and Linux, AOT smoke 0 warnings) — log and pending items in [14 §5](14-phases-and-acceptance.md). The user's
-> go-ahead ("start implementing Phases 1 and 2") applied every ⚑AN recommendation of §7 as written. Next: AN-P7 (device session profiles,
-> with installations I6). Hosting of background services: [hosting](../hosting/README.md).
+> re-authentication, sign-in on another device) 2026-10-19**, **AN-P6 (passkeys) 2026-11-12**, **AN-P7 (device session profiles,
+> `presence_at`, off-site rule, sessions of a revoked installation; ⚑AN29–AN36) 2026-11-27** in `C:\Dev\YFex\YFex.Authentication`
+> (264 tests on Windows and Linux, AOT smoke 0 warnings, Android token storage 3/3 on the emulator) — log and pending items in
+> [14 §5](14-phases-and-acceptance.md). The user's go-ahead ("start implementing Phases 1 and 2") applied every ⚑AN recommendation of §7 as
+> written. Left of AN-P7: Installations' revocation hook (request R-AN32; wiring blocked) and the real-handheld run; then the postponed P3
+> leftovers. Hosting of background services: [hosting](../hosting/README.md).
 > **Why:** the user asked (2026-10-17) for one reusable library that handles every form of authentication across YFex apps:
 > passwords, external providers (Google, Microsoft and any OpenID Connect provider), confirmation by e-mail, SMS and WhatsApp,
 > password reset, second factors, and the desktop/offline cases. Today **nothing in the ecosystem authenticates a person**
@@ -176,6 +178,19 @@ Prefix **⚑AN** because ⚑A is YFex.Audit's.
 | **AN26** ✅ | Session length for a specific device app (e.g. a stock handheld)? | **Optional, configurable session profile per application name** (the installation's `ApplicationName`): idle, absolute, lock-after-idle sent to the client. Without a profile the per-`ClientKind` defaults of 07 §2 stay (user: "optional and configurable") | a fixed shift-length session for every mobile client (wrong for shopper apps) | 07 §2.1 |
 | **AN27** ✅ | "Re-authenticate after N hours outside the store"? | **Optional off-site rule** in the profile: when the session has no verified **presence** (installations ⚑I30, witness-signed) for longer than `after`, the next refresh demands a step-up to `minimum` (or locks / signs out, configurable). The verified presence time is the `presence_at` claim. **Never** from IP, SSID or network fingerprint | IP/Wi-Fi based (copied SSID, shared password, CGNAT) | 07 §2.1, 09 §4.3 |
 | **AN28** ✅ | Revoked installation? | Installations' revocation event **ends every session bound to that installation at once** (refresh families revoked, `sid` into the revoked-session set), not only at the next refresh | wait for the next refresh (≤ 10 min of access-token life) | 07 §4, 10 §5 |
+
+### 7.2 Added 2026-11-27 — AN-P7 build decisions — user took every recommendation ("Yes, build it", 2026-11-27)
+
+| ⚑ | Question | Decision | Alternative (cost) | Details |
+|---|---|---|---|---|
+| **AN29** ✅ | A handheld idle past the access-token life cannot step up (step-up and `session/reauthenticate` need a valid access token). How does it prove again? | **`token/refresh` takes an optional proof** (method, secret, operator code, second-factor code). Without one the off-site answer is `RefreshNeedsProof(minimum, action)` and the refresh token is **not spent**; with one the proof is checked and throttled like an inline re-authentication, the off-site clock restarts and the token rotates | step-up and re-authenticate accept a refresh token + installation assertion as the caller (two endpoints change) | 07 §2.1 |
+| **AN30** ✅ | Shape of the new refresh answer? | New case **`union RefreshResult(Refreshed, RefreshRejected, RefreshNeedsProof(Minimum, Action))`** (cold path, native union; only in-repo switches break) | new `RefreshRejection` values (cannot carry `minimum`) | 07 §2.1 |
+| **AN31** ✅ | Where the Installations glue lives? | **Engine and `.AspNetCore` reference the main `YFex.Installations` package** (`.Client` already does): optional `IInstallationKeyDirectory` for the application name (read only when profiles exist, stored in the session at sign-in), presence from `InstallationAssertionAccepted.Presence` | a bridge `YFex.Authentication.Installations` with hosts passing name and presence (more packages and host glue; atlas F25) | 07 §2.1 |
+| **AN32** ✅ | Revocation event | **Request to Installations** (installations 08 §2 requests): `IInstallationRevocationObserver` in the main package, called after every revoke path, plus a "revoked since" catch-up query. Authentication builds `SessionManager.EndInstallationAsync` and implements the observer once it exists; the "at once" wiring is **blocked** until then | add the hook in Installations from this phase | 07 §2.1, installations 08 |
+| **AN33** ✅ | Profile `LockAfter` vs the app's `AuthenticationClientOptions.LockAfter` | **The profile wins** when the server sends one; the local option applies otherwise | the shorter of the two | 10 §2 |
+| **AN34** ✅ | When does the off-site clock start without any presence? | From the **later of `presence_at` and the last proof** (`auth_time`): a fresh sign-in gets `after` hours, a proof restarts the clock | "never present" acts at once | 07 §2.1 |
+| **AN35** ✅ | Android token storage | **Existing APIs only**: documented wiring (`UseAndroidKeystoreRootKey()` + `KeyDirectory = AndroidKeyPaths.Directory("keys")`); the client reads a lost Keystore key as "signed out" and clears the store; an Android device-test project. Pending fit: `YFex.Persistence.Encryption.Android` (`storage.UseAndroidKeyStore()`, symmetric with `.Windows`) — Persistence's call | that package first | 10 §4 |
+| **AN36** ✅ | Where profile values come from | **Code options** (as designed) | per-tenant run-time settings through YFex.Tenancy / Rules (later fit) | 07 §2.1 |
 
 ## 8. Open questions (not blocking the decisions)
 

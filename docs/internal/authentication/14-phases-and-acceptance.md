@@ -48,6 +48,8 @@
 | YFex.Domain (Entity.Public) | `Email.ToEmailAddress()`, `Telefone.ToPhoneNumber()` conversions | P0, owner's call |
 | YFex.Offline | agree the credential-source contract and the operator-credential split (⚑AN18); site verifier payload stays Offline's | **✅ 2026-10-19**: Offline defines `ISiteCredentialSource` + `SiteCredentialVerifier` (Phase 4's bundle publisher reads it), `OfflineSignIn.CheckAsync` (unlock) and NFC secrets; terminal caching stays `OfflineSignIn.RememberAsync` |
 | YFex.Installations | none new: assertion over HTTP for refresh binding uses the existing installation assertion (⚑I11); confirm an HTTP header form exists or add one | **✅ 2026-10-19**: it did not exist — added `InstallationAssertionHeaders`, `HttpInstallationAssertionChallengeSource`, `InstallationAssertionHandler` (core) and `UseYFexInstallationAssertion` / `MapYFexInstallationAssertionChallenge` (Central.AspNetCore) |
+| YFex.Installations | **R-AN32** (AN-P7, ⚑AN32): `IInstallationRevocationObserver` called after every revoke path + a "revoked since" catch-up query (installations 08 §2.1), additive | **requested 2026-11-27**; `SessionManager.EndInstallationAsync` built and waiting |
+| YFex.Persistence | pending fit (⚑AN35): `YFex.Persistence.Encryption.Android` with `storage.UseAndroidKeyStore()` (Keystore root key + key rings under `NoBackupFilesDir`), symmetric with `.Windows` — today apps wire it by hand (10 §4) | open, Persistence's call |
 | YFex.Web | none new: provider/sender clients use `AddApi` + per-scope endpoints and sealed secrets | — |
 | YFex.Messaging.Rpc | none: implement `ICallTokenValidator` | — |
 | YFex.Audit | map `AuthenticationEvents` to entries (11 §5) | after P2 |
@@ -124,7 +126,7 @@
 - `.Passkeys`: WebAuthn registration/assertion, span CBOR/COSE reader, ES256/RS256, sign-counter checks.
 - **Acceptance:** WebAuthn conformance-style vectors (packed/none attestation samples), a browser test in the sample app.
 
-### AN-P7 — Device session profiles and off-site rule (with installations Phase I6; ⚑AN26–AN28, 07 §2.1)
+### AN-P7 — Device session profiles and off-site rule (with installations Phase I6; ⚑AN26–AN28, 07 §2.1) — BUILT 2026-11-27 (§5; ⚑AN29–AN36; revocation wiring waits for installations R-AN32; real handheld pending)
 
 - Optional `Sessions(s => s.ForApplication(…))` profiles; `presence_at` from the verified installation presence; off-site rule
   (`Reauthenticate` / `Lock` / `SignOut`) on refresh; end the sessions of a revoked installation on Installations' event; Android token
@@ -134,6 +136,53 @@
   presence is ignored; revoking an installation refuses its next call at once; AOT 0 warnings.
 
 ## 5. Implementation log
+
+### 2026-11-27 — AN-P7 (device session profiles, presence, off-site rule, revoked installations)
+
+Asked by a planning session; the user confirmed the explained plan ("Yes, build it") and took every recommendation of the new decisions
+⚑AN29–AN36 (README §7.2). As built: 07 §2.1 "As built". Committed on `main` of YFex.Authentication and YFex (docs) the same day, not pushed.
+
+**Built** in `YFex.Authentication` (engine, `.Public`, `.AspNetCore`, `.Data`, `.Client`), no new NuGet package:
+
+| Item | Where |
+|---|---|
+| Profiles: `SessionOptions.ForApplication(name, p => p.Lifetime(idle, absolute).LockAfter(t).OffSite(after, minimum, action))`, `SessionProfile`, `OffSiteRule`, `SessionOptions.For(client, application)` | `YFexAuthenticationOptions.cs` |
+| `OffSiteAction`, `AuthenticatedSession.PresenceAt` / `LockAfter`, `AuthenticatedCaller.PresenceAt`, `RefreshRejection.OffSite`, `RefreshNeedsProof`, `RefreshResult(Refreshed, RefreshRejected, RefreshNeedsProof)`, `RefreshProof`, events `off-site-proof-required` and `installation-sessions-ended`; `AuthenticationPrincipal.Create(…, presenceAt)` writes `presence_at` | `.Public` |
+| Application name from the optional `IInstallationKeyDirectory` at sign-in (only with profiles; revoked/unknown = none), stored in the session; presence via `SignInContext.Presence` / `RefreshContext`; off-site check on refresh (clock = later of presence and `auth_time`); `PeekAsync` (token not spent); `EndInstallationAsync`; engine now references the main `YFex.Installations` package (⚑AN31) | `Sessions/SessionManager.cs`, DI |
+| Refresh with a proof (⚑AN29): password, PIN, offline secret or authenticator, optional authenticator code; throttled per account + installation | `SignInService.Refresh.cs` |
+| `presence_at` claim written and read (bound tokens only, else `Malformed`) | `Tokens/JsonWebToken.cs`, `AccessTokenValidator.cs` |
+| `ISessionStore.ListActiveByInstallationAsync` (in-memory + SQL); `SessionRecord.Application` / `PresenceAt` | `Stores/`, `.Data/SqlStores.cs` |
+| SQL schema module **version 2**: `application`, `presence_at`, index `ix_authentication_sessions_installation` (v1 untouched, v2 checksum pinned) | `.Data/AuthenticationSqlSchema.cs` |
+| HTTP: presence only from `InstallationAssertionAccepted` of the same installation; `POST token/refresh` with `method` / `secret` / `secondFactorCode`; `401 proofRequired` (429 + `Retry-After` while throttled); `presenceAt`, `lockAfterSeconds` in session JSON | `.AspNetCore/AuthenticationEndpoints.cs` |
+| Client: `ProofRequired` change and property, `ProveAsync`, off-site `Lock` + `UnlockAsync` through central, no refresh while a proof is due, profile `LockAfter` wins (⚑AN33); `KeyValueClientSessionStore` reads an unopenable value (lost Keystore key, tampering) as no session and deletes it (⚑AN35) | `.Client` |
+| Android device tests (new, `authentication.android.slnx`, not in `authentication.slnx`) | `tests/YFex.Authentication.Android.DeviceTests` |
+| Request **R-AN32** (revocation hook + catch-up query) recorded in installations 08 §2.1 — not built there (another session owns the registry) | YFex docs |
+
+**Acceptance (14 AN-P7):**
+
+| Check | Result |
+|---|---|
+| No profile = today's behaviour | ✅ client-kind lifetimes, no lookup, refresh after 20 h without presence; the 245 earlier tests unchanged |
+| A profile changes idle/absolute only for its application | ✅ coletor 30 min / 12 h + lock 5 min; another application and unbound sessions keep defaults; sliding and refresh-token life follow the profile |
+| No fresh presence past `after` → proof of `minimum`; a proof restarts the clock | ✅ `RefreshNeedsProof`, token not spent, fresh presence alone suffices, wrong proof spends nothing, good proof = new `auth_time`, MultiFactor needs password + authenticator, throttled wrong proofs; `Lock` and `SignOut` actions; clock from sign-in without presence |
+| Forged or other-site presence ignored | ✅ here: presence of another installation's assertion (HTTP), of an unbound request or session, and another installation's token all ignored/refused; a `presence_at` without `installation` is malformed. Forged, other-store and expired *statements* are refused by Installations' validator (installations `PresenceTests`, I6b step 2) before they reach us |
+| Revoking an installation refuses its next call at once | ✅ for `EndInstallationAsync` (cached access tokens → `SessionRevoked`, refresh → `Revoked`, other devices untouched). **Not wired to Installations**: no revocation hook exists there (R-AN32); until then the host calls it after `CentralEnrollmentService.RevokeAsync` |
+| AOT 0 warnings | ✅ `dotnet publish tests/YFex.Authentication.AotSmoke -c Release -r win-x64`: 0 IL/AOT warnings; new AN-P7 segment; run exit 0 |
+
+**Tests:** 19 new (`SessionProfileP7Tests` 14, `SessionProfileP7HttpTests` 3, SQL version pin + store round trip). **264/264** on Windows
+(Release) and on Linux `yfex-linux` Ubuntu 26.04 (Debug, linuxKit run `20261127-205937-run-wsl`). Mutations: off-site check off → 6 tests
+fail; presence of any installation accepted over HTTP → the HTTP presence test fails. Android emulator (API 35, software KeyMint,
+androidKit run `20261127-205308-emulator-5584`): 3/3 — token sealed under the Keystore root and restored after a restart, key rings under
+`NoBackupFilesDir`, lost Keystore key reads as signed out.
+
+**Environment:** the installed SDK 11.0.100 turns NU1510 ("will not be pruned") into an error for `Microsoft.Extensions.*.Abstractions`
+references in several repos (Authentication, Installations, Networking, Offline), before any code compiles. Every build here used
+`-p:NoWarn=NU1510` (Android: `NoWarn` environment variable). No project file was changed for it — a decision for the owners.
+
+**Not verified:** a real handheld (Keystore/StrongBox, presence through a real broker over store Wi-Fi); the revocation event end to end
+(blocked on R-AN32); presence statements signed by a real witness reaching `.AspNetCore` through `UseYFexInstallationAssertion` (tests
+set the verified feature directly); macOS. `RestoreAsync` with a pending proof returns false and keeps the stored token (the app signs in
+again) — a deliberate simplification.
 
 ### 2026-11-12 — AN-P6 (passkeys)
 

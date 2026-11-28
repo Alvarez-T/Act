@@ -29,6 +29,12 @@
 | user decisions ⚑I1–I3, ⚑I5–I20 | user | ✅ 2026-10-07 | — |
 | ⚑I4 (storage of keys/state, README §6.1), ⚑O25–O30, ⚑T13 | user | ✅ 2026-10-07; peers vote with NTP | prerequisites approved |
 
+### 2.1 Requests from other libraries
+
+| # | From | Request | Breaking | Decision | Status |
+|---|---|---|---|---|---|
+| R-AN32 | YFex.Authentication AN-P7 (2026-11-27) | **Revocation hook at central:** `IInstallationRevocationObserver` in the main `YFex.Installations` package (`ValueTask OnRevokedAsync(InstallationRevocation revocation, CancellationToken)`, `InstallationRevocation(Tenant, Installation, RevokedAt, By)`), every registered observer called after **each** revoke path: `CentralEnrollmentService.RevokeAsync`, `RevokeFromSiteAsync`, `RevokeSelfAsync` and the broker's site-revocation adoption (⚑I42, which calls the registry directly today). Plus a catch-up query on the registry ("installations revoked since *t*") so an observer that restarted or runs on another node of a farm misses nothing — fits the durable registry being built now. Authentication implements the observer with `SessionManager.EndInstallationAsync` (ends every session bound to the installation at once, ⚑AN28) | no (additive) | authentication ⚑AN32 ✅ (user 2026-11-27: request, not built from the Authentication session) | **requested**; the Authentication side is built and waits for the hook |
+
 ## 3. Phases
 
 ### Phase I0 — Core types — DONE 2026-10-07

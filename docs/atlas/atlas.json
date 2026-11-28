@@ -268,9 +268,9 @@
       "name": "Authentication",
       "group": "identity",
       "status": "building",
-      "progress": 88,
+      "progress": 95,
       "summary": "Proves who: accounts per realm, passwords/PIN/codes (e-mail, SMS, WhatsApp), Google/Microsoft/OIDC, sessions and ES256 tokens, MFA/step-up, desktop client and offline bridge. Never decides permissions.",
-      "next": "AN-P7 device session profiles (with Installations I6). AN-P6 passkeys built 2026-11-12 (245 tests Win+Linux, AOT 0 warn) — uncommitted; P3 leftovers postponed.",
+      "next": "AN-P7 BUILT 2026-11-27 (session profiles per application, presence_at, off-site rule with refresh proof, EndInstallationAsync; committed 2026-11-27). Open: Installations revocation hook R-AN32 (wiring blocked), real-handheld run; then AN-P3 leftovers (postponed).",
       "pending": [],
       "docs": [
         "YFex/docs/internal/authentication",

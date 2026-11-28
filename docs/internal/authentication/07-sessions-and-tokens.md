@@ -58,6 +58,35 @@ auth.Sessions(s => s
 - **Revoked installation (⚑AN28):** Installations' revocation event ends every session bound to the installation at once (refresh
   families revoked, `sid` added to the revoked-session set).
 
+**As built (AN-P7, 2026-11-27, ⚑AN29–AN36):**
+
+- `auth.Sessions(s => s.ForApplication(name, p => p.Lifetime(idle, absolute).LockAfter(t).OffSite(after, minimum, action)))`;
+  `SessionOptions.For(client, application)`; values left unset keep the client kind's. The application name is read from the optional
+  `IInstallationKeyDirectory` (registered by `AddYFexInstallationsCentral`) only when a profile exists, at sign-in, and stored in the
+  session (`SessionRecord.Application`); a revoked or unknown installation gets no profile. Impersonated and unbound sessions never have one.
+- **Presence:** `SignInContext.Presence` / `RefreshContext(Installation, Presence, IPAddress)` take Installations' `VerifiedSitePresence`;
+  `.AspNetCore` reads it from the `InstallationAssertionAccepted` feature only when that assertion is the installation the request is
+  attributed to. It is kept only for the session's own installation, never later than now; the latest wins (`SessionRecord.PresenceAt`,
+  `AuthenticatedSession.PresenceAt`). Access tokens carry `presence_at` (Unix seconds) only for bound sessions (a `presence_at` without
+  `installation` is `Malformed`); `AuthenticatedCaller.PresenceAt` and the principal claim feed Authorization's `RequireSitePresence`.
+- **Off-site rule:** the clock is the later of `presence_at` and `auth_time` (⚑AN34). Past `after`, `SessionManager.RefreshAsync` answers
+  `RefreshNeedsProof(Minimum, Action)` without spending the token (`Reauthenticate` / `Lock`), or ends the session with
+  `RefreshRejection.OffSite` (`SignOut`). `SignInService.RefreshAsync(token, RefreshProof(method, secret, secondFactorCode), context)`
+  (⚑AN29) checks password, PIN, offline secret or authenticator (+ an authenticator code), throttled like `ReauthenticateAsync`; too weak or
+  wrong = `RefreshNeedsProof { ProofRejected: true }` (`RetryAfter` while locked); success = the proof's methods and `auth_time` now, then
+  rotation. HTTP: `POST token/refresh` accepts `method`, `secret`, `secondFactorCode`; the answer `401 {"result":"proofRequired",
+  "minimum":"yfex:aal1","action":"lock"}` (429 + `Retry-After` while throttled). Sessions in sign-in/refresh JSON carry `presenceAt` and
+  `lockAfterSeconds`. Event `authentication.off-site-proof-required`.
+- **Client:** `AuthenticationClientChange.ProofRequired`, `IAuthenticationClient.ProofRequired`, `ProveAsync(method, secret,
+  secondFactorCode)`; `Lock` locks first and `UnlockAsync` then proves through central (no offline unlock for an off-site lock); no access
+  token is refreshed while a proof is due; the profile's `LockAfter` replaces the client option (⚑AN33). `RestoreAsync` keeps the stored
+  token and returns false on a proof request (the app signs in again).
+- **Revoked installation:** `SessionManager.EndInstallationAsync(installation, reason)` (store query `ListActiveByInstallationAsync`,
+  event `authentication.installation-sessions-ended`, `IAuthorizationSignals.RevokedAsync` per person). Installations has no revocation
+  hook yet: requested as installations 08 §2.1 R-AN32 (⚑AN32); until it exists the host calls `EndInstallationAsync` after
+  `CentralEnrollmentService.RevokeAsync`, and without that a revoked handheld's access token lives ≤ 10 min (its refresh already fails).
+- **SQL:** schema module version 2 (`application`, `presence_at`, index `installation_id, state`).
+
 ## 3. What the tokens and the principal say (⚑AN15)
 
 **Access token** (JWT, `typ: at+jwt`, RFC 9068 shape), signed ES256 by ring `authentication/tokens`:
