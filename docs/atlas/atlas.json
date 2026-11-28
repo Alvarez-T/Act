@@ -282,9 +282,9 @@
       "name": "Authorization",
       "group": "identity",
       "status": "integrating",
-      "progress": 92,
-      "summary": "Decides what: permission catalogs, one CompiledPolicy per message, gates for CQRS/RPC/HTTP/routes/VM commands, signed snapshots for offline, approval tokens, impersonation, site presence.",
-      "next": "Phase 4c approval-policy table.",
+      "progress": 97,
+      "summary": "Decides what: permission catalogs, one CompiledPolicy per message, gates for CQRS/RPC/HTTP/routes/VM commands, signed snapshots for offline, approval tokens, impersonation, site presence, and an admin-published approval-policy table (YFex.Rules.Approvals).",
+      "next": "User review of the 4c decisions ⚑AP1–AP9 (built on the recommendations 2026-11-27); then the Capabilities request ⚑AP7 and the open questions of the consolidation README.",
       "docs": [
         "YFex/docs/internal/authorization-consolidation",
         "YFex.Authorization/README.md"
@@ -1621,7 +1621,7 @@
         "YFex.Data",
         "YFex.Licensing"
       ],
-      "detail": "Provisioning (⚑PV14) approves through a Rules verdict NeedsApproval + a Cqrs IDecisionBound command (approval bound to the exact plan); backup restore and failover (⚑DB25), residency change (⚑TN16) and vendor key rotation (licensing 05 §5) use 'Authorization inline approval'. Decision ⚑EG5.",
+      "detail": "Provisioning (⚑PV14) approves through a Rules verdict NeedsApproval + a Cqrs IDecisionBound command (approval bound to the exact plan); backup restore and failover (⚑DB25), residency change (⚑TN16) and vendor key rotation (licensing 05 §5) use 'Authorization inline approval'. Decision ⚑EG5. Note 2026-11-27 (authorization-consolidation 4c, ⚑AP9): not settled by 4c; both patterns end in the same Authorization approval tokens and verifier, and the approval-policy table (YFex.Rules.Approvals) changes the approver of either (`.RequireApproval` declarations and rule-raised approvals) per scope.",
       "evidence": [
         "YFex/docs/internal/provisioning/README.md ⚑PV14",
         "YFex/docs/internal/databases-and-backups/README.md ⚑DB25",
@@ -1767,7 +1767,7 @@
         "YFex.Jobs",
         "YFex.Rules"
       ],
-      "detail": "IJobChangePolicy, JobChangeApproval, JobApprovalRequest(permission, Violation, rule) and JobChangeVerdict (Allowed/NeedsApproval…) mirror the Rules decision types ApprovalRequest(Permission, Violation, RuleRef) and Verdict. Changing it is breaking for Jobs. Decision ⚑EG13 in the 2026-11-12 ecosystem-fit review (X1); related F32 (two approval patterns).",
+      "detail": "IJobChangePolicy, JobChangeApproval, JobApprovalRequest(permission, Violation, rule) and JobChangeVerdict (Allowed/NeedsApproval…) mirror the Rules decision types ApprovalRequest(Permission, Violation, RuleRef) and Verdict. Changing it is breaking for Jobs. Decision ⚑EG13 in the 2026-11-12 ecosystem-fit review (X1); related F32 (two approval patterns). Note 2026-11-27 (authorization-consolidation 4c, ⚑AP9): a further fit if Jobs moves onto the shared approval path — IJobChangePolicy could read the admin-published approval policies through IApprovalPolicySource (YFex.Authorization.Public).",
       "evidence": [
         "YFex.Jobs/src/YFex.Jobs.Abstractions/Control/JobChangePolicy.cs:9,70,102,118",
         "YFex.Jobs/src/YFex.Jobs/Configuration/JobSettingsProposal.cs:177",
