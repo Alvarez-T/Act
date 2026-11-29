@@ -1,7 +1,7 @@
 # 03 — Key authoring tool (`yfex-texts add`)
 
 > Status: **APPROVED 2026-11-29** (user went through each ⚑ and took the recommendations, except ⚑LZ65, which is still
-> pending: the generator must not reference Roslyn Workspaces, RS1038, so the quick fixes need their own assembly). **LZ-T1 BUILT and committed 2026-11-29** (§7); next LZ-T2.
+> pending: the generator must not reference Roslyn Workspaces, RS1038, so the quick fixes need their own assembly). **LZ-T1 BUILT and committed, LZ-T2 BUILT 2026-11-29** (§7); next LZ-T3 (waits for ⚑LZ65).
 > Origin: the user asked whether the generator could create the `[Messages]` class from the language files (JSON-first,
 > rejected in ⚑LZ2: JSON has no argument types, one language file would own the keys, Validation / Rules / Authorization
 > keys are declared in C# anyway). Instead, the user picked **tooling that writes both sides for the developer**: one
@@ -130,7 +130,7 @@ expose it later (⚑LZ67).
 | Phase | Content | Done when |
 |---|---|---|
 | **LZ-T1** ✅ 2026-11-29 | `KeyAuthoring` (plan + apply, text-preserving JSON edit, Roslyn insert, type inference, pre-checks); `yfex-texts add` and `missing` | `add` on the gallery's Actions page produces a build with zero new warnings; tests for class/folder lookup, inference, comments kept, nothing written on a failed check |
-| **LZ-T2** | `remove`, `rename-property`, `new-class` | round-trip tests on a sample project |
+| **LZ-T2** ✅ 2026-11-29 | `remove`, `rename-property`, `new-class` | round-trip tests on a sample project |
 | **LZ-T3** | code fixes (⚑LZ64–LZ65) | light bulbs work in Rider and Visual Studio on the gallery |
 | **LZ-T4** | agent docs + skills updated; MCP tool if ⚑LZ67 approves it | an agent adds a gallery text with one command |
 
@@ -152,3 +152,18 @@ expose it later (⚑LZ67).
     `localization.slnx` with zero warnings, AOT smoke exit 0; `add` dry runs on the gallery's Actions page pick
     `ActionsText` and `Messages/Pages/Actions`; a real `add` on the test project built cleanly with the generator (reverted).
   - Not done: the gallery "done when" (a real `add` + gallery build) was run as dry runs only, to leave YFex.UI untouched.
+
+- **2026-11-29 — LZ-T2 built** (repo `YFex.Localization`).
+  - `KeyAuthoring.Remove` (declaration by its full span, every language-file entry with valid commas; refused while used,
+    `--force`), `RenameProperty` (declaration + uses), `NewClass` (class beside the other `[Messages]` classes with their
+    namespace, language files beside the other text folders with the same cultures and a header
+    `// <Class>: keys in …`), `Uses`.
+  - Uses are found as text in the project's `.cs` / `.axaml` / `.xaml`: `Class.Prop`, `Class.Keys.Prop`, `Class.Ids.Prop`,
+    `{prefix:Class Prop}`. Not found: keys looked up from a string through `Ids` (the gallery's `ValueLabel` enum labels,
+    ⚑LZ57) and uses in other projects.
+  - `add` now finds an empty class by the prefix of its name (`OrdersText` → `orders.`) and its folder by the header
+    `new-class` writes, so the first key needs no `--class` / `--dir`.
+  - CLI: `remove`, `rename-property`, `new-class`; flags `--force`, `--public`; several positionals.
+  - Verified: 4 new tests (15 in `KeyAuthoringTests`), 101 tests pass, Release build zero warnings; gallery dry runs:
+    `remove actions.save-invoice` refused with its two XAML uses, `rename-property` finds 5 uses in `ActionsPage.axaml`,
+    `new-class ReportsText` → `ViewModels/ReportsText.cs` + `Messages/Pages/Reports/texts.json` / `texts.pt.json`.
