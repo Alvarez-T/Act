@@ -365,7 +365,7 @@ announces all its properties after a switch (rare, but every binding re-reads); 
 | **LZ-P5** Plurals + translators ✅ 2026-11-21 | ICU subset, plural tables, export/import CLI, pseudo-locale | "1 parcela / 3 parcelas"; round-trip XLIFF |
 | **LZ-P6** Consolidation ✅ 2026-11-21 | Capabilities, Delivery, UI texts, `IStringLocalizer` bridge (F12) | one catalog system in the ecosystem; F12 closed |
 | **LZ-P7** Enforcement | YFX0100 at ⚑LZ17 severities; ⚑LZ39 `BuiltInCodes`, ⚑LZ41 `FieldPath` symbols, ⚑LZ42 `[DeveloperText]`; LoggY / Devices.Manager left out (⚑LZ43); no shipped-identities file (⚑LZ27) | Release build of every repo clean |
-| **LZ-T1…T4** Key authoring tool (LZ-T1, LZ-T2 ✅ 2026-11-29) | `yfex-texts add` / `missing` / `remove`, IDE code fixes, agent docs: [03](03-key-authoring-tool.md) §6 | 03 §6 |
+| **LZ-T1…T4** Key authoring tool (LZ-T1, LZ-T2, LZ-T4 ✅ 2026-11-29; LZ-T3 waits for ⚑LZ65) | `yfex-texts add` / `missing` / `remove`, IDE code fixes, agent docs: [03](03-key-authoring-tool.md) §6 | 03 §6 |
 
 Tests close each phase (00-start-here §3); AOT smoke for the new repo.
 

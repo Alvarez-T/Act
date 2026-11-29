@@ -1,7 +1,7 @@
 # 03 — Key authoring tool (`yfex-texts add`)
 
 > Status: **APPROVED 2026-11-29** (user went through each ⚑ and took the recommendations, except ⚑LZ65, which is still
-> pending: the generator must not reference Roslyn Workspaces, RS1038, so the quick fixes need their own assembly). **LZ-T1 BUILT and committed, LZ-T2 BUILT 2026-11-29** (§7); next LZ-T3 (waits for ⚑LZ65).
+> pending: the generator must not reference Roslyn Workspaces, RS1038, so the quick fixes need their own assembly). **LZ-T1, LZ-T2 and LZ-T4 (docs, install) BUILT 2026-11-29** (§7); left: LZ-T3 (waits for ⚑LZ65) and the MCP tool (⚑LZ67, later).
 > Origin: the user asked whether the generator could create the `[Messages]` class from the language files (JSON-first,
 > rejected in ⚑LZ2: JSON has no argument types, one language file would own the keys, Validation / Rules / Authorization
 > keys are declared in C# anyway). Instead, the user picked **tooling that writes both sides for the developer**: one
@@ -132,7 +132,7 @@ expose it later (⚑LZ67).
 | **LZ-T1** ✅ 2026-11-29 | `KeyAuthoring` (plan + apply, text-preserving JSON edit, Roslyn insert, type inference, pre-checks); `yfex-texts add` and `missing` | `add` on the gallery's Actions page produces a build with zero new warnings; tests for class/folder lookup, inference, comments kept, nothing written on a failed check |
 | **LZ-T2** ✅ 2026-11-29 | `remove`, `rename-property`, `new-class` | round-trip tests on a sample project |
 | **LZ-T3** | code fixes (⚑LZ64–LZ65) | light bulbs work in Rider and Visual Studio on the gallery |
-| **LZ-T4** | agent docs + skills updated; MCP tool if ⚑LZ67 approves it | an agent adds a gallery text with one command |
+| **LZ-T4** ✅ 2026-11-29 (MCP tool later) | agent docs + skills updated; MCP tool if ⚑LZ67 approves it | an agent adds a gallery text with one command |
 
 ## 7. Log
 
@@ -167,3 +167,15 @@ expose it later (⚑LZ67).
   - Verified: 4 new tests (15 in `KeyAuthoringTests`), 101 tests pass, Release build zero warnings; gallery dry runs:
     `remove actions.save-invoice` refused with its two XAML uses, `rename-property` finds 5 uses in `ActionsPage.axaml`,
     `new-class ReportsText` → `ViewModels/ReportsText.cs` + `Messages/Pages/Reports/texts.json` / `texts.pt.json`.
+
+- **2026-11-29 — LZ-T4 (agent docs, install) and the LZ-T1 gallery check.**
+  - `tools/Install-Cli.ps1` packs the CLI into `artifacts/packages` (package version `1.yy.MMdd.HHmm`) and installs or
+    updates the global tool `yfex-texts`; installed on this machine as 1.26.1129.1419.
+  - Agents are pointed at the command: YFex.UI `docs/agent/localization.md` (new "Adding, removing and renaming a text"),
+    the `yfex-ui-gallery` skill (step 5: `new-class`, `add` with both languages, `missing` before finishing),
+    `component-contract.md` (`UiText` keys), and the ecosystem rule `all-projects.md` § String identities and texts (also
+    corrected: every language in language files, no text in C#, ⚑LZ2).
+  - LZ-T1 "done when" checked for real: the installed `yfex-texts add` added two keys to the gallery's Actions page (one
+    plural with both languages, one English-only copied with `// translate`); the gallery built in Release with 0 errors,
+    no YFL diagnostics and the same 62 gallery-project warnings as before (built into a scratch `OutDir`: a running gallery
+    held `bin/Release`); `missing` listed the copy; `yfex-texts remove` of both keys restored the three files byte for byte.
