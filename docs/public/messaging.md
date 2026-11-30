@@ -1,6 +1,6 @@
 # YFex.Messaging
 
-**Libraries:** YFex.Messaging, YFex.Messaging.Fusion, YFex.Messaging.Rpc, YFex.Messaging.Rpc.Sqlite, YFex.Messaging.Rpc.IndexedDb, YFex.Messaging.Rpc.Encryption, YFex.Messaging.Rpc.Wolverine
+**Libraries:** YFex.Messaging, YFex.Messaging.Fusion, YFex.Messaging.Rpc (client + contracts, every target incl. Android), YFex.Messaging.Rpc.Server (ASP.NET Core host), YFex.Messaging.Rpc.Sqlite, YFex.Messaging.Rpc.IndexedDb, YFex.Messaging.Rpc.Encryption, YFex.Messaging.Rpc.Wolverine
 
 ## 1. Overview
 
@@ -78,6 +78,9 @@ The dispatcher routes static helper calls to the appropriate backend:
 
 ### Client Setup
 
+The client is `YFex.Messaging.Rpc`. It has no ASP.NET Core dependency, so desktop, Android and browser apps reference it
+(the server half is `YFex.Messaging.Rpc.Server`, below).
+
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
 using YFex.Messaging;
@@ -91,28 +94,38 @@ builder.Services.AddYFexMessaging();
 // Full client stack: Fusion, cache, outbox, dispatcher, sync
 builder.Services.AddYFexMessagingRpcClient(opts =>
 {
-    opts.WebSocketEndpoint = new Uri("wss://api.example.com");
+    opts.WebSocketEndpoint = new Uri("wss://api.example.com");   // host; a path here is a base path (reverse proxy prefix)
+    opts.WebSocketPath = RpcEndpoints.DefaultWebSocketPath;      // "/rpc/ws", what MapYFexMessagingRpc() serves
     opts.Storage = ClientStorageBackend.Auto;     // durable outbox when a durable IKeyValueStore is registered; InMemory forces memory
     opts.OutboxEntryTtl = TimeSpan.FromDays(7);
 });
 ```
 
+The client connects to `ws(s)://host[/base]/rpc/ws?clientId=…&f=…`. A server mapped with `MapYFexMessagingRpc("/api/live")`
+needs `opts.WebSocketPath = "/api/live"`.
+
 `AddYFexMessagingRpcClient` registers:
-- `IEventBus` (with RPC forwarding for server events)
+- `IEventBus`: the in-process bus; an `RpcEventBus` (local + forwarding of targeted/grouped events) only when the app registers
+  an `IRemoteEventBus` (no YFex package implements one yet). `ConfigureEventBus` runs only in that case
 - `ILiveStateFactory` (Fusion-backed)
 - `IClientCache`, `IOutbox`, `ISyncFailureLog`
 - `SyncStatus` (bindable singleton)
-- `IDispatcher` (`FusionMessageBus`)
+- `IDispatcher` (`FusionMessageBus`) and the generated static helpers through it. Each generated
+  `fusion.Add{Aggregate}RpcClient()` adds its routes (`AddYFexRpcRoutes<TContract>`); without one the dispatcher has no route
+  for that aggregate
 - `IServerConnection` (Fusion `RpcPeer.ConnectionState` projection: is our RPC link to the server up?). Machine-level network state (no cable / LAN only / captive portal / internet, metered) is `YFex.Networking.INetworkConditions` from YFex core (repo YFex.Networking)
 - `OutboxReplayer` (hosted service that drains the queue on reconnect)
 
 ### Server Setup
 
+The server half is `YFex.Messaging.Rpc.Server` (ASP.NET Core + `ActualLab.Fusion.Server`; namespace `YFex.Messaging.Rpc`).
+Reference it from the host only; contracts and clients stay on `YFex.Messaging.Rpc`.
+
 ```csharp
 using YFex.Messaging.Rpc;
 
-// Minimal Fusion RPC server
-builder.Services.UseYFexMessagingRpcServer();
+// Fusion RPC server: WebSocket server, call context, handler invoker, validation, idempotency, central time
+builder.Services.UseYFexMessagingRpcServer(rpc => rpc.CallContext(ctx => ctx.FromConnection()));
 
 // With Wolverine handler integration
 builder.Services.UseYFexMessagingRpcServerWithWolverine(opts =>
@@ -121,8 +134,14 @@ builder.Services.UseYFexMessagingRpcServerWithWolverine(opts =>
 });
 
 // Map the WebSocket RPC endpoint in your middleware pipeline
-app.MapYFexMessagingRpc();  // defaults to /rpc/ws
+app.UseWebSockets();
+app.MapYFexMessagingRpc();               // /rpc/ws; MapYFexMessagingRpc("/api/live") maps another path
 ```
+
+`UseYFexMessagingRpcServer` registers Fusion's WebSocket server itself (a host no longer adds
+`fusion.Rpc.AddWebSocketServer()`; calling it as well is harmless). `MapYFexMessagingRpc` returns the endpoint builder
+(`.RequireAuthorization()`, `.RequireHost(…)`). The `HttpContext`-typed call-context options are extensions from this package:
+`ctx.FromConnection((http, withTenant) => identity)` and `ctx.OrFromSession(…)`.
 
 ### Activation-Driven Subscription Lifecycle
 
@@ -547,7 +566,7 @@ Keys remain plaintext for indexability. Only values are encrypted. The AEAD auth
 
 **`FusionMessageBus`** is the client-side `IDispatcher` that routes queries/commands through Fusion compute service proxies over WebSocket.
 
-**Event Channels:** Server-side `EventChannelHost<TEvent>` publishes events via Fusion `[ComputeMethod]`. Client-side `FusionEventStream<TEvent>` consumes them and injects into the local `IEventBus`.
+**Event Channels:** Server-side `EventChannelHost<TEvent>` publishes events via Fusion `[ComputeMethod]`. Client-side `FusionEventStream<TEvent>` consumes them and injects into the local `IEventBus`. Neither is registered by `AddYFexMessagingRpcClient`/`UseYFexMessagingRpcServer` yet: the former `EnableServerPushedEvents()` switches set flags nothing read and were removed (2026-11-30); the typed registration is pending (Notifications N3, Jobs Hub).
 
 ### Wolverine Integration
 
@@ -555,7 +574,6 @@ Keys remain plaintext for indexability. Only values are encrypted. The AEAD auth
 services.UseYFexMessagingRpcServerWithWolverine(opts =>
 {
     opts.ConvertExceptionsToResults = true;
-    opts.EnableServerPushedEvents();
 });
 ```
 
@@ -856,7 +874,7 @@ vm.Activate();  // Now [Subscribe] and [Live] are wired
 
 ### Event Type Registration for AOT
 
-In AOT (ahead-of-time) compilation environments, the event bus needs to know event types at startup. Use `ConfigureEventBus` to register them:
+In AOT (ahead-of-time) compilation environments, the event bus needs to know event types at startup. Use `ConfigureEventBus` to register them (called only when an `IRemoteEventBus` is registered, see Client Setup):
 
 ```csharp
 services.AddYFexMessagingRpcClient(opts =>
