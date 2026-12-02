@@ -22,6 +22,8 @@
 > **All of ✔AT32–✔AT49 are answered. AT-P4 BUILT 2026-11-13** ([AT-P4 log](#at-p4-log-2026-11-13));
 > **AT-P5 BUILT 2026-11-13** ([AT-P5 log](#at-p5-log-2026-11-13)): tool calls, MCP, parameters in full and real token usage.
 > Only **AT-P3** is left (expectation checks, reports A5–A7/A12/A14–A17, `--where`).
+> **2026-12-02:** hook crash fixed and the hook now sweeps every changed transcript ([hook fixes](#hook-fixes-2026-12-02)); **✔AT50**
+> API errors (usage limits, overloads) stored and reported, **BUILT** ([AT50 log](#at50-log-2026-12-02)).
 > Project kind: **developer tool**: [all-projects](../../agent/rules/all-projects.md) rules apply; infrastructure rules apply only to
 > the YFex library code it calls.
 > **Audience:** the user, then the session that builds it. Read this file, then [05](05-tool-cli-and-libraries.md) for the tool and
@@ -236,6 +238,32 @@ columns once, instead of being written twice.
 - Cost of ✔AT39 (parameters in full, MCP included), measured: the store went from **18.6 MB to 96 MB** for the same 206 sessions.
   `forget` and `rebuild` compact it, and `status` prints the size.
 
+### Hook fixes (2026-12-02)
+
+- The user saw the hook "not working": it ran (840 runs in 7 days) but 26 transcripts were stuck. Cause 1: a quoted grep pattern
+  `x:Type …` reached `CanonicalPath.Normalize` as a drive path with no `/`, and `ShellCommandParser.Expand` threw
+  `ArgumentOutOfRangeException`, which `Ingester` did not catch — so that session failed on every hook run, and on `SubagentStop` the
+  subagent's own transcript (read second) was never reached. Fixed in all three places: drive-relative text (`C:foo`, `x:Type`) is not
+  a path, `Expand` skips a glob with no folder, and the ingester keeps **any** failure with its own transcript.
+- Cause 2: the hook read only its own session, so text the app appends after a session's last hook run (or a run that failed or was
+  killed) stayed pending until a manual `ingest`. The hook now ingests its own transcripts first, then sweeps every changed one
+  (~0.8 s when nothing changed; no tokens, it is async and silent).
+
+### AT50 log (2026-12-02)
+
+- Built as decided (✔AT50): `ApiErrorFact` in the parser (an `assistant` record with `isApiErrorMessage` is an API error and **no
+  longer a turn**), schema **v7** (`api_error` + view `api_errors`), `ReadsStore.ApiErrorsAsync` (replaced per agent like turns and
+  calls; `forget` and `rebuild` clear it, its message joins the text clean-up), report **A25 `api-errors`** (`--detail` for each, the
+  usual period/session/workspace/agent filters) and an `API errors (7 days)` line in `status`. 80 tests (2 new: fields and question
+  of a usage limit and a server error; a forced re-ingest does not double them).
+- Fields read: `error` → kind, `apiErrorStatus`, `apiError` else `apiErrorType` → code, `apiErrorParams.rate_limit_info` else
+  `quotaLimits` → `rateLimitType` and `resetsAt` (seconds, stored as ms), the requested model from `api-request`, and the message text
+  (scrubbed, 300 characters).
+- v7 cannot delete the old synthetic turns by SQL: they carry the requested model, not `<synthetic>`. `ingest --force` (31 s for 451
+  transcripts, no `rebuild`) replaced them: turns 52 734 → 52 659, `stop_sequence` turns 86 → 10.
+- Real store: **77 API errors in YFex sessions** since 2026-06-05 — 68 usage limits (`five_hour` mostly, 2 `seven_day`), 4 sign-in
+  failures, 4 server errors (one `connection_failed`), 1 unknown 429. Sessions under `C:/Dev/Verion` are still dropped (✔AT33).
+
 ## Ecosystem fit
 
 Every library in the [infrastructure map](../../agent/infrastructure-map.md), outcome per [ecosystem-fit §1](../../agent/rules/ecosystem-fit.md).
@@ -356,3 +384,9 @@ Every library in the [infrastructure map](../../agent/infrastructure-map.md), ou
 | **AT47** ✔ 2026-11-13 | New reports | A18 `tools` (calls, failures, denials, duration, tokens per tool), A19 `mcp` (per server and tool), A20 `tokens` (per session, day, model, agent type; reported vs estimated), A21 `cost` (per question and session, only with `prices.json`), A22 `failures` (what fails or is refused, and after which command), A23 `commands` (top shell commands and MCP arguments by frequency and cost), A24 `estimates` (estimate error). Filters `--tool`, `--server`, `--surface`, `--workspace` | only `sql` for all of this (the user asked for reports); a dashboard (no UI, AT18) | 07 §3 |
 | **AT48** ✔ 2026-11-13 | Privacy request: secret-value detector | request a Privacy detector keyed on parameter **names**; until it exists, the `redact` list in `tools.json` does it. Tool parameters and MCP arguments are classified `Personal`, and `Secret` when a name matches | trust `TextScrubber.Default` alone (it matches value shapes, not `--password hunter2`) | 03 §1, requests |
 | **AT49** ✔ 2026-11-13 | YFex.Automation placement | record the fit: Automation owns AI agent steps, so once this model exists its runs are the second producer of the same tool-and-token facts. Proposal: keep the model here for now (a developer tool on this PC), and when Automation needs it, move the **contracts** (tool, tool_call, turn) to the owner the user picks then, rather than growing a second private copy | build an Automation-side copy later (two models for the same facts); move it now (Automation does not need it yet, and this tool is not a library) | ecosystem fit |
+
+### API errors (answered 2026-12-02)
+
+| ⚑ | Topic | Decision | Rejected alternatives | Where |
+|---|---|---|---|---|
+| **AT50** ✔ 2026-12-02 | Errors of the API itself | store every **API error** a session hit: the synthetic `assistant` record Claude Code writes with `isApiErrorMessage` (model `<synthetic>`), which A22 cannot see because no tool was called. One `api_error` row each (schema v7): kind (`error`: `rate_limit`, `server_error`, `authentication_failed`, …), HTTP status, detail code (`apiError` / `apiErrorType`, e.g. `usage_limit_reached`), limit type and reset time for usage limits, the model asked for, and the scrubbed message; session, agent and prompt like every fact. These records are **no longer stored as turns** (they were zero-token turns that inflated A20's turn counts). New report `api-errors`; `status` counts the last 7 days. Existing stores fill it through `ingest --force` (per-agent replace), no `rebuild` | leave them out (usage limits and outages stay invisible); keep them as turns with a flag (mixes a billed response with one that never ran) | [AT50 log](#at50-log-2026-12-02), 06 §2 |
