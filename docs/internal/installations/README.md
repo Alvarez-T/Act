@@ -234,7 +234,7 @@ The Networking session ("Design and build YFex.Networking library") accepted thi
 
 | ⚑ | Question | Recommendation | Alternative (cost) | Details |
 |---|---|---|---|---|
-| **I45** | How do YFex.Inference model files (0.3–2 GB) reach sites? | a **bundle kind** for model files with their SHA-256 in the signed manifest; the broker caches and serves them to the site; loaded only after the hash check ([inference](../inference/README.md) ⚑IF17) | each machine downloads from the internet (unverified source, bandwidth) | inference README §5 |
+| **I45** | How do YFex.Inference model files (0.3–2 GB) reach sites? | a **bundle kind** for model files with their SHA-256 in the signed manifest; the broker caches and serves them to the site; loaded only after the hash check ([inference](../inference/README.md) ⚑IF17) | each machine downloads from the internet (unverified source, bandwidth) | inference decisions.md |
 
 ### 6.7 Added 2026-11-27 — durable central registry (decided by the user 2026-11-27: the recommendations)
 

@@ -1,8 +1,8 @@
 # 01 — Use cases in a PDV / ERP
 
-> Proposal (2026-11-18). Each scenario names the deterministic part that runs first and its owner, the question asked to a
-> model, what the user sees, and the ⚑ row that records it. Code is a *proposed* API. Rules for every row: the rules-only path
-> works without a model, a judgment is a suggestion or a fact for YFex.Rules, never the decision about a person (⚑IF31).
+Each scenario names the deterministic part that runs first and its owner, the question asked to a
+model, what the user sees, and the ⚑ row that records it. Code is a *proposed* API. Rules for every row: the rules-only path
+works without a model, a judgment is a suggestion or a fact for YFex.Rules, never the decision about a person (⚑IF31).
 
 ## 1. The three question kinds
 
@@ -19,63 +19,63 @@ option without a deploy and a model can never answer outside the list.
 
 | Scenario | Deterministic first | Question | User sees | ⚑ |
 |---|---|---|---|---|
-| Typed sale "2 coca lata e um pão frances" | quantities, EAN, exact product lookup (`IRecordLookup`) | spans (quantity, product text) → choice among the top 5 lookup results per line | cart lines filled, each with a confidence chip; Enter confirms | IF5, IF35 |
-| "remédio pra dor de cabeça" in the search box | fold, fuzzy, frecency | embeddings over categories / active ingredients (catalog) | "Analgésicos" group on top | SK49 |
-| Unknown barcode | EAN lookup, supplier mapping table | choice: one of these similar products, or new | "Parece ser *Dipirona 500mg EMS c/10* · 87% — vincular?" | IF39 |
-| Many cancellations or discounts in a shift | counts and limits in Rules | score: how unusual is this pattern | Rules turns `p ≥ 0.9` into `NeedsApproval` (supervisor); the model never blocks alone | IF11 |
-| Discount reason typed freely | — | choice over the tenant's reason codes | reports group by reason with no forced dropdown at the counter | IF39 |
-| "como faço sangria?" | capability keywords | Search intent `help` (⚑SK46) | the Sangria capability and its help page | IF43 |
+| Typed sale "2 coca lata e um pão frances" | quantities, EAN, exact product lookup (`IRecordLookup`) | spans (quantity, product text) → choice among the top 5 lookup results per line | cart lines filled, each with a confidence chip; Enter confirms | ⚑IF5, ⚑IF35 |
+| "remédio pra dor de cabeça" in the search box | fold, fuzzy, frecency | embeddings over categories / active ingredients (catalog) | "Analgésicos" group on top | ⚑SK49 |
+| Unknown barcode | EAN lookup, supplier mapping table | choice: one of these similar products, or new | "Parece ser *Dipirona 500mg EMS c/10* · 87% — vincular?" | ⚑IF39 |
+| Many cancellations or discounts in a shift | counts and limits in Rules | score: how unusual is this pattern | Rules turns `p ≥ 0.9` into `NeedsApproval` (supervisor); the model never blocks alone | ⚑IF11 |
+| Discount reason typed freely | — | choice over the tenant's reason codes | reports group by reason with no forced dropdown at the counter | ⚑IF39 |
+| "como faço sangria?" | capability keywords | Search intent `help` (⚑SK46) | the Sangria capability and its help page | ⚑IF43 |
 
 ## 3. Purchasing and goods-in (entrada de nota)
 
 | Scenario | Deterministic first | Question | User sees | ⚑ |
 |---|---|---|---|---|
-| Supplier item → own SKU ("DIPIRONA SOD 500MG C/10 CPR EMS") | EAN, then the confirmed mapping table (de-para) | choice among lookup candidates | a matching grid pre-filled and sorted by confidence; a confirmed pair is stored and never asked again | IF39, IF37 |
-| NCM / CFOP for a new product | registry lookups, rules tables | choice among candidate codes from the description | "Sugerido: 3004.90.69 · 82%"; the user stays legally responsible | IF39 |
-| Inbound partner CSV (YFex.Files exchange) | encoding, schema, `IExtractable<T>` hit ratios | column semantics (choice over declared types) | column mapping proposed; personal-data columns badged | IF9, IF6 |
+| Supplier item → own SKU ("DIPIRONA SOD 500MG C/10 CPR EMS") | EAN, then the confirmed mapping table (de-para) | choice among lookup candidates | a matching grid pre-filled and sorted by confidence; a confirmed pair is stored and never asked again | ⚑IF39, ⚑IF37 |
+| NCM / CFOP for a new product | registry lookups, rules tables | choice among candidate codes from the description | "Sugerido: 3004.90.69 · 82%"; the user stays legally responsible | ⚑IF39 |
+| Inbound partner CSV (YFex.Files exchange) | encoding, schema, `IExtractable<T>` hit ratios | column semantics (choice over declared types) | column mapping proposed; personal-data columns badged | ⚑IF9, ⚑IF6 |
 
 ## 4. Finance
 
 | Scenario | Deterministic first | Question | User sees | ⚑ |
 |---|---|---|---|---|
-| Bank reconciliation ("PIX RECEBIDO MARIA S 152,40") | amount + date window, exact document match | choice among open receivables that pass the filter | auto-match list ordered by confidence; one click accepts | IF39, IF37 |
-| Payable / expense categorization | supplier's last category | choice over the tenant's chart of accounts | ghost-text suggestion in the account field | IF35, IF39 |
-| Document inbox (boleto, NF-e, cobrança, spam) | XML/NF-e parse, barcode line check | choice of document kind | sorted inbox | IF36 |
+| Bank reconciliation ("PIX RECEBIDO MARIA S 152,40") | amount + date window, exact document match | choice among open receivables that pass the filter | auto-match list ordered by confidence; one click accepts | ⚑IF39, ⚑IF37 |
+| Payable / expense categorization | supplier's last category | choice over the tenant's chart of accounts | ghost-text suggestion in the account field | ⚑IF35, ⚑IF39 |
+| Document inbox (boleto, NF-e, cobrança, spam) | XML/NF-e parse, barcode line check | choice of document kind | sorted inbox | ⚑IF36 |
 
 ## 5. Records and forms (cadastro)
 
 | Scenario | Deterministic first | Question | User sees | ⚑ |
 |---|---|---|---|---|
-| Paste a WhatsApp message into the customer form | `Cpf` / `Telefone` / `Email` via `TryExtract`, CEP lookup | spans for name and address parts | **paste preview**: field-by-field diff, then Apply | IF8, FM51 |
-| Duplicate customers ("Maria A. Silva" / "Maria Aparecida da Silva", same phone) | blocking: same phone, CPF or CEP | yes/no "same person?" (local only) | "Possível duplicado" banner with a merge suggestion; merging is the user's command | IF40, FM52 |
-| Messy legacy addresses | CEP lookup | spans: street, number, district | data-cleaning screen with suggestions | IF8 |
+| Paste a WhatsApp message into the customer form | `Cpf` / `Telefone` / `Email` via `TryExtract`, CEP lookup | spans for name and address parts | **paste preview**: field-by-field diff, then Apply | ⚑IF8, ⚑FM51 |
+| Duplicate customers ("Maria A. Silva" / "Maria Aparecida da Silva", same phone) | blocking: same phone, CPF or CEP | yes/no "same person?" (local only) | "Possível duplicado" banner with a merge suggestion; merging is the user's command | ⚑IF40, ⚑FM52 |
+| Messy legacy addresses | CEP lookup | spans: street, number, district | data-cleaning screen with suggestions | ⚑IF8 |
 
 ## 6. Pharmacy (domain)
 
 | Scenario | Deterministic first | Question | User sees | ⚑ |
 |---|---|---|---|---|
-| Prescription (receita) text | drug registry lookup, CRM format | spans: drug, dose, prescriber → choice among registry drugs | SNGPC / antibiotic form pre-filled; **local only** (health data) | IF39, IF4 |
-| Free-text notes ("está com depressão") | `TextScrubber` | spans for health terms | "pode conter dado de saúde" before export or AI | IF3, P26 |
+| Prescription (receita) text | drug registry lookup, CRM format | spans: drug, dose, prescriber → choice among registry drugs | SNGPC / antibiotic form pre-filled; **local only** (health data) | ⚑IF39, ⚑IF4 |
+| Free-text notes ("está com depressão") | `TextScrubber` | spans for health terms | "pode conter dado de saúde" before export or AI | ⚑IF3, ⚑P26 |
 
 ## 7. Customer service
 
 | Scenario | Deterministic first | Question | User sees | ⚑ |
 |---|---|---|---|---|
-| Inbound WhatsApp / e-mail reply | Notifications inbound router (opt-out keywords, receipts, ⚑N13) | choice: order, complaint, question, delivery; score: urgency | messages in the right queue, urgent first | IF36, N30 |
-| Complaint severity | — | score | escalation through Rules + Notifications | IF11, IF36 |
+| Inbound WhatsApp / e-mail reply | Notifications inbound router (opt-out keywords, receipts, ⚑N13) | choice: order, complaint, question, delivery; score: urgency | messages in the right queue, urgent first | ⚑IF36, ⚑N30 |
+| Complaint severity | — | score | escalation through Rules + Notifications | ⚑IF11, ⚑IF36 |
 
 ## 8. Operations, support, migration, privacy
 
 | Scenario | Deterministic first | Question | User sees | ⚑ |
 |---|---|---|---|---|
-| Exception and incident triage | fingerprint by type + stack | choice over known issues (+ "new") | grouped alerts with the known fix linked | IF42, L23 |
-| Leaks in logs | `TextScrubber` on write | spans on a sample, in a Jobs pass | a report of leaks the scrubber missed | IF19, L22 |
-| Legacy desktop ERP automation | window and control queries | yes/no on a screenshot: "error dialog shown?" (remote, later) | robust Automation steps | IF38, IF7 |
-| AI trigger ("stock alert worth sending?") | Jobs cadence | yes/no with threshold | fires only above the threshold; abstain = no fire | IF7 |
-| Legacy migration (DataMining) | naming worm, value shapes, hit ratios | column / table semantics | mapping proposals as `Suggestion` evidence | IF6 |
-| LGPD data-subject request ("where is Maria mentioned?") | typed columns via the privacy inventory | spans for the subject's name in free-text columns | candidates a person reviews before export or erasure | IF41, P28 |
-| Text sent to AI agents | — | yes/no: prompt injection? (later) | the agent refuses or asks | IF10 |
-| User-composed screens (Composer) | — | the user defines a question: "Classificar ocorrência em: A, B, C" | a composed step with a suggestion | IF22, C6 |
+| Exception and incident triage | fingerprint by type + stack | choice over known issues (+ "new") | grouped alerts with the known fix linked | ⚑IF42, ⚑L23 |
+| Leaks in logs | `TextScrubber` on write | spans on a sample, in a Jobs pass | a report of leaks the scrubber missed | ⚑IF19, ⚑L22 |
+| Legacy desktop ERP automation | window and control queries | yes/no on a screenshot: "error dialog shown?" (remote, later) | robust Automation steps | ⚑IF38, ⚑IF7 |
+| AI trigger ("stock alert worth sending?") | Jobs cadence | yes/no with threshold | fires only above the threshold; abstain = no fire | ⚑IF7 |
+| Legacy migration (DataMining) | naming worm, value shapes, hit ratios | column / table semantics | mapping proposals as `Suggestion` evidence | ⚑IF6 |
+| LGPD data-subject request ("where is Maria mentioned?") | typed columns via the privacy inventory | spans for the subject's name in free-text columns | candidates a person reviews before export or erasure | ⚑IF41, ⚑P28 |
+| Text sent to AI agents | — | yes/no: prompt injection? (later) | the agent refuses or asks | ⚑IF10 |
+| User-composed screens (Composer) | — | the user defines a question: "Classificar ocorrência em: A, B, C" | a composed step with a suggestion | ⚑IF22, studio C6 |
 
 ## 9. UI and UX patterns (⚑IF35, ⚑UI116)
 

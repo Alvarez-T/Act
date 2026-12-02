@@ -173,4 +173,4 @@ All rows were confirmed as recommended. K2 was refined (core = types only), and 
 
 | ⚑ | Question | Recommendation | Alternative (cost) | Details |
 |---|---|---|---|---|
-| **K20** | Verifying YFex.Inference model files ([inference](../inference/README.md) ⚑IF17) | **no new API:** the built `Hashing.Sha256Async(Stream)` checks each file against the hash in a signed bundle (Installations ⚑I45) before load | a model-signature API here | inference README §5 |
+| **K20** | Verifying YFex.Inference model files ([inference](../inference/README.md) ⚑IF17) | **no new API:** the built `Hashing.Sha256Async(Stream)` checks each file against the hash in a signed bundle (Installations ⚑I45) before load | a model-signature API here | inference decisions.md |
