@@ -60,6 +60,13 @@ readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnumerable<T
 | `*Emitter.Emit()` | Model → generated C# source string |
 | Generated files | `{Namespace}.{ClassName}.{Feature}.g.cs` |
 
+### Traps
+
+- **Roslyn 4.11 (the generator pin) has no `IPropertySymbol.IsPartialDefinition`.** Code that calls it does not compile against the pin. Detect a partial definition from the declaring syntax: a `partial` modifier and no bodies (`YFex.Localization.Generator/Declarations.cs`, `IsPartialDefinition`).
+- **`partial` must come right before `class`, `struct` or `record`** (CS0267). A keyword helper that returns `static class` (`Names.Keyword` in YFex.Rules.Generator) gives `partial static class` when prefixed with `partial `. Emit `static partial class`, or drop `static`: other parts of a partial type may omit it.
+- **A default `ImmutableArray<T>` throws `NullReferenceException` on `foreach`.** A record or user type can hold one when it was never initialized. Check `IsDefault` before iterating, in generator models and in emitted code (YFex.Validation.Generator emits `if (!x.IsDefault)`).
+- **`Environment.NewLine` is banned in analyzers and generators (RS1035).** The build fails where `EnforceExtendedAnalyzerRules` is on. Emit `"\n"`.
+
 ---
 
 ## 1. YFex.State.Generator

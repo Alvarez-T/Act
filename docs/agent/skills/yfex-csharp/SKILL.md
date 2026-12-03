@@ -26,6 +26,10 @@ Traps:
 - In a union switch, `var x` and `_` capture the union itself, not the case.
 - Patterns on a `[Union]` type apply to its case `Value`: `if (result is { } e)` binds `object`. Use `HasValue` or `TryGetValue(out Case c)` instead of property patterns.
 - `UnionAttribute` and `IUnion` ship in the BCL (`System.Runtime.CompilerServices`). Delete local polyfills of them.
+- A `union` declaration is a struct, so `object o = u` boxes the union: `o is Case`, `o.GetType()` and FluentAssertions `BeOfType<Case>()` fail. Test `u` itself with `is`/`switch`, or test `u.Value`.
+- On a nullable union, `n.Value` is the union, not the case. Use `n.GetValueOrDefault().Value`, or `n is Case c`.
+- There is no `as` on a union (CS0039). Use `u is Case c` or `u.Value as Case`.
+- `var r = cond ? caseA : caseB` has no type (CS0173). Give it the union as target type (`Result r = cond ? …`) or split into `if`s.
 
 Minimal non-boxing union:
 
@@ -65,6 +69,13 @@ public readonly struct ParseOutcome
 - **Labeled `break outer;` / `continue outer;`:** replaces flags or `goto` in nested loops.
 - **Implicit span conversions:** APIs take `ReadOnlySpan<T>`, and arrays convert at the call site.
 - **Non-virtual static interface members:** helpers on a contract.
+
+## Compiler traps
+
+- A `List<T>` overload beside a `T[]` or `ReadOnlySpan<T>` overload makes every `[a, b]` argument ambiguous (CS0121). Pair the array or span overload with `IReadOnlyList<T>`, detect `List<T>` inside it at run time, and give a list factory its own name (`FromList`).
+- Target-typed `new(...)` as the argument of a `params T[]` parameter fails (CS8752). Write `new Claim(...)`, or pass `[new(...)]`.
+- `async` methods cannot take `ReadOnlySpan<T>` or other ref-struct parameters (CS4012). Take `ReadOnlyMemory<T>`, or do the span work in a sync helper before the first `await`.
+- Inside a `YFex.*` namespace, `System.X` resolves to `YFex.System.X` once any `YFex.System.*` namespace is referenced (CS0234). Put `using System.X;` at the top of the file and write `global::System.X` in bodies.
 
 ## Memory-safety rules
 
