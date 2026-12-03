@@ -207,7 +207,7 @@ Beacon payload v1 (canonical, inside Networking's `YFXB` frame):
 | peer port | 2 | 0 = not listening |
 | offered channels | 4 | bitmask of well-known channels |
 | roster version | 8 | a friend with an older roster asks for the newer one on the `bundles` channel |
-| time | 27 | `TimeReply` (time §8.3: beacon age bounds the uncertainty) |
+| time | 27 | `TimeReply` ([time 03 §4](../time/03-site-time.md): beacon age bounds the uncertainty) |
 | issued at | 8 | trusted ticks; verifier rejects > 30 s old or > 5 s in the future |
 | proof | 64 + 16 | evidence-key signature + `KeyId` (Networking carries it as opaque proof) |
 

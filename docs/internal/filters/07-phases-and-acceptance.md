@@ -1,8 +1,10 @@
 # 07 — Phases and acceptance
 
-Part of the [filter value types design](README.md). Nothing is built. Each phase builds on its own; tests, AOT smoke calls
+Part of the [filter value types design](README.md); phase states are in README#phases. Each phase builds on its own; tests, AOT smoke calls
 and benchmarks come at the end of each phase (rules: build-and-test). Phases that need another library's change list it;
-that change is a request in the owner's plan (README §6) and the phase waits for it, without a stop-gap.
+that change is a request in the owner's plan (README#requests) and the phase waits for it, without a stop-gap.
+
+## 1. What each phase builds, needs and proves
 
 | Phase | Builds | Needs | Acceptance |
 |---|---|---|---|
@@ -13,14 +15,14 @@ that change is a request in the owner's plan (README §6) and the phase waits fo
 | **FL-P4** filter records | generator (home ⚑FL41): `Matches(in TRow)`, `Explain`, `AllowsNothing`, `Covers`, `Intersect`, hash, `FromView`/`ToView`, `FilterShape`, diagnostics; Validation rules and messages `filter.*`, cost-guard verbs | Validation and Cqrs requests | generator snapshot tests, diagnostics tests, translator round trip (`ToView(FromView(v)) == v` for supported filters, leftovers reported) |
 | **FL-P5** projections | `FilterText` sentences and chips (Localization), `FilterExpr` (Expressions), JSON Schema writers (Validation) | Localization, Expressions, Validation requests | texts in pt-BR and English via `yfex-texts`, expression round trip, schema validated with a model-written sample set |
 | **FL-P6** context-relative | `ActorFilter` (YFex.Actors) + `IActorTeams`; `ScopeFilter` + Tenancy resolution; mandatory filters in the Cqrs pipeline | Actors, Tenancy, Cqrs requests | impersonation test ("me" = effective actor), team source missing → violation, permission ∩ user filter never widens, empty intersection makes no database call |
-| **FL-P7** structure and shaping | `RangeSet<T>` (buckets), `FlagsMatch<TEnum>`, `SetMatch<T>`, `HierarchyFilter<T>`, `Related<TFilter>`, `TopN`; facets and buckets over the filtered source (06 §0–2) | Data (relations, recursive), Cqrs (`IFilteredSource`) | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
+| **FL-P7** structure and shaping | `RangeSet<T>` (buckets), `FlagsMatch<TEnum>`, `SetMatch<T>`, `HierarchyFilter<T>`, `Related<TFilter>`, `TopN`; facets and buckets over the filtered source (04 §10, 06 §1–2) | Data (relations, recursive), Cqrs (`IFilteredSource`) | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
 | **FL-P8** UI | editors per type, self-built parameter form, grid moves from `ColumnFilter`/`DatePeriod` to filter values | data grid plan request (breaking `YFex.UI.Public`) | gallery pages, probes, StressKit, both languages |
 | **FL-P9** later | `ChangedSince`, `Sample`, `GeoArea` (+ `GeoPosition` in core), `TimeWindow` push-down on more engines | Devices / core move for `GeoPosition` | per feature |
 
 Order: P1 → P2 → P4 can start once P1 lands; P3 in parallel with P4; P5 and P6 after P4; P7 after P3; P8 after P4–P6.
 Datasets (⚑DT14, built with Reports RP-P0) needs P1, P2, P4 and the `IFilteredSource` shape at least.
 
-## Gates per phase
+## 2. Gates per phase
 
 Release build, tests, AOT smoke publish with zero IL warnings, allocation tests for every `Matches`, and for P3 the
 per-engine integration runs (Linux engines through `linuxKit`). A persisted format (text, JSON, hash input) changes only

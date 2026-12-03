@@ -60,8 +60,8 @@ and can sharing be scoped by tenancy level? The answer given in chat, now writte
 | Source on CAIXA-02 | Authenticated | Can anchor | Usable for security (`IsUsableForSecurity`) |
 |---|---|---|---|
 | central (RPC, built) | yes | yes | yes |
-| PC-GERENTE broker (`UseSiteAnchor`, peer channel, mTLS) | yes, **inherits** the broker's flags/uncertainty (time §8.1) | yes | only when the broker itself is authenticated-anchored |
-| a friend terminal (`UsePeerTime`) | **no** (a shop device whose clock the same person can change, time §8.3) | **T13: yes, as an unauthenticated candidate** (like NTP): only replies from anchored peers (no `Unanchored` flag, stratum < 16); `Authenticated = false` even over mTLS. Unanchored or stratum-16 replies stay evidence-only | **never** |
+| PC-GERENTE broker (`UseSiteAnchor`, peer channel, mTLS) | yes, **inherits** the broker's flags/uncertainty ([time 03 §2](../time/03-site-time.md)) | yes | only when the broker itself is authenticated-anchored |
+| a friend terminal (`UsePeerTime`) | **no** (a shop device whose clock the same person can change, [time 03 §4](../time/03-site-time.md)) | **T13: yes, as an unauthenticated candidate** (like NTP): only replies from anchored peers (no `Unanchored` flag, stratum < 16); `Authenticated = false` even over mTLS. Unanchored or stratum-16 replies stay evidence-only | **never** |
 | NTP / HTTPS Date | no | yes (fill-in) | never (T3) |
 
 What T13 changes: before, a terminal alone on a LAN without internet and without broker had **no estimate** beyond its device clock;
@@ -76,14 +76,14 @@ backward is refused with `SourcesDisagree`), and they never make security usable
 - Precedence needs no new code. In `TimeSelection.Choose`, authenticated candidates (central, broker) always win. With three or more
   unauthenticated answers, the Marzullo vote applies. **Consequence:** peers vote **together with NTP**, not only when NTP is silent.
   If the user wants peers strictly after NTP, YFex.Time needs a small per-kind priority (sub-option of ⚑T13).
-- "≥ 2 trustworthy peers raise `RollbackDetected`" (time §8.3) is **not implemented**; today peers raise only `SourcesDisagree`. It
+- "≥ 2 trustworthy peers raise `RollbackDetected`" ([time 03 §4](../time/03-site-time.md)) is **not implemented**; today peers raise only `SourcesDisagree`. It
   would need a peer-evidence hook in YFex.Time.
 - Installations implements the core `ITimeSource`. t1/t4 come from `device.GetTimestamp()` around the exchange, and the server side
   answers with `TimeProvider.CreateTimeReply(receivedTimestamp)`. On the `time` channel the wire is an explicit versioned form like
   `CentralTimeWire` (version byte + `TimeReply.TryWriteBytes`), never MemoryPack (it copies unmanaged structs as raw memory). Tests
   use `YFex.Time.Testing` (`FakeDeviceClock`, `FakeTimeSource`) and the pattern in `YFex.Time.Tests/SiteTimeTests.cs`.
-- The time session updates time README §5 and §8.1/§8.3 and the code after approval. **Done in I4 (2026-10-14)** for the rule itself (no
-  Time session was running): `TimeSelection.ToCandidate` and time README §5 (T13 row) and §10; §8.1/§8.3 prose still describes the earlier
+- The time session updates the time decisions (⚑T13) and [time 03 §2](../time/03-site-time.md)/[03 §4](../time/03-site-time.md) and the code after approval. **Done in I4 (2026-10-14)** for the rule itself (no
+  Time session was running): `TimeSelection.ToCandidate` and the ⚑T13 row and [time log](../time/log.md) 2026-10-14 ⚑T13; the [time 03](../time/03-site-time.md) prose (sections 2 and 4) still describes the earlier
   plan (broker health probe, peers evidence only) and is marked there.
 
 ## 3. What stays in YFex.Offline (and what it gets from here)
@@ -97,7 +97,7 @@ backward is refused with `SourcesDisagree`), and they never make security usable
 | `OfflineEnvelope`, installation sequence (`HashChain`), custody + signed receipts R1/R2 | evidence key (`IInstallationKeyStore`), relay channel, peer channels |
 | site feed meaning + `ISiteFeedProjection<T>`, guardrails (⚑O23) | `offline.feed` channel transport |
 | offline login, site sessions, `ApprovalTokenKind.Site` issuing at the broker | peer channels, evidence key |
-| site time table + findings (time §8.2) | `TimeReply` from every friend's probe on the `time` channel |
+| site time table + findings ([time 03 §3](../time/03-site-time.md)) | `TimeReply` from every friend's probe on the `time` channel |
 | broker services and the generic broker host (⚑O20) | peer endpoint, TLS helpers, enrollment (`IInstallationEnrollment`; the installer comes later as YFex.Installer) |
 
 **What Offline took (Phases 1–3, as of 2026-10-19):** `IInstallationFriends` for `Reachability` (`OfflineConnectivity`), the roster and

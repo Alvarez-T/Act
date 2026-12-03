@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 namespace YFex.Time;
 
 /// <summary>
-/// What a time server answers: central in its health reply, the site broker on the LAN, a peer in its beacon (time README §2.1, §8).
+/// What a time server answers: central in its health reply, the site broker on the LAN, a peer in its beacon (time 01 §3, time 03).
 /// Wire-neutral so RPC and offline contracts can carry it without the YFex.Time library; servers build it with the library's
 /// <c>TrustedTimeProvider.CreateReply</c>.
 /// <para><b>Binary form</b> (<see cref="BinarySize"/> bytes, little-endian): UTC ticks of <see cref="Received"/>, of

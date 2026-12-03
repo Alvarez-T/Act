@@ -1,7 +1,7 @@
 namespace YFex.Time;
 
 /// <summary>
-/// A provider of real time (time README §3). The contract is in core so Messaging.Rpc (central anchor), YFex.Offline (site broker,
+/// A provider of real time (time 02 §1). The contract is in core so Messaging.Rpc (central anchor), YFex.Offline (site broker,
 /// peers), YFex.Fiscal (SEFAZ) and YFex.Devices (GNSS) implement it without referencing the YFex.Time library.
 /// <code>
 /// public async ValueTask&lt;TimeSample?&gt; SampleAsync(TimeProvider device, CancellationToken cancellationToken)

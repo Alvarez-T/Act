@@ -154,7 +154,7 @@ machine), [data-schema 04](../data-schema/04-migrations-and-versioning.md) (migr
 - **Several databases in the cloud** (tenants sharded across Postgres servers): leases of a tenant would live in the tenant's
   database. v1 assumes one coordination database per cluster; sharding is a later design with YFex.Data.
   **2026-11-11:** one cluster per region (agreed). Tenant placement, routing, residency, moves, replicas, region failover and
-  backups/restore are designed in [databases-and-backups](../databases-and-backups/README.md) (⚑DB1–⚑DB30, pending); tenant
+  backups/restore are designed in [databases-and-backups](../databases-and-backups/README.md) (⚑DB1–⚑DB30); tenant
   registration, home region and residency in [tenancy](../tenancy/README.md) (⚑TN1–⚑TN18, pending).
 - **Kubernetes Lease objects** (`coordination.k8s.io`) as an engine: avoided (cluster API credentials in the app, not portable to
   on-premises).

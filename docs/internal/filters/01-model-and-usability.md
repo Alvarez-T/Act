@@ -1,6 +1,6 @@
 # 01 — The model and how it reads at the call site
 
-Part of the [filter value types design](README.md). Decisions are ⚑FL, all pending. Compiler facts marked **(checked)** were
+Part of the [filter value types design](README.md). Decisions are ⚑FL ([decisions.md](decisions.md)). Compiler facts marked **(checked)** were
 compiled on 2026-12-02 with the .NET 11.0.100 SDK, `LangVersion` preview, in a throwaway project.
 
 ## 1. The agreed model, restated

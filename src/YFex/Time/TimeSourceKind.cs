@@ -1,7 +1,7 @@
 namespace YFex.Time;
 
 /// <summary>
-/// Where a trusted time value came from (time README §3). Stored in envelopes and audit records, so values are fixed forever.
+/// Where a trusted time value came from (time 02 §1). Stored in envelopes and audit records, so values are fixed forever.
 /// <para><b>Type only</b> (time ⚑T2): the sources live in the YFex.Time library and in the libraries that own the transport.</para>
 /// </summary>
 public enum TimeSourceKind : byte
@@ -12,7 +12,7 @@ public enum TimeSourceKind : byte
     /// <summary>Our central server over the RPC connection (authenticated by TLS/mTLS).</summary>
     CentralAnchor = 1,
 
-    /// <summary>The shop's site broker over mutual TLS on the LAN (time README §8).</summary>
+    /// <summary>The shop's site broker over mutual TLS on the LAN (time 03).</summary>
     SiteAnchor = 2,
 
     /// <summary>A public NTP server (SNTP v4, unauthenticated).</summary>
@@ -28,7 +28,7 @@ public enum TimeSourceKind : byte
     Satellite = 6,
 
     /// <summary>
-    /// Another installation of the tenant over the mesh <c>time</c> channel (time README §8.3, ⚑T13): when it is itself anchored, an
+    /// Another installation of the tenant over the mesh <c>time</c> channel (time 03 §4, ⚑T13): when it is itself anchored, an
     /// <b>unauthenticated</b> candidate like NTP (never usable for security, never pulls time back); otherwise evidence only.
     /// </summary>
     Peer = 7,

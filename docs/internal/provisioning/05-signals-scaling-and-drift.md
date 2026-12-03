@@ -11,7 +11,7 @@
 | Per-class backlog, oldest age, pressure | Cluster metrics `yfex.cluster.work.*`, `yfex.cluster.pressure` (cluster 11 §3.4) | the vendor's metrics backend through an app adapter (README §8) | KEDA triggers (not Provisioning's loop); recommendation evidence |
 | Ready nodes per role | Cluster node list (⚑CL14) | same bridge | scale-in safety (§4) |
 | `NeedsRegion` registrations | Tenancy.Registry (⚑TN7) | the orchestrator's registry query | "build region `eu-west`" recommendation (07 §1) |
-| Databases near full, tenants per database | Data.Placement metrics (databases-and-backups 04) | app adapter | "add database server in `br-south`" recommendation |
+| Databases near full, tenants per database | Data.Placement metrics (databases-and-backups 06) | app adapter | "add database server in `br-south`" recommendation |
 | Spend | the vendor's billing export | outside; `IProvisioningCostEstimator` estimates only | budget checks (⚑PV17) |
 
 Nodes never push to Provisioning; Provisioning pulls. Nothing on the data plane learns that Provisioning exists.

@@ -1,4 +1,4 @@
-# 04 — Placement, routing, residency
+# 06 — Placement, routing, residency
 
 ## 1. Unit of placement and sharding model (⚑DB2, ⚑DB6)
 
@@ -31,7 +31,7 @@
 3. State `Paused` (tenant maintenance, last step of a move or restore) → `TenantPausedException` with retry-after; Web maps it to 503.
 4. Home region (core `ITenantLocations`, from the tenant registry) ≠ `ITenantLocations.CurrentRegion` → `TenantInOtherRegionException`.
 5. Freshness: `Write` → primary; a read with ambient `ReadFreshness.Replica(maxLag)` (set by Cqrs from the Aggregate
-   Configuration, ⚑DB29) or `ITenantDatabase.Read(maxLag)` → a replica with lag ≤ maxLag, else primary (05 §2); otherwise primary.
+   Configuration, ⚑DB29) or `ITenantDatabase.Read(maxLag)` → a replica with lag ≤ maxLag, else primary (07 §2); otherwise primary.
 6. Return the cached `YFexConnectionFactory` for that database (one per database, created on first use, credentials resolved
    through the credential reference, rotated without restart).
 
@@ -45,7 +45,7 @@ Tenants are **registered by YFex.Tenancy.Registry** ([tenancy 05](../tenancy/05-
 the **home region** (⚑TN5) and runs Placement's provisioning step `data.placement`, which calls
 `IPlacementAdmin.PlaceAsync(tenant, region)`. Placement asks the app's `IPlacementPolicy` for a home among `Primary` databases **of that
 region** (default policy: least tenants / most free capacity tag); the operator can pin. Region moves run Placement's `MoveAsync` step
-(cross-region tenant move, 05 §1). Capacity metrics (`yfex.data.placement.tenants` per database) tell the operator when to add
+(cross-region tenant move, 07 §1). Capacity metrics (`yfex.data.placement.tenants` per database) tell the operator when to add
 databases; whether a **new region** is needed is the registry's `NeedsRegion` (⚑TN7).
 
 ## 5. Data residency (⚑DB8)
@@ -55,11 +55,11 @@ databases; whether a **new region** is needed is the registry's `NeedsRegion` (�
 - **Enforced** by the catalog on place, move, replica choice (a replica in a disallowed region is never used for that tenant), and by
   YFex.Backup for destinations of that tenant's sets and of whole-database sets containing it (destination carries a region tag).
 - Residency is a contract/LGPD matter: LGPD art. 33 allows international transfer only under listed bases; the app records the basis,
-  this plan only **prevents accidental** transfers. Logs and metrics never carry tenant data across regions beyond ids (08 §3).
+  this plan only **prevents accidental** transfers. Logs and metrics never carry tenant data across regions beyond ids (10 §3).
 
 ## 6. Files per region (⚑DB27)
 
-YFex.Files (request FI2, 09 §2) maps one **logical store name** to one bucket/container **per region**, plus a tenant prefix:
+YFex.Files (request FI2, README#requests) maps one **logical store name** to one bucket/container **per region**, plus a tenant prefix:
 
 ```csharp
 // (sketch)

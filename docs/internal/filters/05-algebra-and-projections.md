@@ -60,7 +60,7 @@ only within the `ValidUntil` of their resolution.
   inclusive neighbours, so `> 5` and `>= 6` are the same filter); empties resolved (`Auto` becomes `Include`/`Exclude`);
   unions reduced to their active case; text folded per its fold mode.
 - Hash: `AppendTo(ref StableHash64)` writes the type tag, the term kind and the ends as their `RawValue` canonical bytes
-  (core `StableHash64`, XXH64, stable across processes and versions). Uses: Cqrs cache keys (README §6), saved-view equality
+  (core `StableHash64`, XXH64, stable across processes and versions). Uses: Cqrs cache keys (README#requests), saved-view equality
   ("is this the same view?"), the audit entry of an export (06 §8), Datasets' result cache.
 - A context-relative filter hashes its **rule** for saved views and its **resolution** for caches (the cache entry
   expires at `ValidUntil`).
@@ -89,12 +89,12 @@ var sql = SqlQueryBuilder.WithDialect(dialect, selectSales).Filter(f => f
 
 - `SqlFilterWriter` writes one `FilterTerm` kind at a time through `IQueryDialect`: `LIKE` escaping, folded text
   (⚑FL19), large `IN` lists as array parameters, parameter limits (SQL Server's 2 100), bitwise *and*, local time in a
-  zone, `EXISTS` from mapped relations, `TOP … WITH TIES`. The dialect additions are requests to YFex.Data (README §6).
+  zone, `EXISTS` from mapped relations, `TOP … WITH TIES`. The dialect additions are requests to YFex.Data (README#requests).
 - **IQueryable** (`Where(filter, Expression<Func<TRow, T>>)`) builds the expression tree from the `FilterTerm`, provider
   neutral; EF-specific pieces (folded text through `EF.Functions` or a collation) come from YFex.Data.EntityFramework, so
   the bridge does not reference EF.
 - **Mapping metadata it needs**: `Money` as amount + currency columns, relations for `Related`, list storage for
-  `SetMatch`, folded shadow columns. All already the YFex.Data mapping's job; requests in README §6.
+  `SetMatch`, folded shadow columns. All already the YFex.Data mapping's job; requests in README#requests.
 - A filter the dialect cannot write (a time window on SQLite) is reported as not pushable by that query; the leftover rule
   of §6 decides what happens.
 

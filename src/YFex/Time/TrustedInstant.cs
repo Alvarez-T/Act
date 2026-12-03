@@ -5,7 +5,7 @@ using YFex.Canonical;
 namespace YFex.Time;
 
 /// <summary>
-/// "What time is it, really?" — the best estimate of UTC now plus how far it can be trusted (time README §2.1). Produced by the
+/// "What time is it, really?" — the best estimate of UTC now plus how far it can be trusted (time 01 §3). Produced by the
 /// YFex.Time library's <c>TrustedTimeProvider</c>; read through <see cref="TrustedClockExtensions.GetTrustedNow"/> on any
 /// <see cref="TimeProvider"/>.
 /// <code>
@@ -47,7 +47,7 @@ public readonly record struct TrustedInstant(DateTimeOffset Value, TimeSpan Unce
     /// authenticated source anchors it within <paramref name="maximumUncertainty"/> (a rollback of the device clock does not matter
     /// then: the value does not come from the device clock), or when it is bounded below by authenticated time
     /// (<see cref="TimeFlags.AuthenticatedFloor"/>: an offline start whose stored high-water came from authenticated time) and no
-    /// rollback was seen. The floor case accepts the residual of time README §2.5 (powered-off time with the clock set back is not
+    /// rollback was seen. The floor case accepts the residual of time 01 §7 (powered-off time with the clock set back is not
     /// counted). <see cref="TimeFlags.RollbackDetected"/> stays in the flags as evidence either way.
     /// </summary>
     public bool IsUsableForSecurity(TimeSpan maximumUncertainty)

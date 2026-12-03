@@ -1639,8 +1639,8 @@
       ],
       "detail": "YFex.Data.Placement's tenant move between databases (copy, catch up, pause, switch, resume) and YFex.Backup's restore are multi-step runs with pauses; the databases-and-backups design never names Orchestration and gives Backup its own 'runner'. Decision ⚑EG4.",
       "evidence": [
-        "YFex/docs/internal/databases-and-backups/05-moves-replicas-failover.md §1",
-        "YFex/docs/internal/databases-and-backups/README.md:53"
+        "YFex/docs/internal/databases-and-backups/07-moves-replicas-failover.md §1",
+        "YFex/docs/internal/databases-and-backups/01-overview.md §3"
       ],
       "recommendation": "Run moves and restores as Orchestration process managers (durable pauses, resume, step ledger)."
     },
@@ -1661,7 +1661,7 @@
       "detail": "Provisioning (⚑PV14) approves through a Rules verdict NeedsApproval + a Cqrs IDecisionBound command (approval bound to the exact plan); backup restore and failover (⚑DB25), residency change (⚑TN16) and vendor key rotation (licensing 05 §5) use 'Authorization inline approval'. Decision ⚑EG5. Note 2026-11-27 (authorization-consolidation 4c, ⚑AP9): not settled by 4c; both patterns end in the same Authorization approval tokens and verifier, and the approval-policy table (YFex.Rules.Approvals) changes the approver of either (`.RequireApproval` declarations and rule-raised approvals) per scope.",
       "evidence": [
         "YFex/docs/internal/provisioning/README.md ⚑PV14",
-        "YFex/docs/internal/databases-and-backups/README.md ⚑DB25",
+        "YFex/docs/internal/databases-and-backups/decisions.md ⚑DB25",
         "YFex/docs/internal/tenancy/README.md ⚑TN16",
         "YFex/docs/internal/licensing/05-vendor-check-in-and-issuing.md:111"
       ],

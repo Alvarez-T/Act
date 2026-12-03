@@ -23,7 +23,7 @@
 | `YFex.Cryptography.Android` (⚑K19): Keystore `ISigningKeyStore` + attestation, Keystore root key, `AndroidKeyPaths` | YFex.Cryptography | **built 2026-10-27** (crypto 14 §9): 11/11 on the Android 15/16 emulators, trim 0 warnings; **real handheld pending** (StrongBox/TEE timing, StrongBox with `DIGEST_NONE`, Google attestation root) | I6 |
 | ⚑I21–I23 | user | ✅ 2026-10-07 (user wrote L21–L23; approved recommendations and implementation) | I1 |
 | `IAnnouncementSigner/Verifier`, beacons, `InMemoryNetwork`, `Hysteresis`, `NetworkFingerprint` | YFex.Networking Phases 2/5 | ✅ built (Networking Phase 5, 2026-10-13; API confirmed by that session for I3) | I3 ✅ |
-| core `YFex.Time` types, `TimeBuilder` | YFex.Time T0–T2 | ✅ built; ⚑T13 rule added to `TimeSelection` in I4 (no Time session was running; logged in time README §10) | I4 ✅ |
+| core `YFex.Time` types, `TimeBuilder` | YFex.Time T-P0–T-P2 | ✅ built; ⚑T13 rule added to `TimeSelection` in I4 (no Time session was running; logged in [time log](../time/log.md) 2026-10-14 ⚑T13) | I4 ✅ |
 | `ScopeIdentity` | YFex.Tenancy | ✅ | I1 |
 | `CallContext` extension point | Messaging.Rpc (authorization session) | ✅ exists | I2 |
 | user decisions ⚑I1–I3, ⚑I5–I20 | user | ✅ 2026-10-07 | — |
@@ -144,7 +144,7 @@
 
 `YFex/CLAUDE.md` (solution map row for core `YFex.Installations` + repo, common-task row "installation identity / friends"),
 `docs/index.md` row status, offline 02/03/04/05/11 (pointer notes now, details when Offline Phase 1 starts), crypto 12 §5 handoff
-(addressee), time README §8 (T13, `UseSiteAnchor` home), logging 02/05 (`InstanceId` = installation id, relay), audit 05/06 (node id,
+(addressee), [time 03](../time/03-site-time.md) (T13, `UseSiteAnchor` home), logging 02/05 (`InstanceId` = installation id, relay), audit 05/06 (node id,
 evidence key, relay), privacy 04 §5/§7 and 05 §5.1 (installation id + evidence key), authorization-consolidation 06/09 (4b directory),
 Devices plan §12 + `YFex.Devices/docs/04-serial.md:102`.
 
@@ -228,7 +228,7 @@ PostgreSQL / SQL Server / Oracle when `YFEX_TEST_POSTGRES` / `_SQLSERVER` / `_OR
 registry (verifiers use `FindByEvidenceKeyAsync`); a cross-tenant id collision racing on two nodes surfaces as a database error
 instead of `IdentityConflict` (needs two tenants enrolling the same installation id at the same moment); no purge of old events or
 used codes beyond what the in-memory registry did; ⚑I56–I58 recorded for later (Backup per-tenant export note added to
-databases-and-backups 03 §6). **Licensing LC-P3 / LC-P4 are unblocked** (not touched here).
+databases-and-backups 05 §6). **Licensing LC-P3 / LC-P4 are unblocked** (not touched here).
 
 ### 2026-11-10 — Done 2026-11-27 (was open): durable installation registry (noted by the Licensing session)
 
@@ -657,7 +657,7 @@ cache there would roughly halve the handshake (follow-up for the crypto library,
 ### 2026-10-14 — I4 mesh channels (Claude, session "Mesh channels Phase I4")
 
 **Coordination.** No other session was reachable (`ListAgents`: none). The ⚑T13 rule is YFex.Time's, approved by the user on 2026-10-07 but
-not built; it is a one-rule change, so it was made here and logged in time README §5 (T13 row) and §10. Backups: `C:\Temp\installations-backup\I4`
+not built; it is a one-rule change, so it was made here and logged in the time decisions (⚑T13 row) and [time log](../time/log.md) 2026-10-14 ⚑T13. Backups: `C:\Temp\installations-backup\I4`
 (these docs, the time README and the touched YFex.Time/core files, memory); the Installations repo is git (I3 = commit `e1a8517`).
 Artifacts: `C:\Temp\installations-artifacts\I4*`.
 

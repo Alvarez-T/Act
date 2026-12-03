@@ -1,0 +1,22 @@
+# YFex.Datasets — Decisions
+
+| ⚑ | State | Topic | Decision | Alternatives | Where |
+|---|---|---|---|---|---|
+| ⚑DT1 | open | Name and home | `YFex.Datasets`, own repository; references core, Expressions, Validation's record shape and the filter value types; Cqrs, Capabilities, Data and Interchange only through bridge packages | — | 01 §1 |
+| ⚑DT2 | open | One data part for Reports and Studio | Reports' `DataPart` (⚑RP2) and Studio's `DataSourceSet` become a dataset definition (requests to record in documents 03 and studio 02 when this design is detailed) | — | 01 §2 |
+| ⚑DT3 | open | The client pipeline | the neutral half of YFex.UI's `DataViewSource` (filter, search, sort, group over loaded rows) moves here and filters with the filter value types, not `ColumnFilter`; `DataViewSource` becomes the Avalonia adapter (request to the data views plan, data-and-logic 08) | — | 01 §2; filters' "Requests to Datasets" |
+| ⚑DT4 | open | How the runner knows what a query accepts | the query record's generated `FilterShape` (parameter, field, filter type), read from its catalog entry, no attributes; a step is pushable when the parameter's type can carry it (a range → `ValueRange`, "this month" → `DateFilter`/`Period`); the result reports what it applied, the runner does the rest | — | 01 §4; [filters 04 §6](../filters/04-context-and-structure.md) |
+| ⚑DT5 | open | `ViewSpec` | client-side only (loaded rows, saved views, "what I see", quick search); `Dataset.FromView` uses the generated `FromView(view, out leftovers)`; a leftover is never applied to one server page: load the complete result under a declared row limit, or refuse | — | 01 §4; filters' "Requests to Datasets" |
+| ⚑DT6 | open | Remote runs | a generic `RunDataset` query in `YFex.Datasets.Cqrs`; the only place a Cqrs query returns a dataset result | — | 01 §4 |
+| ⚑DT7 | open | Definitions as data | JSON with the Expressions JSON format for expressions; stored as a `YFex.Revisions` kind when users or the AI create them | — | 01 §3 |
+| ⚑DT8 | open | Computed fields in SQL | later: Expressions → SQL through YFex.Data dialects for a safe subset | — | 01 §4 |
+| ⚑DT9 | open | Facets, buckets, period comparison | on the filter types: counts per `ValueSet` option, `RangeSet`/`Aging` as group-by buckets, `Shift`/`ShiftYears` with to-date alignment | — | [filters 06 §1–§3](../filters/06-side-effects.md) |
+| ⚑DT10 | open | Live lists and narrowing | `Matches` on incoming events decides whether a new row joins a loaded result; `Covers` refines a **complete** loaded result without a round trip; relative filters are re-resolved at their `ValidUntil` | — | filters' "Requests to Datasets" |
+| ⚑DT11 | open | Cost guards | the query's own validation verbs (for example a `Period` of at most one year); the runner validates the arguments before sending and refuses unbounded reads of large sources | — | [filters 06 §7](../filters/06-side-effects.md) |
+| ⚑DT12 | open | Offline | dataset results cached as snapshots (Persistence) for dashboards and reprints; filters re-applied on cached rows | — | 01 §3 |
+| ⚑DT13 | open | Audit | exports and AI runs record the definition plus, per filter, canonical JSON, stable hash, resolved ranges and the sentence | — | [filters 06 §8](../filters/06-side-effects.md) |
+| ⚑DT14 | open | When to build | with Reports RP-P0 (its first second consumer), not before | — | — |
+| ⚑DT15 | open | Result cache | key = definition hash + the canonical hash of the **resolved** filters; expiry at the earliest `ValidUntil` among relative filters | — | filters' "Requests to Datasets" |
+| ⚑DT16 | open | Pushing more than filters | the `IFilteredSource<TQuery, TRow>` handler shape (filters ⚑FL43) is where paging, grouping, totals and top N could go into the query; decide together with ⚑DT4 | — | filters' "Requests to Datasets" |
+| ⚑DT17 | open | Run context | one `FilterContext` per run (the scope's calendar, the caller); scheduled runs use the job's actor (Actors) and the scope's calendar, never the server's local time zone | — | filters' "Requests to Datasets" |
+| ⚑DT18 | open | In-memory steps and shaping | known row type → generated `Matches(in TRow)`; JSON definitions over a `[Readable]` row → `FilterTerm` matching over `RawValue`; computed-field and field-vs-field filters are Expressions steps (filters ⚑FL39); top N per group and samples reuse `TopN`/`Sample` (`Sample` may live here, filters ⚑FL25) | — | 01 §5; filters' "Requests to Datasets" |

@@ -1,7 +1,7 @@
 namespace YFex.Time;
 
 /// <summary>
-/// How much a <see cref="TrustedInstant"/> can be trusted (time README §2.1). Stored in envelopes and audit records, so values are
+/// How much a <see cref="TrustedInstant"/> can be trusted (time 01 §3). Stored in envelopes and audit records, so values are
 /// fixed forever.
 /// </summary>
 [Flags]

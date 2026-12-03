@@ -1,15 +1,15 @@
-# 07 — Scenarios per place
+# 09 — Scenarios per place
 
 ## 1. Vendor cloud
 
 | Scenario | What happens |
 |---|---|
 | New customer signs up | tenant registry chooses the home region (residency), then Placement picks the database there, Files creates the prefix, Backup adds the policies ([tenancy 03 §2](../tenancy/03-api-and-examples.md)) |
-| Second Postgres server needed | operator adds `br-sp-04` to `placement.databases`; the default policy places new tenants there; existing tenants move one by one (05 §1) |
+| Second Postgres server needed | operator adds `br-sp-04` to `placement.databases`; the default policy places new tenants there; existing tenants move one by one (07 §1) |
 | Big tenant slows a shared server | move it to a `dedicated` database during the night; seconds of 503 for that tenant only |
 | Customer requires EU-only data | `ResidencyRule(eu-west)`; placement, replicas, backups and failover all refuse other regions |
-| Tenant deleted rows by mistake yesterday | platform PITR to scratch → tenant export → in-place tenant restore (03 §5); others unaffected |
-| Region outage | runbook 05 §4; tenants without an allowed standby region stay paused and are told so |
+| Tenant deleted rows by mistake yesterday | platform PITR to scratch → tenant export → in-place tenant restore (05 §5); others unaffected |
+| Region outage | runbook 07 §4; tenants without an allowed standby region stay paused and are told so |
 | Daily evidence that backups work | weekly platform drill + monthly sample of tenant exports restored into scratch; dashboard shows last verified age |
 | Tenant leaves | portability export handed to them; after the contract period, rows deleted, tenant ring destroyed (old exports unreadable) |
 

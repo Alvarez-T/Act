@@ -21,7 +21,7 @@ public readonly record struct CalendarContext(
 ```
 
 - **Who builds it.** Per request, from the injected `TimeProvider` (never the machine clock) and the scope's calendar
-  settings: zone, week start, fiscal year start. Those settings are a request to YFex.Tenancy (README §6); until a scope
+  settings: zone, week start, fiscal year start. Those settings are a request to YFex.Tenancy (README#requests); until a scope
   has them, the culture's `FirstDayOfWeek` and the installation's zone are the fallback, and the fallback is visible in
   the context (`IsFallback`) so a report can say "times in the server's zone".
 - **Today the grid uses the machine's local zone and the UI culture** (`YDataGrid.Filters.cs`: `TimeProvider.GetLocalNow()`
@@ -29,7 +29,7 @@ public readonly record struct CalendarContext(
   Lisbon falls on the wrong day. With `CalendarContext` both sides resolve "today" in the store's zone.
 - **Trusted time.** A period that only shows rows uses `TimeProvider`. A period that **guards** something (a permission
   "last 30 days only", a cost guard, a retention cut) takes `Now` from YFex.Time's trusted clock, so a rolled-back clock
-  cannot widen it (request to YFex.Time, README §6).
+  cannot widen it (request to YFex.Time, README#requests).
 
 ## 2. `Period` — relative, resolved at run time (⚑FL27, ⚑FL28)
 
@@ -129,7 +129,7 @@ new ShiftSearch(Start: [DayOfWeek.Monday, DayOfWeek.Friday]);                   
 `WeekdaySet` has `&`, `|`, `!` (closed). Text `22:00..06:00`, `sat,sun`; JSON `{ "timeOfDay": ["22:00", "06:00"] }`,
 `{ "weekdays": ["sat", "sun"] }`. SQL needs the local time of a timestamp in a named zone: PostgreSQL and SQL Server
 `AT TIME ZONE`, Oracle `FROM_TZ`; SQLite cannot, so the filter is not pushed there (the translator reports it as not
-accepted by that query, and the leftover rule of 05 §6 applies). Request to Data (README §6). UI: a 24-hour band slider and
+accepted by that query, and the leftover rule of 05 §6 applies). Request to Data (README#requests). UI: a 24-hour band slider and
 seven day toggles.
 
 ## 5. `ChangedSince` — what changed since a cursor (⚑FL31)

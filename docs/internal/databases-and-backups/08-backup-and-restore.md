@@ -1,4 +1,4 @@
-# 06 — Backup and restore
+# 08 — Backup and restore
 
 ## 1. Whole-database backups (⚑DB13)
 
@@ -11,17 +11,17 @@
 | SQLite (small central, broker, terminal) | YFex.Backup | `SqliteOnlineSource`: `SqliteConnection.BackupDatabase` (online, consistent) to a temp file, then sealed | none (point = backup time) |
 
 Staging files are deleted after sealing; they hold plaintext, so the staging folder must be on the same protected disk as the database
-(08 §1).
+(10 §1).
 
 ## 2. Per-tenant backup = logical export (⚑DB14)
 
 - Scope: one tenant (`TenancyPath`, depth 1): its **rows and its files** (⚑DB28, §9).
 
 - Tables: every row-secured table from `RowSecurityCatalog` (tenant key column known) + owners' `ITenantDataSet` declarations
-  (01 F2/F3). Order: parents first (FK graph from `SchemaSnapshot`, overridable).
+  (02 F2/F3). Order: parents first (FK graph from `SchemaSnapshot`, overridable).
 - Consistency: one **repeatable-read / snapshot** transaction per export (Postgres `REPEATABLE READ` + `SET TRANSACTION SNAPSHOT` for
   parallel readers; SQL Server `SNAPSHOT` isolation; SQLite one read transaction).
-- Format: 02 §2.1, versioned, golden test. ⚑ open: binary rows (fast, YFex-only) vs a documented portable format (portability to a
+- Format: 03 §2.1, versioned, golden test. ⚑ open: binary rows (fast, YFex-only) vs a documented portable format (portability to a
   customer). Recommendation: binary for backups/moves, a separate **portability export** (JSON/CSV) for LGPD art. 18 requests.
 - Uses: tenant backup, tenant move copy, scratch-to-live restore, customer leaving the service (hand them their data).
 
@@ -37,11 +37,11 @@ Targets: `ScratchDatabase` (drills, investigations), `NewDatabase` (disaster rec
 disaster recovery, permission + approval).
 
 Common steps:
-1. Read manifest, check signature and checksums; unseal the data key (needs the ring — 08 §2).
+1. Read manifest, check signature and checksums; unseal the data key (needs the ring — 10 §2).
 2. **Schema check:** set's `SchemaVersions` ≤ target's; older sets are imported then migrated by `SchemaInstaller`; newer sets are refused.
 3. Restore data.
 4. **Re-apply the erasure ledger** from the manifest's `ErasureLedgerPosition` to now (⚑DB21).
-5. **Restore epoch:** publish `DataRestored(scope, consistentAt, epoch)`. Owners react (requests 09 §2): Cluster bumps fencing tokens
+5. **Restore epoch:** publish `DataRestored(scope, consistentAt, epoch)`. Owners react (requests: README#requests): Cluster bumps fencing tokens
    for the scope above any issued value; Audit starts a new chain segment linking to the archived head instead of rewinding; Jobs
    recomputes next fires and does not re-run fires already recorded in history after `consistentAt`; Notifications marks restored
    `Pending`/`Sending` rows for review rather than resending.
@@ -52,7 +52,7 @@ import → steps 4–6 → resume. The safety export is kept like any set (so th
 
 ## 5. Storage locations and verification (⚑DB17, ⚑DB19)
 
-- Destinations: `LocalFolderDestination` (atomic write: temp file + flush + rename; per-OS notes 08 §1) and, through the Files bridge,
+- Destinations: `LocalFolderDestination` (atomic write: temp file + flush + rename; per-OS notes 10 §1) and, through the Files bridge,
   S3 / Azure Blob / SFTP / SMB. Each destination has a **region tag** (residency) and declares `SupportsImmutability` (S3 Object
   Lock, Azure immutable blob policy; local/SFTP: no).
 - Production policies need **two destinations, one off-site** (other region or customer's own storage); the runner warns otherwise.

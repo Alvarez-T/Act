@@ -60,7 +60,7 @@ two other meanings are always written "installation provisioning" / "tenant prov
 | Drain on stop, node states | [cluster 06](../cluster/06-health-drain-upgrades-operations.md) (⚑CL16) | under discussion |
 | Runtime roles / work policy commands (`SetNodeRoles`, `SetWorkPolicy`) | cluster 11 §4 (⚑CL32) | pending |
 | `RegionId`, `RegionRecord`, `RegionUse`, `NeedsRegion`, `OpenForNewTenants` | [tenancy 02](../tenancy/02-model-and-contracts.md), [04](../tenancy/04-regions-and-residency.md) (⚑TN3, ⚑TN7) | pending |
-| `DatabaseId`, `IPlacementPolicy`, `Dedicated` databases, moves | [databases-and-backups 04](../databases-and-backups/04-placement-routing-residency.md), [05](../databases-and-backups/05-moves-replicas-failover.md) (⚑DB6, ⚑DB7, ⚑DB9) | decided 2026-11-11; DB-P0 done 2026-11-12 (Backup skeleton); Placement from DB-P3/DB-P5, not built |
+| `DatabaseId`, `IPlacementPolicy`, `Dedicated` databases, moves | [databases-and-backups 06](../databases-and-backups/06-placement-routing-residency.md), [07](../databases-and-backups/07-moves-replicas-failover.md) (⚑DB6, ⚑DB7, ⚑DB9) | Placement in DB-P3, DB-P5 ([phases](../databases-and-backups/README.md#phases)) |
 | Hosting module profile with roles (HO4) | [hosting](../hosting/README.md), [cluster 10 §2](../cluster/10-phases-and-acceptance.md) | proposed |
 | `YFex.Licensing.Vendor` (vendor service, check-in) | [licensing README §3](../licensing/README.md) | design; only `YFex.Licensing` and `.Testing` exist in `YFex.Licensing/src` |
 

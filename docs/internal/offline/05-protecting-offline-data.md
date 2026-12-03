@@ -160,7 +160,7 @@ What happens underneath (cryptography 06, 09 §2):
 > **2026-10-05:** the trusted clock is the shared library **YFex.Time** (`../time/README.md`, ⚑T1–T12). The types below are the
 > core `YFex.Time` ones; YFex.Offline no longer defines its own `TrustedInstant`/`TimeSource`/`TrustedTimeProvider`. What stays
 > in YFex.Offline is the **site** part: the broker as the shop's time server, `UseSiteAnchor()`, the site time table and peer
-> comparison (time README §8, tasks in 11 Phase 4).
+> comparison ([time 03](../time/03-site-time.md), tasks in 11 Phase 4).
 
 ```csharp
 // core YFex.Time (types) — the library registers TrustedTimeProvider as the TimeProvider
@@ -171,7 +171,7 @@ public readonly record struct TrustedInstant(DateTimeOffset Value, TimeSpan Unce
 TrustedInstant now = time.GetTrustedNow();
 ```
 
-How "now" is computed (details: time README §2.4):
+How "now" is computed (details: [time 01 §6](../time/01-consumers-and-shape.md)):
 
 ```
 anchor      = best answer of central (TimeReply in the health call), the site broker (same, over mTLS) or NTP; offset NTP-style
@@ -215,7 +215,7 @@ check       = every 10 s: wall clock behind our clock by > 2 min → RollbackDet
 - With the broker down, terminals compare **peers** through LAN beacons. Peers are evidence only: they raise `SourcesDisagree`, may
   raise `RollbackDetected` when ≥ 2 trustworthy peers agree this device is behind, and never move the clock.
 - The broker does **not** set Windows clocks. Serving plain SNTP so Windows Time on terminals follows the broker is optional and
-  needs a decision (time README §8.1).
+  needs a decision ([time 03 §2](../time/03-site-time.md)).
 
 **Example:** Ana's permission snapshot is valid until Monday 14:00 (central time). At 13:30 she sets Windows to Sunday 09:00. Within
 10 s the terminal flags `RollbackDetected` and keeps `now = Monday 13:30 + elapsed`; its next health probe reports it, and the

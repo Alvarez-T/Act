@@ -1,4 +1,4 @@
-# 02 — Model and contracts
+# 03 — Model and contracts
 
 All names are proposals. `// (sketch)` code is illustration.
 
@@ -123,11 +123,11 @@ public sealed record RestorePlan(BackupSetId Set, RestoreTarget Target, DateTime
 public enum RestoreTarget : byte { ScratchDatabase, NewDatabase, InPlaceTenant, InPlaceDatabase }
 ```
 
-`ITenantDataSet` (per owner, in `YFex.Backup` contracts or `YFex.Data.Placement` — ⚑ see 09 §2) declares a tenant's tables that the
+`ITenantDataSet` (per owner, in `YFex.Backup` contracts or `YFex.Data.Placement` — see the requests, README#requests) declares a tenant's tables that the
 row-security catalog does not cover, with the key column and the order of import (parents first).
 
 ### 2.1 Format of a tenant export
 
 Versioned container (format tag + golden test, rule "stored formats"): header (manifest), then per table: column list, rows in the
-YFex.Data binary row encoding (or CSV-like for portability, ⚑ open in 06 §2), chunked, each chunk checksummed; the whole stream
+YFex.Data binary row encoding (or CSV-like for portability, ⚑ open in 08 §2), chunked, each chunk checksummed; the whole stream
 compressed with the BCL (`BrotliStream`; no third-party Zstd), then sealed (AES-GCM chunks with the data key).

@@ -1,7 +1,7 @@
 namespace YFex.Time;
 
 /// <summary>
-/// One exchange with a time source, measured by the client (time README §2.4): device monotonic timestamps around the request plus
+/// One exchange with a time source, measured by the client (time 01 §6): device monotonic timestamps around the request plus
 /// the server's <see cref="TimeReply"/>. The YFex.Time library turns it into "server time at <see cref="LocalReceived"/>" ± round trip / 2.
 /// </summary>
 /// <param name="LocalSent">Device <see cref="TimeProvider.GetTimestamp"/> just before the request left (NTP t1).</param>

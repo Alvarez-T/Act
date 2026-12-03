@@ -29,7 +29,7 @@ on the registry.
 |---|---|---|
 | Resolving the tenant of a request (host, header, claim) | YFex.Tenancy.Resolution (`ITenantResolver`, strategies), YFex.Web | none; the app's `ITenantStore` may read registry records |
 | Scope identity, ambient scope, overrides | YFex.Tenancy (`ScopeIdentity`, `IScopeContext`) | none |
-| Choosing a **database** inside the region, moving tenants between databases | YFex.Data.Placement ([databases-and-backups 04](../databases-and-backups/04-placement-routing-residency.md)) | tells Placement the home region; runs its provisioning step |
+| Choosing a **database** inside the region, moving tenants between databases | YFex.Data.Placement ([databases-and-backups 06](../databases-and-backups/06-placement-routing-residency.md)) | tells Placement the home region; runs its provisioning step |
 | Choosing a **bucket** inside the region | YFex.Files (store per region) | same |
 | **Building** a region (cluster, databases, buckets, DNS) | platform / infrastructure-as-code, operator | detects the need (`NeedsRegion`), records the region once it exists |
 | Licenses, seats | YFex.Licensing (vendor service) | runs Licensing's provisioning step |

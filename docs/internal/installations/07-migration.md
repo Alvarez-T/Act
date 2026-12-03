@@ -122,7 +122,7 @@ services.AddDeviceShareHost(share => share
 | 03 | §2–§7 superseded by this design (pointer note at the top) |
 | 04 §2 | discovery by Networking + Installations |
 | 05 §2 | format moved (pointer) |
-| 05 §4.1 / time §8.1 | `UseSiteAnchor()` → Installations (⚑I19); site time table stays |
+| 05 §4.1 / [time 03 §2](../time/03-site-time.md) | `UseSiteAnchor()` → Installations (⚑I19); site time table stays |
 | 11 | Phase 1 core identity types → Installations I0; Phase 2 central trust → I2; Phase 4 mTLS/discovery/time transport → I3–I4; Phase 5 pairing → I5 |
 </content>
 </invoke>

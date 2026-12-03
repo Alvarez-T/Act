@@ -35,7 +35,7 @@ Status as of 2026-10-14 (checked in each design's implementation log).
 | `HashChain` (installation sequence), `CertificateAuthority`/`CertificateTrust` | YFex.Cryptography Phase 3 | ✅ 2026-10-05 (the CA and trust are used by Installations, not here) | 1 (sequence) |
 | CNG-held key-agreement key (`IRecipientKey`) | YFex.Cryptography (crypto 13 §6) | ⏳ not built | only Fiscal's offline NFC-e A1 delivery; not an Offline blocker |
 | `TrustedTimeProvider`, `TrustedInstant`, `TimeReply`, `CreateReply`, central anchor | **YFex.Time** T0–T2 (⚑T1–T12, ⚑O10) | ✅ 2026-10-05 | 1 (adopt) |
-| anchored peers as unauthenticated fill-in (⚑T13) | YFex.Time (built by the Installations I4 session) | ✅ 2026-10-14; "peers strictly after NTP" and peer-raised `RollbackDetected` still open (time §10) | 4 |
+| anchored peers as unauthenticated fill-in (⚑T13) | YFex.Time (built by the Installations I4 session) | ✅ 2026-10-14; "peers strictly after NTP" and peer-raised `RollbackDetected` still open ([time log](../time/log.md) 2026-10-14 ⚑T13) | 4 |
 | `IServerConnection`, `ServerConnectionChangedEvent`, core `INetworkConditions`, `EndpointHealth`, `Hysteresis` | **YFex.Networking** Phases 0–1 (⚑N4) | ✅ 2026-10-07 | 1 (`IConnectivity`) |
 | beacons, `InMemoryNetwork`, `NetworkFingerprint` | YFex.Networking Phases 2/5 | ✅ 2026-10-13 (used through Installations) | 1 (harness) |
 | core `InstallationId`, `InstallationRole`, `InstallationStatus`, `InstallationIdentity`, `LocalInstallation`; core `BundleKind`/`BundleHeader`/`BundleAudience` | **YFex.Installations** I0 (⚑O1, ⚑I9) | ✅ 2026-10-07 | 1 |
@@ -298,7 +298,7 @@ Removed: SAS pairing, provisional certificates, the site issuing CA, the hardwar
 
 `YFex/CLAUDE.md` (solution map row for `YFex.Offline`), `YFex.Messaging/docs/03-rpc-and-offline.md` (modes, envelopes, `.Offline`),
 `docs/public/messaging.md`, `authorization-consolidation/05` and `06` (signed snapshot, site approvals, as-of checks), `installations/06 §3`
-(what Offline actually took), `time/README §8` (site time table built), `privacy/05 §5` (sealed intake), `validation/13` (D34 refinement),
+(what Offline actually took), [time 03](../time/03-site-time.md) (site time table built), `privacy/05 §5` (sealed intake), `validation/13` (D34 refinement),
 `docs/index.md` row status. Logging 05 §6 and audit 05 §6 no longer depend on Offline (relay = Installations `relay` channel).
 
 ## 5. Implementation log
@@ -400,7 +400,7 @@ reload after another installation rotates), Messaging.Tests 167 (+2 skipped), YF
 
 Requested by the user: bring the Offline plan up to date, because parts of it moved to YFex.Installations and its dependencies
 (Cryptography, Time, Networking, Installations) are now built. Sources checked: cryptography 12 §5 (incl. the 2026-10-05 "Handoff to
-Offline"), time README §4/§10, networking 06, installations 07 §7 and 08 §5, authorization-consolidation 09, and the YFex.Installations
+Offline"), [time README#phases](../time/README.md) and [time log](../time/log.md), networking 06, installations 07 §7 and 08 §5, authorization-consolidation 09, and the YFex.Installations
 public API through RoselYn (`InstallationsBuilder`, `InstallationPeersBuilder`, `CentralInstallationsBuilder`, bundle types). Backup:
 `C:\Temp\offline-backup\plan-update-2026-10-14\`.
 

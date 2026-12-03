@@ -1,4 +1,4 @@
-# 08 — Platforms, security, privacy, AOT
+# 10 — Platforms, security, privacy, AOT
 
 ## 1. Per-OS differences (spikes where unverified)
 
@@ -20,12 +20,12 @@ Process launching of external tools uses `ProcessStartInfo.ArgumentList` (no she
 |---|---|
 | Stolen backup files | always sealed (⚑DB18); manifest leaks only ids, sizes, times |
 | Attacker deletes backups (ransomware) | immutable off-site destination; destinations' credentials are write-only where the store allows (S3 `PutObject` without `DeleteObject`); deletion by retention runs with a separate credential |
-| Malicious restore (roll a tenant back to erase evidence) | `backup.restore` permission + inline two-person approval in the cloud; Audit chains are never rewound (06 §4) |
+| Malicious restore (roll a tenant back to erase evidence) | `backup.restore` permission + inline two-person approval in the cloud; Audit chains are never rewound (08 §4) |
 | Tampered set | manifest signature + chunk AEAD; restore refuses |
 | Credentials in catalog | references only (⚑DB5); secrets from Cryptography secret protection or platform identity |
 | Lost key ring | every backup lost: the key-ring backup procedure (Cryptography) is part of the install checklist; admin view shows "key ring not backed up" |
 | Cross-tenant leak in an export | export reads through row security with the tenant set; drill checks no foreign tenant ids in the set |
-| Stale node writes to the old home after a move | placement version on write connections + source read-only (04 §3) |
+| Stale node writes to the old home after a move | placement version on write connections + source read-only (06 §3) |
 
 ## 3. Privacy (LGPD)
 
@@ -33,8 +33,8 @@ Process launching of external tools uses `ProcessStartInfo.ArgumentList` (no she
   scope X at time T (subject key id only) and is re-applied after every restore. Where data is encrypted with subject keys (Audit ⚑A22,
   Privacy tiers), destroying the key makes the data unreadable in every backup at once. Retention of backups is finite (GFS), so old
   copies age out; the privacy notice states the backup window.
-- **Portability (art. 18 V):** the portability export (06 §2) reuses the tenant/subject export machinery.
-- **International transfer (art. 33):** residency rules (04 §5) also govern backup destinations and failover regions.
+- **Portability (art. 18 V):** the portability export (08 §2) reuses the tenant/subject export machinery.
+- **International transfer (art. 33):** residency rules (06 §5) also govern backup destinations and failover regions.
 - **Minimisation:** logs and metrics carry database/tenant ids and sizes only; manifests carry no personal data.
 - Scratch databases from PITR hold full personal data: created in the same region, sealed disk, dropped by a job after N hours
   (default 24), audited.

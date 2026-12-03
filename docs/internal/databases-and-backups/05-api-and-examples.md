@@ -1,4 +1,4 @@
-# 03 — API and examples (dev side)
+# 05 — API and examples (dev side)
 
 All code is `// (sketch)`. Tenants are always `TenancyPath` (⚑DB30); registration, home region and residency are the
 [tenant registry](../tenancy/03-api-and-examples.md)'s.
@@ -128,7 +128,7 @@ backup.TenantData("notifications.outbox", t => t
 ```
 
 `OnRestore` tells the restore what to do with rows that represent **side effects in flight** (outbox, Jobs runs): drop, keep, or mark
-for review — never resend blindly (06 §4). A `[TenantDataSet]` attribute + generator may come later as a shortcut.
+for review — never resend blindly (08 §4). A `[TenantDataSet]` attribute + generator may come later as a shortcut.
 
 **Waiting for DB-P4 (recorded by the owners):** YFex.Installations' durable registry, module `yfex.installations` (installations ⚑I56,
 2026-11-27). Its tenant column is `tenant`, holding the tenant name's **UTF-8 bytes** (binary, for ordinal comparisons), in every table
@@ -150,6 +150,6 @@ h.CorruptByte(set, part: 0, offset: 1234);
 - One more indirection on every connection (a dictionary lookup on a cached catalog; measured in the benchmarks phase).
 - Apps with hand-written cross-tenant reports must route per tenant and merge (no cross-database joins).
 - Tenant exports are as complete as owners' declarations: a forgotten table is a silent gap → the drill compares row counts of every
-  table with a tenant column against the source (06 §5).
+  table with a tenant column against the source (08 §5).
 - The ambient `ReadFreshness` is invisible in the handler; the Aggregate Configuration is the one place to look (and the admin
   diagnostics list each query's setting).

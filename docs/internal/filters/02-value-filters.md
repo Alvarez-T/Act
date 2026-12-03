@@ -124,7 +124,7 @@ with what the user picked: `q.PaymentMethod & decision.Options.ToValueSet<Paymen
 
 **SQL.** `col IN (@f0, @f1)`; above a dialect threshold (default 64) one array parameter: PostgreSQL `= ANY(@f0)`, SQL
 Server `IN (SELECT value FROM OPENJSON(@f0))`, SQLite `IN (SELECT value FROM json_each(@f0))`, Oracle a collection bind
-(request to Data, README §6). **Not in and `NULL`:** `NOT IN` with a `NULL` in the list matches nothing, so the bridge
+(request to Data, README#requests). **Not in and `NULL`:** `NOT IN` with a `NULL` in the list matches nothing, so the bridge
 writes `col NOT IN (…)` only over non-null parameters and adds `OR col IS NULL` from the empties bit, never from the list.
 
 **UI editor.** `YSetFilterEditor`: checklist with search, *Select all*, *Invert* (not in) and per-value **counts** (facets,

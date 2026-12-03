@@ -1,4 +1,4 @@
-# 01 — Current state and inventory
+# 02 — Current state and inventory
 
 Checked against source on 2026-11-11 (grep over `src/` of each repo, `obj/` and tests excluded). Paths are relative to `C:\Dev\YFex`.
 
@@ -17,7 +17,7 @@ one connection factory per database; row security isolates tenants inside one da
 | YFex.Data | `YFexConnection` | `YFex.Data/src/YFex.Data/Connection/YFexConnection.cs:15` | sources/imports run on it |
 | YFex.Data | `IDataSource` (connect, introspect, sample, extraction cursor) | `YFex.Data/src/YFex.Data/Providers/IDataSource.cs:9` | **not** used for backup: a mining/extraction boundary, not transactional; the tenant export uses `YFexConnection` directly |
 | YFex.Data | row security: `IRowSecured` `Security/IRowSecured.cs:11`, `RowSecurityPolicy` `Security/RowSecurityPolicy.cs:35`, `RowSecurityKey` `:9`, `RowSecurityCatalog` `Security/RowSecurityCatalog.cs:10` (`Default` `:13`), `RowSecuritySession.ApplyAsync` `Security/RowSecuritySession.cs:20` | `YFex.Data/src/YFex.Data/` | the **tenant export** finds a tenant's tables and key columns through the row-security catalog (⚑DB14) |
-| YFex.Data | `SchemaInstaller` (`ApplySchemaAsync` `:77`, `GetSchemaStatusAsync` `:130`), migration lock `SchemaSqlGenerator.AcquireMigrationLock` used at `SchemaInstaller.cs:513`, `SchemaMigrationLockScope` `Schema/ISchemaDialect.cs:37` | `YFex.Data/src/YFex.Data/Schema/` | catalog tables (`placement.*`, `backup.*`) installed through it; a restore checks the **schema version** of the set against the target (06 §4) |
+| YFex.Data | `SchemaInstaller` (`ApplySchemaAsync` `:77`, `GetSchemaStatusAsync` `:130`), migration lock `SchemaSqlGenerator.AcquireMigrationLock` used at `SchemaInstaller.cs:513`, `SchemaMigrationLockScope` `Schema/ISchemaDialect.cs:37` | `YFex.Data/src/YFex.Data/Schema/` | catalog tables (`placement.*`, `backup.*`) installed through it; a restore checks the **schema version** of the set against the target (08 §4) |
 | YFex.Tenancy | `ITenantStore<TTenant>` (`TryGetAsync`, `TryGetByIdAsync`; no enumeration) | `YFex.Tenancy/src/YFex.Tenancy.Resolution/ITenantStore.cs:9` | placement is keyed by the tenant **id**; Tenancy is not changed |
 | YFex.Tenancy | `ITenantInfo` (`Id` `:14`, `Identifier` `:21`, `Name` `:24`; **no connection string**) | `YFex.Tenancy/src/YFex.Tenancy.Resolution/ITenantInfo.cs:11` | confirms routing is not in Tenancy today |
 | YFex.Tenancy | `ScopeIdentity` | `YFex.Tenancy/src/YFex.Tenancy/ScopeIdentity.cs:9` | |
@@ -43,7 +43,7 @@ one connection factory per database; row security isolates tenants inside one da
 | # | Finding | Effect | Owner / where handled |
 |---|---|---|---|
 | F1 | No routing seam: each app builds `YFexConnectionFactory` by hand from a connection string | adding a second database means editing every composition root | ⚑DB4 router |
-| F2 | Not every tenant-owned table is necessarily row-secured (lookup tables, global catalogs, Jobs/Audit/Notifications tables keyed by scope columns of their own) | a tenant export from the row-security catalog alone would miss tables | `ITenantDataSet` declarations per owner ([09 §2](09-phases-and-acceptance.md)) |
+| F2 | Not every tenant-owned table is necessarily row-secured (lookup tables, global catalogs, Jobs/Audit/Notifications tables keyed by scope columns of their own) | a tenant export from the row-security catalog alone would miss tables | `ITenantDataSet` declarations per owner ([README#requests](README.md#requests)) |
 | F3 | Owners keep scope in different shapes (`TenancyPath` text, tenant id string, `ScopeIdentity`) | export/delete/move must know each owner's key | each owner declares its tenant key column (requests) |
 | F4 | No owner records "this data was erased" outside Audit | a restore resurrects erased data | erasure ledger (⚑DB21), Privacy request PR1 |
-| F5 | Fencing and sequences assume time moves forward: restoring a database rewinds Cluster lease tokens, Audit chain heads, Jobs next-fire, outbox states | duplicated sends, broken chains, reused tokens after a restore | **restore epoch** (06 §4) + requests to Cluster/Audit/Jobs/Notifications |
+| F5 | Fencing and sequences assume time moves forward: restoring a database rewinds Cluster lease tokens, Audit chain heads, Jobs next-fire, outbox states | duplicated sends, broken chains, reused tokens after a restore | **restore epoch** (08 §4) + requests to Cluster/Audit/Jobs/Notifications |

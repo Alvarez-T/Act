@@ -54,8 +54,8 @@ Every identity, pairing, trust store and relay concept found in code and designs
 | R6 | Offline LAN beacon | design `offline/04-connectivity-and-failover.md:36-44` (120-byte datagram, evidence signature, HMAC site hash) | design | Networking wire + Installations kind `yfex.installation` (⚑I12) |
 | R7 | Networking discovery hook | design `YFex/docs/internal/networking/03-discovery.md:3-15` (`IAnnouncementSigner/Verifier`), `:119` (consumer row) | proposal | used by Installations (README §5) |
 | R8 | Networking fingerprint | design `networking/02-api-and-examples.md:321-330` (`NetworkFingerprint`, HMAC with a consumer key, "only orders candidates") | proposal | key supplied by Installations; hint only |
-| R9 | Time from the broker / peers | design `YFex/docs/internal/time/README.md:311-343` (§8.1 `UseSiteAnchor`), `:367-379` (§8.3 peers evidence only); offline `05-protecting-offline-data.md:177-197` | design (T12 approved) | transport in Installations (⚑I19), rule amended by ⚑T13 |
-| R10 | Central time anchor | `YFex.Messaging/src/YFex.Messaging.Rpc/Time/` (`ICentralTime`, `CentralTimeWire`), time README §10 T2 | **built** | unchanged; the site/peer layer sits next to it |
+| R9 | Time from the broker / peers | design [time 03 §2](../time/03-site-time.md) (`UseSiteAnchor`), [time 03 §4](../time/03-site-time.md) (peers evidence only); offline `05-protecting-offline-data.md:177-197` | design (T12 approved) | transport in Installations (⚑I19), rule amended by ⚑T13 |
+| R10 | Central time anchor | `YFex.Messaging/src/YFex.Messaging.Rpc/Time/` (`ICentralTime`, `CentralTimeWire`), [time log](../time/log.md) 2026-10-05 T-P2 | **built** | unchanged; the site/peer layer sits next to it |
 
 ## 4. Bundles and rosters
 

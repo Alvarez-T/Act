@@ -35,7 +35,7 @@ var mine = await TaskQueries.Search(new() { Assignee = ActorFilter.Me, Status = 
 - **"My team"** needs to know who belongs to the caller's team. YFex.Actors has no such concept; teams come from
   Authorization groups or from the app's organisation. Proposal: a small contract `IActorTeams` in YFex.Actors
   (`ValueTask<ValueSet<ActorReference>> MembersOf(ActorIdentity, CancellationToken)`) with sources in Authorization and
-  the app (request to Actors, README §6). Without a source, `MyTeam` is a violation (`filter.actor.no-teams`), never
+  the app (request to Actors, README#requests). Without a source, `MyTeam` is a violation (`filter.actor.no-teams`), never
   "everyone".
 - Text `me`, `!me`, `team`, `unassigned`, `kind:job,agent`, or actor references; JSON `"me"`, `{ "kinds": ["Job"] }`,
   `{ "in": ["user:8f3a…@0=farmaviva"] }`; sentence "assigned to me". SQL after resolution: `ValueSet<ActorReference>` over
@@ -187,7 +187,7 @@ new SalesSearch(Top: new(10, SaleRow.Fields.Total));              // the 10 larg
 nameable from core); text `10:-Total` (minus = descending), JSON `{ "count": 10,
 "by": "Total", "descending": true }` with `by` parsed against the row shape at the boundary (unknown = violation). SQL:
 `ORDER BY … FETCH FIRST @n ROWS [WITH TIES]` through the dialect (SQL Server `TOP (n) WITH TIES`, SQLite with `RANK()`;
-request to Data). "Top N per group" is a Datasets step (README §7).
+request to Data). "Top N per group" is a Datasets step (00 §3).
 
 ## 8. `Sample` — a reproducible subset (⚑FL25, later)
 
@@ -206,3 +206,24 @@ query ever accepts it.
   exists inside YFex.Devices' NMEA parser and is the candidate to move to core. `GeoArea` = circle (center + `Length`
   radius) | box | polygon; in memory with haversine; SQL with spatial types where present (PostGIS, SQL Server
   `geography`), otherwise a box prefilter plus the in-memory check. Later phase.
+
+## 10. The handler shape that unlocks most of 06 (⚑FL43)
+
+Facets, counts, buckets, totals, top N, exports and period comparison all need "the filtered rows, before paging". A
+handler that writes its filters inside one method that also pages gives none of that. Proposal: keep the agreed one-line-
+per-filter style, but let a handler expose its **filtered source** once:
+
+```csharp
+public sealed class SearchSales(SalesDb db) : IFilteredSource<SalesSearch, SaleRow>     // Cqrs contract (request)
+{
+    public IQueryable<SaleRow> Filter(SalesSearch q, FilterContext ctx) => db.SaleRows
+        .Where(q.Date, s => s.Date, ctx.Calendar)
+        .Where(q.StoreId, s => s.StoreId)
+        .Where(q.Total, s => s.Total)
+        .Where(q.CustomerName, s => s.CustomerName);
+}
+// paging, PagedList, facets, buckets, totals, top N, export: generic over Filter(), in Cqrs / Datasets
+```
+
+`FilterContext` bundles what resolution needs (calendar, caller scope; the actor is read by YFex.Actors itself). A handler
+that cannot express its read as one filtered source keeps the plain `IQuery` handler and loses only these extras.

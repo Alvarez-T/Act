@@ -1,28 +1,8 @@
 # 06 — What typed filters make possible
 
 Part of the [filter value types design](README.md). Each section is something a screen, report, job or AI gets once the
-filters are values with an algebra (05) instead of `Where` lambdas inside handlers.
-
-## 0. The handler shape that unlocks most of them (⚑FL43)
-
-Facets, counts, buckets, totals, top N, exports and period comparison all need "the filtered rows, before paging". A
-handler that writes its filters inside one method that also pages gives none of that. Proposal: keep the agreed one-line-
-per-filter style, but let a handler expose its **filtered source** once:
-
-```csharp
-public sealed class SearchSales(SalesDb db) : IFilteredSource<SalesSearch, SaleRow>     // Cqrs contract (request)
-{
-    public IQueryable<SaleRow> Filter(SalesSearch q, FilterContext ctx) => db.SaleRows
-        .Where(q.Date, s => s.Date, ctx.Calendar)
-        .Where(q.StoreId, s => s.StoreId)
-        .Where(q.Total, s => s.Total)
-        .Where(q.CustomerName, s => s.CustomerName);
-}
-// paging, PagedList, facets, buckets, totals, top N, export: generic over Filter(), in Cqrs / Datasets
-```
-
-`FilterContext` bundles what resolution needs (calendar, caller scope; the actor is read by YFex.Actors itself). A handler
-that cannot express its read as one filtered source keeps the plain `IQuery` handler and loses only these extras.
+filters are values with an algebra (05) instead of `Where` lambdas inside handlers. Most of them need the handler shape
+of 04 §10.
 
 ## 1. Facets with counts (⚑FL52)
 

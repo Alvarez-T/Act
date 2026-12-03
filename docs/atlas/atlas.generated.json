@@ -693,8 +693,8 @@
         {
           "path": "YFex/docs/internal/databases-and-backups",
           "file": "YFex/docs/internal/databases-and-backups/README.md",
-          "title": "YFex databases and backups — tenant placement over several databases and regions, routing, moves, replicas, failover; backup and restore — Design",
-          "status": "Status: DESIGN 2026-11-11; DB-P0 done 2026-11-12 (repo C:\\Dev\\YFex\\YFex.Backup created); DB-P1 built 2026-11-12 (local encrypted SQLite and SQL Server backups; log in 09 §5). ⚑DB31–⚑DB33 (§6.4, ecosystem fit found while building DB-P1) are pending; ⚑EG4 and ⚑EG12 of the 2026-11-12 ecosystem-fit review also touch Backup. User answered ⚑DB1–⚑DB30 on 2026-11-11 (§6.3); all follow-up proposals accepted the same day — ⚑DB1–⚑DB30 decided. Revision 2026-11-11 (user feedback): tenants are keyed by TenancyPath, never a string; regions, residency and new-tenant registration moved to YFex.Tenancy.Registry (⚑TN), with the shared types in core (RegionId, ResidencyRule, ITenantLocations); Files resolves one bucket per region; backups cover database and files; replica reads are",
+          "title": "YFex databases and backups — Design",
+          "status": "Status: building 2026-11-12 · prefix ⚑DB1–DB33 · open 3 · next DB-P2 Kind: infrastructure library · Repos: YFex.Backup, YFex.Data (package YFex.Data.Placement) · Origin: 2026-11-11, while discussing YFex.Cluster \"Several databases in the cloud\": tenant placement and backups are not Cluster's job",
           "files": 10,
           "flags": 26,
           "lastDate": "2026-11-12",
@@ -1200,8 +1200,8 @@
         {
           "path": "YFex/docs/internal/databases-and-backups",
           "file": "YFex/docs/internal/databases-and-backups/README.md",
-          "title": "YFex databases and backups — tenant placement over several databases and regions, routing, moves, replicas, failover; backup and restore — Design",
-          "status": "Status: DESIGN 2026-11-11; DB-P0 done 2026-11-12 (repo C:\\Dev\\YFex\\YFex.Backup created); DB-P1 built 2026-11-12 (local encrypted SQLite and SQL Server backups; log in 09 §5). ⚑DB31–⚑DB33 (§6.4, ecosystem fit found while building DB-P1) are pending; ⚑EG4 and ⚑EG12 of the 2026-11-12 ecosystem-fit review also touch Backup. User answered ⚑DB1–⚑DB30 on 2026-11-11 (§6.3); all follow-up proposals accepted the same day — ⚑DB1–⚑DB30 decided. Revision 2026-11-11 (user feedback): tenants are keyed by TenancyPath, never a string; regions, residency and new-tenant registration moved to YFex.Tenancy.Registry (⚑TN), with the shared types in core (RegionId, ResidencyRule, ITenantLocations); Files resolves one bucket per region; backups cover database and files; replica reads are",
+          "title": "YFex databases and backups — Design",
+          "status": "Status: building 2026-11-12 · prefix ⚑DB1–DB33 · open 3 · next DB-P2 Kind: infrastructure library · Repos: YFex.Backup, YFex.Data (package YFex.Data.Placement) · Origin: 2026-11-11, while discussing YFex.Cluster \"Several databases in the cloud\": tenant placement and backups are not Cluster's job",
           "files": 10,
           "flags": 26,
           "lastDate": "2026-11-12",
@@ -17403,8 +17403,8 @@
     {
       "path": "YFex/docs/internal/databases-and-backups",
       "file": "YFex/docs/internal/databases-and-backups/README.md",
-      "title": "YFex databases and backups — tenant placement over several databases and regions, routing, moves, replicas, failover; backup and restore — Design",
-      "status": "Status: DESIGN 2026-11-11; DB-P0 done 2026-11-12 (repo C:\\Dev\\YFex\\YFex.Backup created); DB-P1 built 2026-11-12 (local encrypted SQLite and SQL Server backups; log in 09 §5). ⚑DB31–⚑DB33 (§6.4, ecosystem fit found while building DB-P1) are pending; ⚑EG4 and ⚑EG12 of the 2026-11-12 ecosystem-fit review also touch Backup. User answered ⚑DB1–⚑DB30 on 2026-11-11 (§6.3); all follow-up proposals accepted the same day — ⚑DB1–⚑DB30 decided. Revision 2026-11-11 (user feedback): tenants are keyed by TenancyPath, never a string; regions, residency and new-tenant registration moved to YFex.Tenancy.Registry (⚑TN), with the shared types in core (RegionId, ResidencyRule, ITenantLocations); Files resolves one bucket per region; backups cover database and files; replica reads are",
+      "title": "YFex databases and backups — Design",
+      "status": "Status: building 2026-11-12 · prefix ⚑DB1–DB33 · open 3 · next DB-P2 Kind: infrastructure library · Repos: YFex.Backup, YFex.Data (package YFex.Data.Placement) · Origin: 2026-11-11, while discussing YFex.Cluster \"Several databases in the cloud\": tenant placement and backups are not Cluster's job",
       "files": 10,
       "flags": 26,
       "lastDate": "2026-11-12",
@@ -18471,8 +18471,8 @@
       ],
       "detail": "YFex.Data.Placement's tenant move between databases (copy, catch up, pause, switch, resume) and YFex.Backup's restore are multi-step runs with pauses; the databases-and-backups design never names Orchestration and gives Backup its own 'runner'. Decision ⚑EG4.",
       "evidence": [
-        "YFex/docs/internal/databases-and-backups/05-moves-replicas-failover.md §1",
-        "YFex/docs/internal/databases-and-backups/README.md:53"
+        "YFex/docs/internal/databases-and-backups/07-moves-replicas-failover.md §1",
+        "YFex/docs/internal/databases-and-backups/01-overview.md §3"
       ],
       "recommendation": "Run moves and restores as Orchestration process managers (durable pauses, resume, step ledger).",
       "source": "curated"
@@ -18494,7 +18494,7 @@
       "detail": "Provisioning (⚑PV14) approves through a Rules verdict NeedsApproval + a Cqrs IDecisionBound command (approval bound to the exact plan); backup restore and failover (⚑DB25), residency change (⚑TN16) and vendor key rotation (licensing 05 §5) use 'Authorization inline approval'. Decision ⚑EG5.",
       "evidence": [
         "YFex/docs/internal/provisioning/README.md ⚑PV14",
-        "YFex/docs/internal/databases-and-backups/README.md ⚑DB25",
+        "YFex/docs/internal/databases-and-backups/decisions.md ⚑DB25",
         "YFex/docs/internal/tenancy/README.md ⚑TN16",
         "YFex/docs/internal/licensing/05-vendor-check-in-and-issuing.md:111"
       ],
