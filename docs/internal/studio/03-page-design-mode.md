@@ -78,6 +78,11 @@ contract and Authorization decides them).
 - **Preview as** a role or a store before enacting; **Enact** asks for the layer and an optional `EffectiveFrom`.
 - The surface is generic (`YDesignSurface` in YFex.UI): it knows selection, adorners and edit commands, not Studio.
   Studio supplies the model, the allowed operations and the catalog.
+- **UI plan (2026-11-29):** [`YFex.UI/docs/plans/studio-design-mode`](../../../../YFex.UI/docs/plans/studio-design-mode/README.md)
+  (⚑DZ1–DZ44, pending except the user's direction): palette looks on `YPalette`, `YDesignSurface` with `IDesignHost`
+  adapters, the inspector rebuilt on `YForm`, label placement for every field, the `DesignEdit` vocabulary and
+  `IDesignSession` (in `YFex.UI.Forms`, ⚑DZ44), and the two new Studio projects `YFex.Studio.Designer` and
+  `YFex.Studio.Avalonia` (⚑DZ31). Mockup: `YFex.UI/docs/mockups/studio-design-mode.html`.
 
 ## 4. What an overlay holds
 

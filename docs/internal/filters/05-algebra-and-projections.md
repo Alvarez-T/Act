@@ -1,0 +1,212 @@
+# 05 — Algebra and projections
+
+Part of the [filter value types design](README.md). Every filter type has the same small algebra and the same projections.
+Projections that need another library live in that library (core holds types, libraries hold behaviour).
+
+## 1. Two stages: resolve, then project (⚑FL12)
+
+```
+ typed filter ──resolve (once per query)──► resolved typed filter ──ToTerm()──► FilterTerm ──► SQL / expression / FilterSpec
+ "me", "this month", "my region"            ValueSet<ActorReference>,             untyped twin                ▲
+                                            ValueRange<DateOnly>, prefix          (RawValue ends)             │
+ typed filter ─────────────────────────────────────────────────────────────────────────────► sentence / JSON / text
+                                    (sentences and saved forms keep the unresolved rule: "this month", "me")
+```
+
+- **Resolve** turns a context-relative filter into a plain one with the caller's calendar, actor and scope (03 §1, 04 §1–2).
+  Only resolved filters match, so `Matches` never sees "me".
+- **`FilterTerm`** (core, passive data) is the untyped twin of a resolved filter, as `RawValue` is of a typed value: a small
+  closed set of term kinds (`Range`, `In`, `Text`, `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
+  nested terms, `Presence`, `All`, `Nothing`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
+  list anywhere). Every projection is written **once per term kind** instead of once per filter type and `T`; a
+  dataset defined in JSON over a `[Readable]` row can match without knowing the CLR types.
+- Rejected: each projection handles each filter type (about 15 types × 6 projections of near-duplicate code).
+
+## 2. Algebra
+
+### 2.1 Per type
+
+| Type | `&` intersect | `\|` union | `!` complement | `Covers` |
+|---|---|---|---|---|
+| `ValueRange<T>` | closed | → `RangeSet<T>` | → `RangeSet<T>` | ends compare |
+| `ValueSet<T>` | closed | closed | closed (in ↔ not in) | subset |
+| `RangeSet<T>` | closed | closed | closed | band containment |
+| `TextMatch` | `TryIntersect` (equal mode and fold only; else keep both) | — | negation flag | contains "sil" covers contains "silva"; starts "NF" covers starts "NF-1" |
+| `Presence` | closed | closed | closed | trivial |
+| `FlagsMatch<TEnum>` | closed (merge masks) | any-of | — | mask containment |
+| `SetMatch<T>` | `TryIntersect` | — | contains none ↔ contains any | subset rules |
+| `Period`, `Aging`, `ActorFilter`, `ScopeFilter`, `HierarchyFilter` | after resolution | after resolution | after resolution | after resolution (`ValidUntil` limits reuse) |
+| `WeekdaySet` | closed | closed | closed | mask |
+| `TimeWindow` | `TryIntersect` (two wrapping windows may give two pieces) | — | → wrapped window | arc containment |
+| `Related<T>` | `TryIntersect` (same quantifier, child records intersected) | — | Any ↔ None | child record covers |
+
+### 2.2 Intersect and short-circuit
+
+The main use is **user filter ∩ permission** (04 §3) and **saved view ∩ what a dashboard tile adds**. When the result
+`AllowsNothing`, the caller returns an empty result without a round trip; the generated `q.AllowsNothing` checks every
+parameter. `TryIntersect` returns false only when the result is not one value of the type (two different text searches);
+generic code then keeps both filters, which is always correct.
+
+### 2.3 `Covers`: narrowing without a round trip
+
+If the rows already loaded were the **complete** result of filter `L` (not a page, not truncated by a limit) and the new
+filter `N` is covered by `L`, the new result is the loaded rows matched in memory with `N`. Typing "silva" after "sil" in
+a 300-row list never calls the server again. `Covers` is conservative: false when unsure. Context-relative filters cover
+only within the `ValidUntil` of their resolution.
+
+### 2.4 Canonical form and stable hash
+
+- Canonical: sets sorted and distinct; ranges with normalized ends (integers and `DateOnly`: exclusive ends become
+  inclusive neighbours, so `> 5` and `>= 6` are the same filter); empties resolved (`Auto` becomes `Include`/`Exclude`);
+  unions reduced to their active case; text folded per its fold mode.
+- Hash: `AppendTo(ref StableHash64)` writes the type tag, the term kind and the ends as their `RawValue` canonical bytes
+  (core `StableHash64`, XXH64, stable across processes and versions). Uses: Cqrs cache keys (README §6), saved-view equality
+  ("is this the same view?"), the audit entry of an export (06 §8), Datasets' result cache.
+- A context-relative filter hashes its **rule** for saved views and its **resolution** for caches (the cache entry
+  expires at `ValidUntil`).
+
+## 3. Projections
+
+### 3.1 In memory (core)
+
+`Matches(in T)` on the type; `Matches(T?)` extension for nullable fields; `IEnumerable<TRow>.Where(filter, selector)`; the
+generated `Matches(in TRow)` of a filter record (04 §6). One closure per query, none per row; no boxing; no allocation.
+Allocation tests in FL-P1 prove it (07).
+
+### 3.2 SQL: the bridge `YFex.Data.Filtering` (⚑FL46)
+
+A package in the YFex.Data repository (named for the bridge, as the naming rule asks; optional, so YFex.Data stays lean).
+It writes **parameterized SQL only**: every value is a parameter of `QueryParameterBuilder`, never inlined text.
+
+```csharp
+// over YFex.Data's builder and the generated column symbols of a [DataTable] row (DS-P4 `Columns`)
+var sql = SqlQueryBuilder.WithDialect(dialect, selectSales).Filter(f => f
+    .Where(q.Date, SaleRow.Columns.Date, calendar)
+    .Where(q.StoreId, SaleRow.Columns.StoreId)
+    .Where(q.CustomerName, SaleRow.Columns.CustomerName));
+// WHERE date >= @f0 AND date < @f1 AND store_id IN (@f2, @f3) AND customer_name_folded LIKE @f4 ESCAPE '\'
+```
+
+- `SqlFilterWriter` writes one `FilterTerm` kind at a time through `IQueryDialect`: `LIKE` escaping, folded text
+  (⚑FL19), large `IN` lists as array parameters, parameter limits (SQL Server's 2 100), bitwise *and*, local time in a
+  zone, `EXISTS` from mapped relations, `TOP … WITH TIES`. The dialect additions are requests to YFex.Data (README §6).
+- **IQueryable** (`Where(filter, Expression<Func<TRow, T>>)`) builds the expression tree from the `FilterTerm`, provider
+  neutral; EF-specific pieces (folded text through `EF.Functions` or a collation) come from YFex.Data.EntityFramework, so
+  the bridge does not reference EF.
+- **Mapping metadata it needs**: `Money` as amount + currency columns, relations for `Related`, list storage for
+  `SetMatch`, folded shadow columns. All already the YFex.Data mapping's job; requests in README §6.
+- A filter the dialect cannot write (a time window on SQLite) is reported as not pushable by that query; the leftover rule
+  of §6 decides what happens.
+
+### 3.3 Filters on the query result, not on the tables
+
+Queries usually return projected rows (`SaleRow.CustomerName` comes from a join). The handler maps a parameter to the
+expression that produces the field (`s => s.Customer.Name`); the generator checks the **row** field name and type. This is
+why the handler keeps one typed line per filter instead of a generated `Apply` (agreed with the user): the generator cannot
+know the join.
+
+## 4. JSON (⚑FL47)
+
+Field-implicit operator objects, with the operator keys of `ExprJson` where they exist (`">="`, `">"`, `"<="`, `"<"`,
+`"=="`, `"!="`, `"in"`, `"between"`, `"not"`) and filter keys where they don't:
+
+| Type | JSON |
+|---|---|
+| `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "empty": "only" }` |
+| `ValueSet<T>` | `[1, 2]`, `{ "in": [1, 2] }`, `{ "notIn": [3] }` |
+| `TextMatch` | `"silva"`, `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "words": "joão silva", "fold": "exact" }`, `{ "not": {…} }` |
+| `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }` |
+| `Period` | `"today"`, `{ "this": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "year" }` |
+| `Aging` | `{ "olderThan": { "days": 90 } }` |
+| `ActorFilter` | `"me"`, `"team"`, `{ "kinds": ["Job"] }`, `{ "in": ["user:…"] }` |
+| `ScopeFilter` | `"mine"`, `{ "upTo": 1 }`, `{ "in": ["0=acme/1=sul"], "below": true }` |
+| `Related<T>` | `{ "any": { …child record… } }`, `{ "none": {…} }`, `{ "count": { ">": 10 } }` |
+| empties on any type | `"empty": true` (include), `"empty": "only"`, `"empty": false` (exclude, the default for a restricting filter) |
+
+- A filter record is an object of parameters: `{ "Date": { "this": "month" }, "Total": { ">=": 100 } }`, the shape the
+  Datasets stub already shows. It is a **subset** of the Expressions JSON with the field implicit:
+  `{ "Total": { ">=": 100 } }` ≡ `{ ">=": [ { "var": "Total" }, 100 ] }` (the expression projection, §7, converts).
+- Ends are written by `T`'s own converter (`Money` keeps its own JSON shape).
+- One hand-written `[JsonConverter]` per type, on the type (generators cannot see each other's output). **AOT spike**:
+  `[JsonConverter(typeof(ValueRangeJsonConverter<>))]` on a generic struct under System.Text.Json source generation; if
+  open generic converters are not supported there, the filter-record generator emits the closed converters for the `T`s
+  a record uses (FL-P0).
+- Readers report problems as `FilterProblem` with the JSON path, never `JsonException` text to a user.
+
+## 5. Text form and sentences
+
+### 5.1 Compact text (⚑FL48)
+
+One grammar per type (02–04), all with `|empty` for the empties bit and `%`-escaping of the separators. Used by deep links
+(NavigatR route values), saved views, logs (`ILogValue`), the grid's filter row and the CLI. Example query string:
+`Date=this-month&StoreId=12,15&Total=100..&CustomerName=silva&Seller=me`.
+
+### 5.2 Sentences and chips (YFex.Localization, ⚑FL49)
+
+`FilterText` in YFex.Localization writes a filter as people say it, with message keys declared once and texts in the
+language files (no text in C#). Two lengths:
+
+| Filter | Chip | Sentence |
+|---|---|---|
+| `Total: ValueRange.AtLeast(100)` | Total ≥ R$ 100,00 | total of at least R$ 100,00 |
+| `Date: Period.Last(30, Day)` | Date: last 30 days | in the last 30 days |
+| `Status: !ValueSet.In(Canceled)` | Status ≠ Canceled | status is not Canceled |
+| `CustomerName: "silva"` | Customer contains "silva" | customer name contains "silva" |
+| `Seller: ActorFilter.Me` | Seller: me | sold by me |
+| `Lines: Related.Any(…)` | Lines: product Dipyrone, qty ≥ 5 | with a line of Dipyrone and quantity at least 5 |
+
+The field label comes from the row's display names (Localization field labels). Users: the grid's filter chips, "why isn't
+this row shown" (06 §5), report headers ("Sales — this month, store 7"), export audit (06 §8), AI answers ("I filtered
+sales of the last 30 days above R$ 100").
+
+## 6. `FilterSpec` / `ViewSpec`: the client language (⚑FL44, ⚑FL45)
+
+`ViewSpec` stays the **client-side** language: rows already loaded, saved views, "print what I see", quick search
+(⚑DT5). It is not how a query receives filters. Two pieces connect them.
+
+### 6.1 Every `FilterOperator` has a typed home
+
+| Core `FilterOperator` | Typed filter |
+|---|---|
+| `Contains`, `StartsWith`, `Equals` (text) | `TextMatch.Contains/StartsWith/Equals` |
+| `Equals` (value) | `ValueRange.Exactly` (or `ValueSet.In` of one) |
+| `NotEquals` | `ValueSet.NotIn` of one |
+| `IsEmpty`, `IsNotEmpty` | empties bit: `X.Empty`, `X.HasValue` (or `Presence`) |
+| `OneOf` | `ValueSet.In` |
+| `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual`, `Between` | `ValueRange` |
+| `Expression` | no filter type: the Expressions filter dialect; a leftover unless the query takes an expression parameter |
+| *(proposed)* `InPeriod`, `NotOneOf`, `NotContains`, `EndsWith`, `Words` | `Period`, `ValueSet.NotIn`, negated `TextMatch`, `TextMatch.EndsWith`, `TextMatch.Words` |
+
+Proposed (⚑FL45): add the five operators to core `FilterOperator` (appended, additive), so the grid's `InPeriod`
+(today only in YFex.UI's `ColumnFilterOperator`) keeps the period instead of sending dates. Alternative: let `FilterSpec`
+carry the filter's compact text (`new FilterSpec("Total", ">=100")`): fewer enum members, but breaking for readers.
+
+### 6.2 The generated translator
+
+```csharp
+// generated on every IFilterOf<TRow> record (04 §6)
+var query = SalesSearch.FromView(grid.CurrentView, out ViewSpec leftovers) with { Page = 1, PageSize = 100 };
+if (!leftovers.IsEmpty) …   // filters this query cannot take
+```
+
+- Path → parameter by the generated field map (no hand-written switch). `ViewSpec.Search` → the `Search` parameter when
+  the query has one. Sort → the query's sort parameter (Cqrs/Datasets; outside this design).
+- **A leftover is never applied to a single server page** (it would show "page 1 of the filtered rows" as if it were the
+  whole result). The caller either loads the complete result when the source is small enough (the grid's client mode, a
+  dataset with a declared row limit) and filters in memory, or refuses with `filter.not-supported` naming the field.
+- `ToView()` is the reverse (a server query shown as chips in a grid).
+
+## 7. Expressions (YFex.Expressions, ⚑FL50)
+
+`FilterExpr.ToExpr(in FilterTerm, Expr field)` builds the rule-language tree (`>=`, `and`, `between`, `in`, `isSet`,
+`contains`) so Studio, Rules and Reactions can show and evaluate a filter as a condition; `TryFromExpr` recognizes the
+reverse (a condition `Total >= 100 and Total < 500` becomes a pushable `ValueRange`). Relative periods need date functions
+(`startOfWeek`, `startOfMonth`, `addDays`, `today()` in a zone): request to Expressions. Field-vs-field conditions stay
+expressions (04 §9).
+
+## 8. JSON Schema for AI tools and Studio (⚑FL51)
+
+Each filter type writes its JSON Schema (a static-abstract `WriteJsonSchema`), so YFex.Validation's `JsonSchemaWriter`
+(which describes query records for AI tool parameters and Studio slots) shows, for `Total`, "a number, or an object with
+`>=`, `>`, `<=`, `<`, `between`, `empty`" instead of "object". Models then write valid filters on the first try; a wrong
+one comes back as a violation with the JSON path.

@@ -112,6 +112,10 @@ Building any of these yourself is a decision for the user, never a default. "(de
 | backup, restore, retention of backups | YFex.Backup |
 | remote file stores, partner file exchange | YFex.Files (design) |
 | XML documents from typed models | YFex.Xml (`YFex/src/XML`) |
+| a PDF, DOCX or Markdown reader/writer, page layout, fonts, a document preview | YFex.Documents (design) |
+| a report, a printable form, a mail merge, a label layout, a scheduled export | YFex.Reports (design) |
+| barcode or QR encoding | YFex.Barcodes (design; today internal to YFex.UI core) |
+| label printer commands (ZPL, EPL, DPL, TSPL), receipt printer commands (ESC/POS) | YFex.Devices `Peripherals.Printing` |
 | an outbound HTTP API client, per-scope endpoints and credentials, OAuth tokens | YFex.Web |
 | events between modules or nodes, RPC, offline command queue | YFex.Messaging |
 | a message to a person (e-mail, SMS, WhatsApp, chat, push, in-app) | YFex.Notifications |

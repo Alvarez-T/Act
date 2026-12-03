@@ -243,6 +243,14 @@ marked `⚑ P#` where it appears):
 | P8 ✅ D31 | `[SituationSource<TS>]` can generate `BuildSituation()` on a VM by name convention (optional convenience). | Same convention as `[ValidatesAs]`. |
 | P9 ✅ D32 | Subtotal-stage discounts are allocated to lines (proportional, remainder to the largest line) inside the engine. | NF-e needs `vDesc` per item. |
 
+## Requests from other libraries
+
+| From | Request | Status |
+|---|---|---|
+| YFex.UI (⚑UI253, 2026-12-01) | A `YFex.Validation.Public` package with what controls and forms read: `IValidationSource`, `Violation`, `ViolationList`, `FieldConstraints`, severity, the required-fields lookup as a contract. UI libraries may not reference engines (YFex.UI AGENTS rule 7). Also: required fields reach the form through the validation source instead of `RequiredFields.Default` (a control writes it today, which breaks the hard rule in `all-projects.md` § Module boundaries), and Validation registers its built-in messages itself instead of the form building `new MessageCatalog(BuiltInMessages.Instance)` | pending ⚑ for the user |
+| YFex.UI.Forms (⚑FM75, 2026-12-01) | One generated description of a model: Validation's `TypeShape`/`MemberShape` (JSON schema, AI tool parameters) and Forms' `FormShape` describe the same members twice; decide which is the neutral core when Forms leaves YFex.UI | pending ⚑ for the user |
+| Filter value types (⚑FL41, FL51, FL57, FL62, 2026-12-02, [filters](../filters/README.md)) | (1) Validate every member whose type is a filter value (`ValueRange<T>`, `ValueSet<T>`, `TextMatch`, `Period`…, core `YFex.Filtering`) **by its type**, no attribute: map core `FilterProblem` to `RuleCode`s `filter.range.inverted`, `filter.range.empty`, `filter.range.incomparable`, `filter.set.too-large`, `filter.text.too-short`, `filter.period.too-long`, `filter.field.masked`, `filter.required`, with built-in messages. (2) Cost-guard verbs in the fluent configuration: `MaxSpan`, `MaxCount`, `MinTextLength`. (3) `JsonSchemaWriter` asks each filter type for its schema (AI tool parameters, Studio). (4) Proposed home of the filter-record generator for `IFilterOf<TRow>` records (`Matches(in TRow)`, `Explain`, `AllowsNothing`, `Covers`, `Intersect`, canonical hash, `FromView`/`ToView`, `FilterShape`, name and type diagnostics), next to `[Readable]` and `TypeShape` | pending ⚑ for the user |
+
 ## Glossary
 
 | Term | Meaning |

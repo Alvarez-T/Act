@@ -139,6 +139,7 @@ Every library in the [infrastructure map](../../agent/infrastructure-map.md); ou
 | YFex.Web | not a fit | outbound calls go through Notifications (webhooks) or a capability, never a raw HTTP step | — |
 | YFex.EventSourcing | not a fit | aggregate events reach reactions through Messaging, not directly | — |
 | YFex.Files (design) | not a fit now | a later "export file" step would be a Files capability | — |
+| YFex.Reports (design, 2026-11-29) | fits; **pending in that design** | user-built reports as a Studio level (overlay, copy, eject, new) over catalog queries opened to `UserBuilt`; one data-source shape with `ScreenDefinition.Sources`; a report's screen layout is a Studio screen designed in page design mode; Studio wraps `YFex.Reports.Designer`'s session | ⚑RP2, RP8, RP10 ([documents/03](../documents/03-reports.md)) |
 | YFex.Cryptography | not a fit directly | signing of distributed revisions belongs to Installations | — |
 | YFex.Networking, Devices, System, Profiling, Security | not a fit | no user-authored logic over them; personal layouts are not profile signals | — |
 | YFex.Provisioning, Installer, Xml | not a fit | infrastructure lifecycle or document format, nothing a user composes | — |
@@ -154,7 +155,7 @@ Every library in the [infrastructure map](../../agent/infrastructure-map.md); ou
 | YFex.Authorization | field access policies (see, change) evaluated on the server; run-as resolution for reactions (⚑RA2 pattern, real actor `reaction:{key}`) | no (additive) | C11, C19 | CR1, CD1 |
 | YFex.UI.Forms | `IFormConfiguration<TModel>` (⚑FM62) becomes `IUiConfiguration<T>` (model or page) with customization rights, extension fields, slots and events; `FormLayer.Composer` → `Studio`; data grid and details read it | yes, on the unmerged branch only | C16, C20 | CD1 |
 | YFex.UI DataGrid | runtime column overrides and extra computed columns from the owner | no | C20 | CD1 |
-| YFex.UI | design-mode surface (selection adorners over a live view, inspector, palette) | no | C21 | CD1 |
+| YFex.UI | design-mode surface (selection adorners over a live view, inspector, palette); **planned 2026-11-29** in [`YFex.UI/docs/plans/studio-design-mode`](../../../../YFex.UI/docs/plans/studio-design-mode/README.md) (⚑DZ1–DZ44: `YDesignSurface` + `IDesignHost`, `YPalette` looks, inspector on `YForm`, `DesignEdit`/`IDesignSession` in `YFex.UI.Forms`; Studio adds `YFex.Studio.Designer` and `YFex.Studio.Avalonia`, ⚑DZ31) | `YPalette` `Layout` → `Look`, `PropertyEditorRegistry` removed (inside YFex.UI) | C21 | CD1 |
 | YFex.Mvvm | page events a view model exposes to flows | no | C16 | CD2 |
 | YFex.NavigatR | data-driven route target per scope (composed screen) | no | C23 | CK1 |
 | YFex.Messaging | event metadata for reactions: origin reaction id and cascade depth on the call context | no | C12 | CR1 |

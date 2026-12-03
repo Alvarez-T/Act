@@ -1,6 +1,8 @@
 # YFex.Audit — Lossless, Tamper-Evident Audit Trail — Design
 
-> **Status:** PROPOSAL (2026-10-01). Nothing implemented. Decisions marked **⚑A#** need user confirmation before coding (the
+> **Status:** IN PROGRESS (proposed 2026-10-01; status checked 2026-11-27). Phase 0 + the engine core of Phase 1 + the
+> `[AuditChanges]` generator are built (2026-10-03, repo `YFex.Audit`, [12 log](12-phases-and-acceptance.md#implementation-log));
+> actor types come from YFex.Actors since 2026-11-05. Next needs ⚑A8, ⚑A9, ⚑A13–A15. Decisions marked **⚑A#** need user confirmation before coding (the
 > list is at the end of this file). No 3rd-party package is added without explicit approval. The design uses only the BCL
 > (`SHA256`, `ECDsa` P-256, `AesGcm` through YFex.Privacy, `Guid.CreateVersion7`, `RandomNumberGenerator`).
 > **Audience:** the user first, then the AI sessions that will implement it. Read this file, then only the files your phase needs
@@ -216,5 +218,6 @@ No cycle  : Privacy.Rights audits its own actions through core IAuditTrail; Audi
 | ⚑A30 | Offline verifier | `yfex-audit` CLI verifies an export package (chains, anchors, Merkle proofs, signatures) with no database and no app assemblies (07 §9) |
 | ⚑A31 | Shared ledger primitive | Put `CanonicalWriter`/`Hash256`/`HashChain` (SHA-256 chaining over canonical bytes, 06 §2) in YFex core so the YFex.Privacy consent ledger (⚑P9) and Rules publish history reuse it instead of re-implementing (10 §3). **Superseded 2026-10-04 by cryptography ⚑K2/K11 (confirmed):** the `Hash256` type is in core (`YFex.Cryptography`, types only); `CanonicalWriter`, `HashChain`, `MerkleTree` live in the YFex.Cryptography library; audit domains `yfex.audit.*.v1` |
 | ⚑A32 | Model involvement (**pending**, added 2026-11-18, [inference](../inference/README.md) ⚑IF12) | When an audited action was suggested by a model, the executing pipeline adds an optional **model-involvement part** (model id, version, purpose, probabilities, accepted by whom) to the entry, so an LGPD art. 20 review can see it; Audit writes nothing on its own and stores no model inputs |
+| ⚑A33 | History inside a record's activity feed (**pending**, asked by the YFex.UI chat plan 2026-11-29, [chat](../../../../YFex.UI/docs/plans/chat/README.md) ⚑CH42/⚑CH50) | A Kanban card's (or any record's) *Activity* tab shows comments and the record's audit history in one list. Proposal: `YFex.Audit.Client` maps `EntityHistoryViewModel` entries (actor, action, time, field changes) to the chat's passive `EventPart` records (`YFex.UI.Public`, namespace `YFex.UI.Chat`) in a small bridge, so the chat list merges them with comments by time; `YEntityHistory` (⚑A29) stays the history-only control. Alternatives: the chat reads audit entries itself (UI referencing Audit); history and comments only in separate tabs |
 
 Open questions for the user are at the end of [12-phases-and-acceptance.md](12-phases-and-acceptance.md#open-questions-for-the-user).

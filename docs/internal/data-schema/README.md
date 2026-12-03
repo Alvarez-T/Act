@@ -130,3 +130,9 @@ one schema generator in that engine's package. No consumer changes.
 `WriteAsync` overload set, a `List<T>` source, a streaming overload and the call-site migration; connection-level sugar
 (⚑DS17) deferred. Decisions and what shipped differently in
 [10 §6](10-bulk-write-ergonomics.md#6-decisions-approved-by-the-user-2026-11-13); phase DS-P8, built.
+
+## 6. Requests from other designs (pending)
+
+| From | Request | Breaking | Blocks |
+|---|---|---|---|
+| Filter value types ([filters](../filters/README.md), ⚑FL19, FL46, 2026-12-02) | A bridge package **`YFex.Data.Filtering`** in this repository that writes typed filter values (`ValueRange<T>`, `ValueSet<T>`, `TextMatch`… from core `YFex.Filtering`) as **parameterized** SQL through `IQueryDialect` and `QueryParameterBuilder`, over the generated `Columns` symbols, plus a provider-neutral IQueryable expression builder (EF specifics through YFex.Data.EntityFramework). Dialect additions: an array parameter for large `IN` lists (PostgreSQL `= ANY`, SQL Server `OPENJSON`, SQLite `json_each`, Oracle collections) and the engine's parameter limit; `LIKE` with escaping; folded (case- and accent-insensitive) text, preferably a generated folded shadow column with collation/`unaccent` fallbacks; bitwise *and*; local time of day and weekday of a timestamp in a named zone; `FETCH … WITH TIES`; later recursive descendants. Mapping metadata: `Money` as amount + currency columns, relations for `EXISTS`, storage of list fields | no (additive) | filters FL-P3, FL-P7 |

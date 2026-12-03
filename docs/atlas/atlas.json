@@ -157,9 +157,25 @@
       "status": "building",
       "progress": 80,
       "summary": "Expression language extracted from Rules.Dynamic (parser, evaluator, generator). Leaf; Studio (was Composer) is the planned second consumer.",
-      "next": "Verify X.0–X.4 in the real tree (memory says unverified).",
+      "next": "Verify X.0–X.4 in the real tree (still unverified); the XS filter dialect and LB18/LB48 are needed before UI LB-P3b (YExpressionEditor).",
       "docs": [
         "YFex/docs/internal/expressions/phase-x-extraction.md"
+      ]
+    },
+    {
+      "id": "YFex.Localization",
+      "name": "Localization",
+      "group": "foundation",
+      "status": "building",
+      "progress": 85,
+      "summary": "One way to produce multi-language text without magic strings: IMessageCatalog/MessageCatalog engine (moved out of core, LZ-P2), declared keys + generator, plurals, TextMatcher/TextFolding for search, catalog stores (Data, Persistence), YFX0100/0101 literal analyzer.",
+      "next": "LZ-P7 enforcement (YFX0100 at ⚑LZ17 severities, Release build of every repo clean). LZ-P0–P6 done 2026-11-21; ⚑LZ27 shipped-identities file to review later; ⚑LZ35–LZ44 open. No git remote.",
+      "pending": [
+        "⚑LZ27",
+        "⚑LZ35–LZ44"
+      ],
+      "docs": [
+        "YFex/docs/internal/localization"
       ]
     },
     {
@@ -179,7 +195,7 @@
       "status": "done",
       "progress": 90,
       "summary": "Retry / timeout / circuit-breaker policy vocabulary (ResilienceSpec as a cheap record struct) with an optional Polly adapter.",
-      "next": "Every retry in the ecosystem uses its vocabulary since 2026-11-05 (F04); stored retries use RetryDelay + RetryBudget.",
+      "next": "Every retry in the ecosystem uses its vocabulary since 2026-11-05 (F04); stored retries use RetryDelay + RetryBudget. Quotas (QuotaCounter, IQuotaStore, in-memory store; notifications ⚑N9) built 2026-11-27, uncommitted; durable store waits on notifications ⚑N34.",
       "docs": [
         "YFex/docs/internal/resilience-internals.md",
         "YFex/docs/public/resilience.md"
@@ -342,7 +358,7 @@
       "status": "done",
       "progress": 90,
       "summary": "One manifest of every actionable/queryable surface (view models, CQRS messages) for the search bar, AI agents and visibility. Reads permissions, never grants them.",
-      "next": "Localizer over core IMessageCatalog (F12); refresh design-doc status.",
+      "next": "Refresh design-doc status (auto drift). Localizer over IMessageCatalog done in LZ-P6 (F12, ⚑LZ18). 28 files uncommitted.",
       "docs": [
         "YFex/docs/internal/capabilities-design.md",
         "YFex.Capabilities/README.md"
@@ -355,7 +371,7 @@
       "status": "done",
       "progress": 95,
       "summary": "Local app-state storage: IKeyValueStore, durable queues, caches; SQLite/IndexedDB/file-system backends; encryption at rest; tenancy adapter; generator.",
-      "next": "Make Persistence.Encryption OS-neutral (F03 / auto platform-leak).",
+      "next": "Make Persistence.Encryption OS-neutral (F03 / auto platform-leak). Localization store YFex.Persistence.Localization (LZ22) in; forms part 2 merged 2026-11-27.",
       "docs": [
         "YFex.Persistence/README.md"
       ]
@@ -367,7 +383,7 @@
       "status": "done",
       "progress": 95,
       "summary": "Database access: connections, dialects, query builder, generated row mapping, IBulkWriter, portable schema modules + migrator, row-level security, EF bridge; engines Sqlite/Postgres/SqlServer/Oracle.",
-      "next": "YFex.Data.Placement (tenant → database, router, moves, replicas) from the databases-and-backups design; DS-P7 optional.",
+      "next": "YFex.Data.Placement (tenant → database, router, moves, replicas) from the databases-and-backups design; DS-P7 optional. DS-P8 one-arg BulkWriter.WriteAsync and the YFex.Data.Localization store (LZ22) are in.",
       "docs": [
         "YFex/docs/internal/data-schema",
         "YFex/docs/internal/databases-and-backups",
@@ -391,16 +407,16 @@
       "name": "State",
       "group": "data",
       "status": "building",
-      "progress": 55,
-      "summary": "Generated reactive state objects (bitmap change tracking), collections, undo/redo history (+persistence), MVVM and Blazor adapters.",
+      "progress": 70,
+      "summary": "Generated reactive state objects (bitmap change tracking, PropertyBitmap128 for wide models), [Computed] dependents, [ReactsTo] reactions with [Debounce]/[Throttle]/[Busy]/[ErrorBucket], StateTimer on TimeProvider, StateList, undo/redo history (+persistence), MVVM and Blazor adapters.",
       "docs": [
         "YFex/docs/internal/state",
         "YFex/docs/internal/state-internals.md",
         "YFex/docs/public/state.md"
       ],
-      "next": "Answer the ST-P0 decisions (⚑ST2, ST7, ST49–ST51), then ST-P0 (defects B1–B7, YFEX0190). Audit 2026-11-19: 17 of 26 documented attributes not generated.",
+      "next": "ST-P3 commands (gates, [Gate], [RequiresAll], [Queue], [Cooldown]). ST-P0 (b9d9218), ST-P1 [Computed] (0be711f) and ST-P2 reactions (0782aa3) committed 2026-11-19/25; forms [PageCommand] (FM70) merged 2026-11-27.",
       "pending": [
-        "⚑ST1–ST51"
+        "⚑ST14–ST30, ST33, ST36–ST48 (ST-P3…ST-P7)"
       ]
     },
     {
@@ -423,7 +439,7 @@
       "status": "building",
       "progress": 40,
       "summary": "Provider-neutral universal search orchestration (normalized score + intent + frecency), permission-filtered, with a Capabilities source.",
-      "next": "Finish V0.",
+      "next": "Finish V0. 2026-11-25: FuzzyScorer delegates to Localization TextMatcher; hits carry match ranges (DG18, LB41); 2 files uncommitted.",
       "docs": [
         "YFex/docs/internal/universal-search-design.md"
       ]
@@ -433,9 +449,9 @@
       "name": "Validation",
       "group": "flow",
       "status": "done",
-      "progress": 85,
-      "summary": "Shape validation: generated, pure, sync validators for DTOs/commands/view models; violations, constraints, message catalogs.",
-      "next": "Phase 5 Avalonia UI (last; needs a reusable grid design).",
+      "progress": 90,
+      "summary": "Shape validation: generated, pure, sync validators for DTOs/commands/view models; violations, constraints, message catalogs; [Requirable] fields required from configuration (IRequiredFields) on client and server.",
+      "next": "Phase 5 Avalonia UI (the data grid now exists in YFex.UI); move the generator's per-keystroke Task.Delay debounce onto TimeProvider (F50). Required-from-configuration (forms FM73/FM74) merged 2026-11-27.",
       "docs": [
         "YFex/docs/internal/validation"
       ]
@@ -445,9 +461,9 @@
       "name": "Rules",
       "group": "flow",
       "status": "done",
-      "progress": 85,
-      "summary": "Pure business-rule engine over typed Situations: rule sets, stages, decision tables, directives, traces; dynamic JSON rules, SQL rule store, admin/what-if.",
-      "next": "Phase 6A Fiscal (deferred by the user).",
+      "progress": 95,
+      "summary": "Pure business-rule engine over typed Situations: rule sets, stages, decision tables, directives, traces; explanations (why, per-field reasons, what-if, rule-as-applied replay); dynamic JSON rules, SQL rule store, admin/what-if.",
+      "next": "Phase 6A Fiscal (deferred by the user). RX explanations plan complete (all ⚑RX decided, committed 2026-11-23); required-fields rules merged 2026-11-27.",
       "docs": [
         "YFex/docs/internal/validation"
       ]
@@ -528,10 +544,12 @@
       "status": "building",
       "progress": 15,
       "summary": "One way to send messages to people: e-mail, SMS, WhatsApp, chat, webhooks, in-app, push; providers, contact book, templates over core catalogs, durable outbox, inbound receipts.",
-      "next": "N1. N0 built+committed 2026-11-09; ⚑N1–N5, N9, N14–N20 agreed (N9 quota → Resilience).",
+      "next": "N1 part A built 2026-11-27 (uncommitted): SMS/WhatsApp/voice provider seams + channels, ProviderTemplate, scope texts (ScopedMessageSource), capturing fakes; part B (Twilio/Meta providers, endpoint provider choice, .Verification, Authentication.Delivery, limits, meter) waits on ⚑N32–N40.",
       "pending": [
         "⚑N6–N8",
-        "⚑N10–N13"
+        "⚑N10–N13",
+        "⚑N31",
+        "⚑N32–N42"
       ],
       "docs": [
         "YFex/docs/internal/notifications"
@@ -711,12 +729,24 @@
       "name": "UI",
       "group": "ui",
       "status": "building",
-      "progress": 55,
-      "summary": "Cross-framework controls: YFex.UI core + .Public contracts (dialogs, toasts, notifications, navigation), Avalonia (+Drawing, Gallery), Blazor, Uno.",
-      "next": "Delete the duplicate core YFex.UI.Abstractions (F11).",
+      "progress": 70,
+      "summary": "Cross-framework controls: YFex.UI core + .Public contracts (dialogs, toasts, notifications, navigation, ClockLocator), Avalonia component set (shell + NavBar + docking, overlays, data grid, logic/condition builders, data views, YKanban, YScheduler/YCalendarView, forms, why views, code/keypad/palette/tree/QR/color/file drop/stepper-wizard), themes + Fluent icons, Gallery, StressKit + probe; Blazor, Uno.",
+      "next": "LB-P3a step 2 Outline (step 1 pushed b1b94d6 2026-11-27); merge mobile branches Agent/mobile-mb-p1 + Agent/mobile-mb-p2 (unmerged), then gestures GS1–GS3; delete the duplicate core YFex.UI.Abstractions (F11). Forms part 2 + required fields merged 2026-11-27; data views (032b3e9) merged, not pushed.",
       "docs": [
         "YFex.UI/README.md",
-        "YFex/docs/public/ui-abstractions.md"
+        "YFex/docs/public/ui-abstractions.md",
+        "YFex/docs/internal/forms",
+        "YFex.UI/docs/plans/avalonia-components-plan.md",
+        "YFex.UI/docs/plans/data-and-logic",
+        "YFex.UI/docs/plans/mobile-adaptation-plan.md"
+      ],
+      "pending": [
+        "⚑DV45–DV75",
+        "⚑UI192–UI209",
+        "⚑UI211–UI227",
+        "⚑UI154–157",
+        "⚑MB (mobile)",
+        "⚑WZ/XS/CE"
       ]
     },
     {
@@ -729,7 +759,8 @@
       "docs": [
         "YFex/docs/internal/navigatr-internals.md",
         "YFex/docs/public/navigatr.md"
-      ]
+      ],
+      "next": "Forms part 2 support merged 2026-11-27; ⚑NA4-1 (pool evicts back target) open."
     },
     {
       "id": "YFex.Mvvm",
@@ -738,7 +769,8 @@
       "status": "done",
       "progress": 90,
       "summary": "MVVM composition package wiring State, Messaging.Fusion, NavigatR and Persistence generators for view models.",
-      "docs": []
+      "docs": [],
+      "next": "Base ViewModel reads ClockLocator (ST-P1, ⚑ST39); forms part 2 merged 2026-11-27."
     },
     {
       "id": "YFex.LoggY",
@@ -774,10 +806,14 @@
       "status": "building",
       "progress": 2,
       "summary": "End users compose screens, change developer pages within declared limits (overlays, copies, eject to CustomLogic) and set up Reactions (event, condition, steps) from the developer-exposed catalog. Renamed from YFex.Composer 2026-11-26 (C33).",
-      "next": "Skeleton only (2026-11-26): repo YFex.Studio, studio.slnx, empty YFex.Studio.Public + YFex.Studio.Reactions, one test; uncommitted. CP0 groundwork in owning repos, then CR1 reactions.",
+      "next": "Skeleton only (2026-11-26): repo YFex.Studio with studio.slnx, empty YFex.Studio.Public + YFex.Studio.Reactions, one test — no first commit yet. Next: CR1 reactions (plan studio/06, 2026-11-27) after CP0 groundwork in owning repos; ⚑C16, C36 pending.",
       "docs": [
         "YFex/docs/internal/studio/README.md",
         "YFex.Studio"
+      ],
+      "pending": [
+        "⚑C16",
+        "⚑C36"
       ]
     },
     {
@@ -881,10 +917,10 @@
       "id": "YFex.AgentTelemetry",
       "name": "Agent telemetry",
       "group": "ui",
-      "status": "approved",
-      "progress": 5,
+      "status": "building",
+      "progress": 80,
       "summary": "Dev tool (agentReads): measures which skills/rules/docs agents read and why, from transcripts + silent hooks into SQLite; zero agent tokens.",
-      "next": "AT-P1 build when the user asks; ⚑AT1–AT31 all answered 2026-11-12.",
+      "next": "AT-P3: expectation checks (Rules, Rules.Dynamic), reports A5–A7/A12/A14–A17, --where (Expressions). AT-P1, AT-P2, AT-P4 workspaces and AT-P5 tool/MCP/token metering built and committed (2026-11-12/13, WIP commit 2026-11-24).",
       "pending": [],
       "docs": [
         "YFex/docs/internal/agent-telemetry"
@@ -1320,7 +1356,7 @@
       "id": "F12",
       "severity": "low",
       "category": "consistency",
-      "status": "open",
+      "status": "fixed",
       "title": "Localization: core message catalogs vs Capabilities' own localizer vs Delivery templates",
       "components": [
         "YFex",
@@ -1330,7 +1366,8 @@
         "YFex.Notifications"
       ],
       "detail": "Core has IMessageCatalog/MessageCatalog (Validation and the Notifications plan build on it). Capabilities defines ICapabilityLocalizer over Microsoft IStringLocalizer; Authentication.Delivery ships its own pt-BR/en/es templates.",
-      "recommendation": "Capabilities localizer as an adapter over IMessageCatalog; Delivery templates become catalog entries (moves with Notifications). Planned in docs/internal/localization (⚑LZ18, ⚑LZ19, phase LZ-P6). 2026-11-20: the engine moved from core to repo YFex.Localization (LZ-P2); Capabilities and Delivery still separate."
+      "recommendation": "Capabilities localizer as an adapter over IMessageCatalog; Delivery templates become catalog entries (moves with Notifications). Planned in docs/internal/localization (⚑LZ18, ⚑LZ19, phase LZ-P6). 2026-11-20: the engine moved from core to repo YFex.Localization (LZ-P2); Capabilities and Delivery still separate.",
+      "resolution": "2026-11-21 (LZ-P6): Capabilities CatalogCapabilityLocalizer adapts IMessageCatalog (⚑LZ18); Authentication.Delivery ChallengeTemplates read built-in and app IMessageCatalog entries (⚑LZ19); Notifications uses the YFex.Localization MessageCatalog (2026-11-20)."
     },
     {
       "id": "F16",
@@ -1930,7 +1967,7 @@
       "id": "F48",
       "severity": "medium",
       "category": "duplication",
-      "status": "open",
+      "status": "fixed",
       "title": "E-mail and phone value types exist twice (domain vs core)",
       "components": [
         "YFex.Domain",
@@ -1944,7 +1981,8 @@
         "YFex/src/YFex/Contacts/PhoneNumber.cs:30",
         "YFex.Farma/src/YFexFarma.Entity.Public/Customer.cs:11"
       ],
-      "recommendation": "Remove Email in favour of EmailAddress; make Telefone a Brazilian view over PhoneNumber. Settle before Forms FM-P2."
+      "recommendation": "Remove Email in favour of EmailAddress; make Telefone a Brazilian view over PhoneNumber. Settle before Forms FM-P2.",
+      "resolution": "2026-11-19: YFex.Domain removed Email and Telefone (VT1, VT2, commit 58f5aa5); Brain and Privacy use core EmailAddress and PhoneNumber."
     },
     {
       "id": "F49",
@@ -1965,7 +2003,8 @@
         "YFex.UI/src/Avalonia/YFex.Avalonia.Gallery/ViewModels/GalleryShellViewModel.cs:106",
         "YFex/docs/public/state.md:235"
       ],
-      "recommendation": "ST-P0: warning YFEX0190 on every unbuilt attribute and a status column in the guide; then ST-P1..P6."
+      "recommendation": "ST-P0: warning YFEX0190 on every unbuilt attribute and a status column in the guide; then ST-P1..P6.",
+      "resolution": "2026-11-25: ST-P1 generates [Computed] (0be711f) and ST-P2 [ReactsTo], method [Debounce]/[Throttle], [Busy], [ErrorBucket] (0782aa3). Still not generated: [Poll], [Gate], [RequiresAll], [Queue], [Cooldown], [ObserveItems], [Propagate], [Epoch], [Trackable], [Snapshot], [ResetTo], [LoadOnInit], [LogChanges] (ST-P3…ST-P6)."
     },
     {
       "id": "F50",
@@ -1983,7 +2022,44 @@
         "YFex.State/src/YFex.State/Validation/ValidationBag.cs:295",
         "YFex.Validation/src/YFex.Validation.Generator/Emitter.Vm.cs:149"
       ],
-      "recommendation": "One StateTimer on the owner's TimeProvider (state plan ST10, ST38); fix DebounceState in ST-P0."
+      "recommendation": "One StateTimer on the owner's TimeProvider (state plan ST10, ST38); fix DebounceState in ST-P0.",
+      "resolution": "2026-11-19 (ST-P0): DebounceState removed; State uses StateTimer on the owner's TimeProvider (⚑ST10, ST51). Left: ValidationBag.EndPauseAsync and the Validation generator's __vDebounced_X still use Task.Delay."
+    },
+    {
+      "id": "F51",
+      "severity": "low",
+      "category": "duplication",
+      "status": "open",
+      "title": "Barcode vocabulary is duplicated and the only QR encoder is internal to YFex.UI",
+      "components": [
+        "YFex.UI",
+        "YFex.Devices",
+        "YFex"
+      ],
+      "detail": "QrErrorCorrection is declared twice (YFex.UI core and YFex.Devices ESC/POS); BarcodeSymbology lives in Devices' scanner namespace although printers, UI and documents name it too; the QR encoder (QrEncoder/QrMatrix) is internal to YFex.UI core, so Devices (QR as image), the planned YFex.Documents/Reports and Fiscal (NFC-e QR) cannot use it. Found while designing documents and reports (2026-11-29).",
+      "evidence": [
+        "YFex.UI/src/Core/YFex.UI/QrErrorCorrection.cs:5",
+        "YFex.Devices/src/YFex.Devices/Peripherals/Printing/EscPosBuilder.cs:70",
+        "YFex.Devices/src/YFex.Devices/Peripherals/Scanners/BarcodeScan.cs:4",
+        "YFex.UI/src/Core/YFex.UI/Drawing/QrEncoder.cs:42"
+      ],
+      "recommendation": "Pending ⚑BC1/BC2 (YFex/docs/internal/documents/04-labels-and-printers.md §8): encoders in a new YFex.Barcodes library, BarcodeSymbology and one QrErrorCorrection in core."
+    },
+    {
+      "id": "F52",
+      "severity": "medium",
+      "category": "tooling",
+      "status": "open",
+      "title": "Cycle findings mix package cycles with cycles caused only by apps, samples and tests",
+      "components": [
+        "YFex"
+      ],
+      "detail": "AUTO-CYCLE/AUTO-REPOCYCLE count every project. Recomputed 2026-12-01: with every project, one repository cycle spans 13 repositories (YFex.UI joins it only through the gallery, F29, and Domain/Fiscal Avalonia projects); with only libraries that would ship as packages, the single cycle is Authorization <-> Cqrs <-> Messaging <-> Rules. A package cycle blocks publishing a repository on its own; a cycle through tests or samples only tangles builds. Rule written in rules/00-start-here.md section 2 (packages that ship form no repository cycle).",
+      "recommendation": "The scanner reports the two kinds separately: 'package cycle' (libraries only, blocks release) and 'build cycle' (through apps, samples, tests). Classify a project as shipping unless it is an Exe, a test project, IsPackable=false, or a sample/gallery/spike/smoke/probe.",
+      "evidence": [
+        "YFex.UI/src/Avalonia/YFex.Avalonia.Gallery/YFex.Avalonia.Gallery.csproj",
+        "YFex.Cqrs/src/YFex.Cqrs/YFex.Cqrs.csproj"
+      ]
     }
   ]
 }

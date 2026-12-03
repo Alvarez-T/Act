@@ -1,6 +1,9 @@
 # YFex.Web ↔ YFex.Tenancy — Tenancy Consolidation Plan
 
-**Status:** Plan only — no code (2026-09-24). Supersedes §3 of
+**Status:** Carried out (plan 2026-09-24; checked against the source 2026-11-27): the host-neutral half lives in
+`YFex.Tenancy.Resolution` (`ITenantInfo`, resolver and strategies, scope projector, impersonation gate) and `YFex.Web`
+references it for its ASP.NET adapters; the scope key later moved onto core's `TenancyPath` grammar (2026-11-05).
+Kept as the record of the decisions. Supersedes §3 of
 [custom-logic-integration-plan.md](custom-logic-integration-plan.md) (the conservative "keep two
 models + one adapter" recommendation). That section is now **withdrawn**: instead of bridging two
 parallel tenancy stacks, we **collapse them into one**. The host-neutral half of `YFex.Web`'s

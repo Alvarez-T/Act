@@ -148,3 +148,40 @@ Notifications calls them through an optional seam until Licensing exists. N1 not
 - **Deferred from the N0 list:** `Recipient.List` / `.Contact` (N2/N3), `ContactDestination` chat/webhook cases (N3), raw-text requests (N3),
   provider templates and actions in `RenderedMessage` (N1/N3), per-scope template overrides (N1), delivery log and diagnostics (N2).
 
+### 2026-11-27 — N1 explained; decisions ⚑N32–⚑N42 recorded (docs)
+
+Before building, the session explained N1 to the user. Reading the code showed the OTP engine and the budget sit in **core**
+YFex.Authentication (`Challenges/ChallengeService.cs`, `Challenges/DeliveryBudget.cs`), `VerificationCode` in `Authentication.Public`, no
+provider field on YFex.Web's `ApiEndpoint`, no quota anywhere, no `IUsageMeter`/`IScopeTimeZones`. The open decisions N6–N8, N10–N13, N31
+are not needed by N1. New pending decisions ⚑N32–⚑N42 (README §5.1). The user asked to build the parts no decision touches first.
+
+### 2026-11-27 — Phase N1 part A BUILT (not committed)
+
+- **YFex.Resilience quota (⚑N9 prerequisite):** `Quotas/QuotaKey.cs` (dotted `[a-z0-9.-]{1,64}`), `Quotas/QuotaPolicy.cs` (`QuotaPeriod`
+  Hour/Day/Month, `QuotaPolicy(decimal Limit, Period, TimeZoneInfo?)`, `QuotaWindow.Of` with DST gaps and repeated hours handled,
+  `QuotaResult`), `Quotas/QuotaCounter.cs` (`QuotaCounter.TryConsumeAsync` / `GetUsageAsync` on `GetTrustedNow()`, `IQuotaStore` with an
+  atomic `TryAddAsync`, `InMemoryQuotaStore`), `AddYFexQuotas()`. `YFex.Resilience` now references YFex core (trusted clock, `TenancyPath`).
+  **No `YFex.Resilience.Public`:** the package already is the contracts package (engine = `.Polly`), every consumer already references
+  core, no one needs the quota contracts without the counter (rules all-projects "Interfaces and packages").
+- **Notifications `.Public`:** `INotificationProvider` (`Name`, `Capabilities`) as the base of `IEmailProvider` (source-compatible);
+  `PhoneProviders.cs`: `ISmsProvider` + `SmsMessage`, `IWhatsAppProvider` + `WhatsAppMessage` (body or `ProviderTemplate`, culture),
+  `IVoiceProvider` + `VoiceMessage`, `ProviderTemplate` (name, body/button parameters, language); `RenderedMessage.Template` (optional).
+- **Engine:** `PhoneChannels.cs` — `SmsChannel`, `WhatsAppChannel`, `VoiceChannel` (phone check, named or first provider, never throw);
+  shared `ProviderChoice` (also used by `EmailChannel`); builder verbs `.Sms(...)`, `.WhatsApp(...)`, `.Voice(...)` with
+  `SmsChannelBuilder` / `WhatsAppChannelBuilder` / `VoiceChannelBuilder` (`Provider<T>()`, `Use(name)`); **scope template overrides**:
+  `.ScopeTexts()` / `.ScopeTexts(store)` puts Tenancy's `ScopedMessageSource` over core `IMessageTextStore` (LZ22 stores) above the
+  layers, and the renderer renders under `ScopeOverride` for the request's scope (the caller's ambient scope does not decide). Explicit
+  reference to YFex.Tenancy added.
+- **`.Testing`:** `CapturingSmsProvider`, `CapturingWhatsAppProvider`, `CapturingVoiceProvider`.
+- **Gates (Windows):** YFex.Resilience Release build 0 warnings, 78 tests green (11 new quota tests), its AOT smoke gate (`IsAotCompatible`
+  analyzers, warnings as errors; quota check added) passes and exits 0. `notifications.slnx` Release build: 0 warnings from this repo (the
+  dependency YFex.Cqrs prints its own RS1032/CS8625 warnings); 18 tests green (7 new: inline SMS, not-on-WhatsApp inline, voice text,
+  template pass-through, destination checks, named provider, scope text override); Native AOT smoke win-x64 0 IL warnings, exits 0 (SMS +
+  scope text added). Authentication (consumer of `IEmailProvider`): 260/261 green; the failure `SqlStoreTests.Versions_1_and_2_are_pinned`
+  is the AN-P7 session's in-progress schema checksum ("to-be-recorded"), not N1; all 19 delivery/challenge tests green.
+  **Not run:** linux-x64 through `linuxKit`, the render benchmark (the unscoped render path is unchanged apart from one branch), the
+  Authentication AOT smoke. NU1510 workaround still needed.
+- **Part B (waits on ⚑N32–⚑N40):** `.Twilio` / `.Meta` providers (code from `Authentication.Delivery/Senders.cs`), provider per scope
+  from endpoint data, `YFex.Resilience.Data` durable store, `.Verification`, limits step (rate resource + quota per scope and channel),
+  meter seam, `Authentication.Delivery` as challenge rules over the channels, `IDeliveryBudget` on the quota.
+

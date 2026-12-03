@@ -1,8 +1,8 @@
 # YFex.State — finish what the attributes promise — Plan
 
-> **Status:** PROPOSED 2026-11-19. Docs only, no code. Decisions ⚑ST1–⚑ST52 (§6): decided ⚑ST2, ⚑ST49, ⚑ST50, ⚑ST51, ⚑ST52 (2026-11-19) and every ST-P1 decision — ⚑ST3–ST8, ⚑ST9 (child objects), ⚑ST10, ⚑ST31, ⚑ST32, ⚑ST34, ⚑ST39 (2026-11-25); every ST-P2
+> **Status:** IN PROGRESS (proposed 2026-11-19; ST-P0, ST-P1 and ST-P2 committed). Decisions ⚑ST1–⚑ST52 (§6): decided ⚑ST2, ⚑ST49, ⚑ST50, ⚑ST51, ⚑ST52 (2026-11-19) and every ST-P1 decision — ⚑ST3–ST8, ⚑ST9 (child objects), ⚑ST10, ⚑ST31, ⚑ST32, ⚑ST34, ⚑ST39 (2026-11-25); every ST-P2
 decision — ⚑ST11, ⚑ST12, ⚑ST13 (removed), ⚑ST35, ⚑ST53 (2026-11-25); ST-P0 built and committed (`b9d9218`); **ST-P1 built and
-committed 2026-11-25** (State `0be711f`, Mvvm `f27526b`, UI `cf3f1f0`); **ST-P2 built 2026-11-25 (uncommitted)**; the rest
+committed 2026-11-25** (State `0be711f`, Mvvm `f27526b`, UI `cf3f1f0`); **ST-P2 built 2026-11-25, committed** (State `0782aa3`); the rest
 pending, answered phase by phase. View integration (02 §9,
 > ⚑ST42–ST48) added the same day at the user's request: views should bind generated state directly, with YFex.UI types.
 > **Repo:** `C:\Dev\YFex\YFex.State` (`state.slnx`). Existing internals: [state-internals](../state-internals.md),

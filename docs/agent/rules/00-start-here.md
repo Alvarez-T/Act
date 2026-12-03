@@ -18,6 +18,8 @@ Writing C#: load the `yfex-csharp` skill (`YFex/docs/agent/skills/yfex-csharp/SK
 
 - Framework layers, no cycles: core → Localization → Validation → Persistence → Expressions / State → Rules → Cqrs → Messaging → NavigatR → Mvvm.
 - Core references no sibling repository. Infrastructure never references a domain project. Domain may reference any infrastructure.
+- Packages that ship form no repository cycle: a repository is released as a unit, so a cycle forces lockstep versions. Apps, samples, galleries and tests sit at the top and must not create one either (Atlas F29); put them in the repository of the highest library they use, or in their own.
+- **Foundation libraries** (pending ⚑, recommended 2026-12-01): a library that depends only on core, does no I/O, runs no hosted service and keeps at most one app-wide switch may be referenced by any layer, like core. Candidates: YFex.Localization (its contracts are already in core; no `.Public`). Adding a member is a decision for the user.
 - Ownership and boundaries between libraries: [infrastructure-map](../infrastructure-map.md).
 
 ## 3. Working method

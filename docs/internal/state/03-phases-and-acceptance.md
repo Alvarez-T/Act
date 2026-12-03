@@ -39,7 +39,7 @@ starts only when its decisions (README §6) are answered.
 | gallery `GalleryShellViewModel` `PaneTabs`/`WindowTabs` become `[Computed]` | gallery builds, behaviour unchanged |
 | clock in apps (⚑ST39): internal `ClockLocator` in `YFex.UI.Public`, set by `YFexAvaloniaServices.Register` from DI's `TimeProvider`; base `ViewModel` overrides `TimeProvider` from it | test: `AddYFexTime()` app → view model's `TimeProvider` is the `TrustedTimeProvider`; `Set(fake)` drives a debounce in a Mvvm test |
 
-## ST-P2 — Reactions — built 2026-11-25 (uncommitted)
+## ST-P2 — Reactions — built 2026-11-25, committed (State `0782aa3`)
 
 `[ReactsTo]` (all signatures), method `[Debounce]`/`[Throttle]` (leading + trailing), `CancelPrevious`, `ActiveOnly`, batch
 coalescing, `Deactivate` cancels, `OnReactionFaulted` + Diagnostics probe, `RunOnMainThread` removed (⚑ST13), YFEX0220–0223;

@@ -1,6 +1,6 @@
 # YFex.EventSourcing — Design & Plan
 
-**Status:** Proposed (design/plan). Builds on the shipped `YFex.Cqrs` (commands/events, dispatcher, handler seam), `YFex.Messaging.Rpc` (`ICommandHandler<>`/`IHandlerInvoker`, offline outbox, `IConflictResolver`, `ISyncFailureLog`), `YFex.Persistence` (`IKeyValueStore`, `IDurableQueue<T>`), and mirrors the provider-seam pattern of `YFex.Resilience` (+`.Polly`) and `YFex.Orchestration` (+`.Rpc`/`.Wolverine`). Nothing here is built yet.
+**Status:** In use (code since 2026-09 in repo `YFex.EventSourcing`: core, generator, sample + AOT smoke; `YFex.EventSourcing.Marten` exists but is outside `eventsourcing.slnx`). This document stays the design reference. Builds on the shipped `YFex.Cqrs` (commands/events, dispatcher, handler seam), `YFex.Messaging.Rpc` (`ICommandHandler<>`/`IHandlerInvoker`, offline outbox, `IConflictResolver`, `ISyncFailureLog`), `YFex.Persistence` (`IKeyValueStore`, `IDurableQueue<T>`), and mirrors the provider-seam pattern of `YFex.Resilience` (+`.Polly`) and `YFex.Orchestration` (+`.Rpc`/`.Wolverine`).
 
 > Illustrative API — names are placeholders pending implementation.
 

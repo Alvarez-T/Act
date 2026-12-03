@@ -1,6 +1,6 @@
 # YFex.Resilience + YFex.Orchestration — Design & Plan
 
-**Status:** Proposed (design/plan). Builds on the shipped `YFex.Cqrs.Compensation` (command journal + `ReverseAsync`), reversible-command declaration in `YFex.Cqrs`, and the wired conflict resolvers in `YFex.Messaging.Rpc`. Nothing here is built yet.
+**Status:** In use (code since 2026-09 in repos `YFex.Resilience` and `YFex.Orchestration`, with `.Rpc` and `.Rpc.Wolverine`). This document stays the design reference. Builds on the shipped `YFex.Cqrs.Compensation` (command journal + `ReverseAsync`), reversible-command declaration in `YFex.Cqrs`, and the wired conflict resolvers in `YFex.Messaging.Rpc`.
 
 > Illustrative API — names are placeholders pending implementation.
 

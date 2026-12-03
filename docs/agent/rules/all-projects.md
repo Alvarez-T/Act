@@ -62,12 +62,15 @@ A string that identifies something (a code, key, id, name or path that is stored
 - A module never touches another module's internals: repositories, entities, persistence models or services. Cross a boundary only through explicit public contracts (an API, a command, a query or an event).
 - Share only reusable technical primitives and stable contracts, never business logic owned by one module.
 - Enforce boundaries with assemblies, `internal`, explicit references and architecture tests.
+- **Never write another library's static or global state** (hard rule, user 2026-12-01). No static setters, no `X.Default = …`, no reaching into another library's ambient values, from any project kind. When code needs behaviour or data that another library owns, the owner provides it: an API in the owner library, or a contract in the owner's `.Public` package (or core), recorded as a request in the owner's plan ([cross-library requests](ecosystem-fit.md)). An ambient slot the owner designed on purpose (a platform-set locator) is filled only at startup through the owner's own `Add…`/`Use…`/`Register` API, never from a control, a view model or at run time.
+- **Reference what you use.** Every assembly a project's code names is a direct reference of that project. Never compile through a transitive reference: when the middle project drops it, the consumer breaks for a reason that is not its own, and the dependency graph lies.
 - Modules run in-process. Split into separate services only for a demonstrated need to deploy or scale independently.
 
 ## API shape
 
 - Keep public APIs ergonomic and stable; internal implementations may be optimized and change freely. Never expose an optimization (pool, buffer, specialized collection) through a public contract without a reason.
 - Classification and behaviour come from types and conventions, not attributes repeated on every member.
+- **Never hand-write a switch, `if` chain or dictionary over field names or paths** to read, filter, sort, group or map a type's members (user 2026-12-01: rejected outright). Field access by path is generated: `[Readable]`/`[Buildable]` (Validation) in memory, the generated column mapping (YFex.Data) in SQL. An unknown path or an unsupported field is an error returned to the caller (a `Violation`), never silently ignored. Fakes in samples, galleries and tests follow the same rule: they are copied.
 
 ## Comments
 

@@ -1,6 +1,7 @@
 # YFex.Tenancy.Registry — registering tenants, their lifecycle, home region and residency — Design
 
-> **Status:** DESIGN 2026-11-11. Docs only: no code. **Every decision ⚑TN1–⚑TN18 (§6) waits for the user.**
+> **Status:** DESIGN 2026-11-11. YFex.Tenancy.Registry and the TN phases are not started (the existing YFex.Tenancy and
+> YFex.Tenancy.Resolution, which this design extends, are in use). **Every decision ⚑TN1–⚑TN18 (§6) waits for the user.**
 > **Origin:** 2026-11-11, while designing [databases-and-backups](../databases-and-backups/README.md). The user asked who **registers a
 > new tenant**, chooses its **region**, and notices when **one more region** is needed — and whether region code belongs in its own
 > library. Checking the source showed that **no YFex library creates tenants**: YFex.Tenancy resolves and looks them up only
@@ -116,3 +117,12 @@ Related: [databases-and-backups](../databases-and-backups/README.md) (placement 
   the registry knows tenants only.
 - **Self-service sign-up** (public form → registration) needs anti-abuse (rate limits, e-mail proof): app or Authentication?
 - **Tenant renames** (display name) are app data; the key never changes. Confirm.
+
+## 9. Requests from other designs (pending)
+
+For YFex.Tenancy itself (scopes and scoped settings), recorded here because this folder is Tenancy's design home.
+
+| From | Request | Breaking | Blocks |
+|---|---|---|---|
+| Filter value types ([filters 03 §1](../filters/03-time-filters.md), ⚑FL26, 2026-12-02) | **Scope calendar settings**: each scope's IANA time zone, first day of the week and fiscal-year start month, inherited down the tree and overridable, read per request to build core `CalendarContext`, so "today" and "this month" resolve in the store's zone, not the server's | no | filters FL-P2 |
+| Filter value types ([filters 04 §2–3](../filters/04-context-and-structure.md), ⚑FL35, FL36) | Generated **rank symbols** for the app's levels (`TenantRanks.Region`) so `ScopeFilter.UpTo(rank)` names no number; the caller's **visible scope** as a `ScopeFilter` (with Authorization) for the Cqrs mandatory-filter verb | no | filters FL-P6 |

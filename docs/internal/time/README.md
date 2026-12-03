@@ -421,6 +421,12 @@ returns on the first anchor or at the timeout; `AddYFexTime` replaces an earlier
 `CreateReply` → `TimeSample` round trip between two providers gives the broker's time ± RTT/2 with inherited flags and stratum + 1;
 AOT smoke 0 warnings; `GetUtcNow` ≤ 50 ns, `GetTrustedNow` 0 allocations.
 
+## Requests from other designs (pending)
+
+| From | Request | Breaking | Blocks |
+|---|---|---|---|
+| Filter value types ([filters 03 §1](../filters/03-time-filters.md), ⚑FL26, 2026-12-02) | A trusted "now" for core `CalendarContext` when a relative filter **guards** something (a permission "last 30 days only", a cost guard, a retention cut), so a rolled-back clock cannot widen it; filters that only show rows keep the injected `TimeProvider` | no | filters FL-P2 |
+
 ## 10. Implementation log
 
 ### T0 + T1 — 2026-10-05

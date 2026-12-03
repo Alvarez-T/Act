@@ -1,6 +1,6 @@
 # YFex.Capabilities — System Design
 
-**Status:** Proposed (design/plan). Companion: [`authorization-design.md`](authorization-design.md). Framing + cross-track reconciliations: [`authorization-capabilities-overview.md`](authorization-capabilities-overview.md).
+**Status:** In use (code since 2026-09 in repo `YFex.Capabilities`: runtime, generator, `YFex.Capabilities.Cqrs` source; localizer on `IMessageCatalog` since LZ-P6, 2026-11-21). This document stays the design reference. Companion: [`authorization-design.md`](authorization-design.md). Framing + cross-track reconciliations: [`authorization-capabilities-overview.md`](authorization-capabilities-overview.md).
 
 > **Reconciliation note.** The shared types `Permission`, `IPolicyEvaluator`, `IAuthContext`, `IPrincipalAccessor`, `RequirePermissionAttribute`, and `AuthorizationManifest` are **owned by YFex.Authorization** and defined authoritatively in `authorization-design.md`. This document references them; where an earlier draft sketched a simpler shape, the authz definitions win (notably: the evaluator is `IPolicyEvaluator.IsAllowed(in Permission, IAuthContext)`, not `IsGranted(Permission, ClaimsPrincipal)`; `Permission` wraps a `PermissionKey`; and `AuthorizationManifest` is catalog *display* metadata, distinct from this track's per-command `IAuthorizationView`).
 
@@ -710,6 +710,7 @@ Filtering before ranking guarantees a user never sees, and cannot rank up, an ac
 | From | Change | Breaking | Decision | Status |
 |---|---|---|---|---|
 | YFex.Authorization 4c (2026-11-27) | `ActionGate.NeedsApproval` (CqrsCapabilitySource) resolves the approval through the registered `IApprovalPolicySource`s (`ApprovalPolicyQuery` with the caller's scope and now) instead of only `RulesStage.DeclaredApproval`, so a published approval-policy row (switched off, other approver) shows in search/AI hints | no | authorization-consolidation ⚑AP7 (pending) | open |
+| YFex.UI chat plan (2026-11-29, [chat](../../../YFex.UI/docs/plans/chat/README.md) ⚑CH18, ⚑CH46) | an `ISuggestionProvider` (`YFex.UI.Public`) over the manifest, permission-filtered, for the composer's `/` commands (label, description, argument signature as the detail) and for naming the assistant's tool runs from capability descriptions; likely the same adapter search-capabilities plans for `YCommandPalette` and command bars (⚑SK4, ⚑SK16) | no | chat ⚑CH18 / ⚑CH46 (pending) | open |
 
 ---
 

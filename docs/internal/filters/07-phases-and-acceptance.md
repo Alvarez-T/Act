@@ -1,0 +1,27 @@
+# 07 — Phases and acceptance
+
+Part of the [filter value types design](README.md). Nothing is built. Each phase builds on its own; tests, AOT smoke calls
+and benchmarks come at the end of each phase (rules: build-and-test). Phases that need another library's change list it;
+that change is a request in the owner's plan (README §6) and the phase waits for it, without a stop-gap.
+
+| Phase | Builds | Needs | Acceptance |
+|---|---|---|---|
+| **FL-P0** decisions and spikes | answers to ⚑FL1–FL64; spikes: (1) STJ source-generated JSON with an open generic converter on `ValueRange<T>` under Native AOT; (2) EF translation of folded `LIKE` on PostgreSQL, SQL Server, SQLite; (3) per-row `Matches` benchmark vs a hand-written lambda (target: within 10 %, 0 B allocated) | — | spike notes in this folder; decisions recorded |
+| **FL-P1** core value filters | core `YFex.Filtering`: `IFilter<…>`, `IContextualFilter<…>`, `FilterProblem`, `FilterTerm`; `ValueRange<T>`, `ValueSet<T>`, `TextMatch`, `Presence`; `TextFolding` moved to core (⚑FL18); conversions and operators of 01 §4–5 including `T? & T?`; empties; canonical form + `StableHash64`; text and UTF-8 parse/format; JSON converters; `IEnumerable.Where`; `Bounds`/`OptionSet`/`ValidityPeriod` relations; `FilterSpec` ↔ typed mapping; `IPartitionedComparable<T>` on `Money` | Localization type forward (⚑FL18) | unit tests per type (algebra laws: `a & a == a`, `a & !a` allows nothing, `Covers` ⇔ `a & b == b`), golden text/JSON files, allocation tests (`Matches` 0 B), AOT smoke, `dry_run_compile` of the 01 examples |
+| **FL-P2** time | `CalendarContext`, `Period` (+ `ResolvedPeriod`, `Shift`), `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | Tenancy scope calendar (fallback allowed: culture + installation zone, flagged) | DST and zone tests (São Paulo, Lisbon, a zone with a 30-minute offset), week start Sunday/Monday, fiscal year April, month-to-date alignment, `ValidUntil` at midnight in the zone |
+| **FL-P3** SQL bridge | `YFex.Data.Filtering`: `SqlFilterWriter`, `SqlQueryBuilder.Filter`, IQueryable builder; dialect additions | Data requests (array `IN`, `LIKE` escape, folded columns, bitwise, local time, `WITH TIES`) | parameterization test (no value ever appears in SQL text), per-engine integration tests (PostgreSQL, SQL Server, SQLite, Oracle) comparing SQL results with `Matches` over the same rows |
+| **FL-P4** filter records | generator (home ⚑FL41): `Matches(in TRow)`, `Explain`, `AllowsNothing`, `Covers`, `Intersect`, hash, `FromView`/`ToView`, `FilterShape`, diagnostics; Validation rules and messages `filter.*`, cost-guard verbs | Validation and Cqrs requests | generator snapshot tests, diagnostics tests, translator round trip (`ToView(FromView(v)) == v` for supported filters, leftovers reported) |
+| **FL-P5** projections | `FilterText` sentences and chips (Localization), `FilterExpr` (Expressions), JSON Schema writers (Validation) | Localization, Expressions, Validation requests | texts in pt-BR and English via `yfex-texts`, expression round trip, schema validated with a model-written sample set |
+| **FL-P6** context-relative | `ActorFilter` (YFex.Actors) + `IActorTeams`; `ScopeFilter` + Tenancy resolution; mandatory filters in the Cqrs pipeline | Actors, Tenancy, Cqrs requests | impersonation test ("me" = effective actor), team source missing → violation, permission ∩ user filter never widens, empty intersection makes no database call |
+| **FL-P7** structure and shaping | `RangeSet<T>` (buckets), `FlagsMatch<TEnum>`, `SetMatch<T>`, `HierarchyFilter<T>`, `Related<TFilter>`, `TopN`; facets and buckets over the filtered source (06 §0–2) | Data (relations, recursive), Cqrs (`IFilteredSource`) | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
+| **FL-P8** UI | editors per type, self-built parameter form, grid moves from `ColumnFilter`/`DatePeriod` to filter values | data grid plan request (breaking `YFex.UI.Public`) | gallery pages, probes, StressKit, both languages |
+| **FL-P9** later | `ChangedSince`, `Sample`, `GeoArea` (+ `GeoPosition` in core), `TimeWindow` push-down on more engines | Devices / core move for `GeoPosition` | per feature |
+
+Order: P1 → P2 → P4 can start once P1 lands; P3 in parallel with P4; P5 and P6 after P4; P7 after P3; P8 after P4–P6.
+Datasets (⚑DT14, built with Reports RP-P0) needs P1, P2, P4 and the `IFilteredSource` shape at least.
+
+## Gates per phase
+
+Release build, tests, AOT smoke publish with zero IL warnings, allocation tests for every `Matches`, and for P3 the
+per-engine integration runs (Linux engines through `linuxKit`). A persisted format (text, JSON, hash input) changes only
+with a version tag and a golden test.

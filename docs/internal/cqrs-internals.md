@@ -201,3 +201,11 @@ All analyzers use `RegisterSymbolAction(SymbolKind.NamedType)`:
 `IEquatable<EquatableArray<T>>` wrapper around `T[]` providing structural equality for incremental generator caching.
 
 > **Why is this necessary?** Without it, the generator would re-emit on every keystroke. Arrays use reference equality — two `new[] { a, b }` are never equal even if contents match. `EquatableArray<T>` wraps the array with element-wise comparison, so the incremental pipeline correctly determines "nothing changed" and skips re-emission. Every generator in the solution defines its own copy because `netstandard2.0` analyzer projects can't share code.
+
+---
+
+## Pending requests from other designs
+
+| From | Request | Breaking | Blocks |
+|---|---|---|---|
+| Filter value types ([filters](filters/README.md), ⚑FL36, FL43, FL52, 2026-12-02) | (1) the query catalog entry lists the query's **typed filter parameters** (parameter, result field, filter type) from the generated `FilterShape`, for Datasets, Studio and the AI; (2) a configuration verb `.Mandatory(q => q.Place, access => …)`: the pipeline intersects the user's filter with the permission filter before the handler and returns an empty result without calling it when the intersection allows nothing; (3) cache keys of filtered queries from the filter record's canonical stable hash, with absolute expiry at the earliest `ValidUntil` of resolved relative periods; (4) an optional handler shape `IFilteredSource<TQuery, TRow>` (filters written once; paging, facets, buckets, totals and top N generic over it); (5) facet and bucket queries over that source | no (additive) | filters FL-P4, FL-P6, FL-P7 |

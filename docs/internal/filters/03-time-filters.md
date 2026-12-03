@@ -1,0 +1,194 @@
+# 03 — Time filters: periods, aging, time windows, changed since
+
+Part of the [filter value types design](README.md). Recommended home: core, namespace `YFex.Filtering` (⚑FL32): the types
+need only the BCL (`TimeZoneInfo` with IANA ids, `DateOnly`, `TimeOnly`), and the UI, Datasets and every query must name
+them. YFex.Time keeps trusted time; it supplies "now" only where a filter guards something (§1).
+
+## 1. The calendar a relative filter needs (⚑FL26)
+
+"This month", "last 7 days" and "overdue more than 30 days" depend on **now**, the **time zone** of the place that asks, the
+**first day of the week** and, for fiscal periods, the **month the fiscal year starts**. One core value carries them:
+
+```csharp
+public readonly record struct CalendarContext(
+    DateTimeOffset Now,
+    string TimeZoneId,              // IANA ("America/Sao_Paulo"); TimeZoneInfo resolves IANA ids on every OS
+    DayOfWeek WeekStart = DayOfWeek.Monday,
+    int FiscalYearStartMonth = 1)
+{
+    public DateOnly Today { get; }  // Now in the zone
+}
+```
+
+- **Who builds it.** Per request, from the injected `TimeProvider` (never the machine clock) and the scope's calendar
+  settings: zone, week start, fiscal year start. Those settings are a request to YFex.Tenancy (README §6); until a scope
+  has them, the culture's `FirstDayOfWeek` and the installation's zone are the fallback, and the fallback is visible in
+  the context (`IsFallback`) so a report can say "times in the server's zone".
+- **Today the grid uses the machine's local zone and the UI culture** (`YDataGrid.Filters.cs`: `TimeProvider.GetLocalNow()`
+  and `CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek`). A sale at 23:30 in São Paulo seen by a head office in
+  Lisbon falls on the wrong day. With `CalendarContext` both sides resolve "today" in the store's zone.
+- **Trusted time.** A period that only shows rows uses `TimeProvider`. A period that **guards** something (a permission
+  "last 30 days only", a cost guard, a retention cut) takes `Now` from YFex.Time's trusted clock, so a rolled-back clock
+  cannot widen it (request to YFex.Time, README §6).
+
+## 2. `Period` — relative, resolved at run time (⚑FL27, ⚑FL28)
+
+**What.** A period counted from today, stored as the rule, never as dates, so a saved view, a deep link, a scheduled report
+and a subscription stay correct tomorrow. Replaces YFex.UI.Public's `DatePeriod` enum (⚑DG96), which has the same
+purpose and eleven fixed members.
+
+One compact model covers the presets and their generalizations:
+
+```csharp
+public readonly struct Period : IContextualFilter<Period, ResolvedPeriod>
+{
+    public PeriodUnit Unit { get; }     // Day, Week, Month, Quarter, Year, FiscalYear
+    public int Offset { get; }          // 0 = the current unit, -1 = the previous one, +1 = the next
+    public int Length { get; }          // how many units
+    public bool ToDate { get; }         // cut at today ("month to date")
+
+    public static Period Today { get; }          public static Period Yesterday { get; }
+    public static Period ThisWeek { get; }       public static Period LastWeek { get; }
+    public static Period ThisMonth { get; }      public static Period LastMonth { get; }
+    public static Period MonthToDate { get; }    public static Period YearToDate { get; }
+    public static Period Last(int count, PeriodUnit unit);    // rolling: Last(30, Day) = today and the 29 days before
+    public static Period Next(int count, PeriodUnit unit);
+    public static Period Previous(int count, PeriodUnit unit); // complete units: Previous(3, Month) = the 3 months before this one
+
+    public ResolvedPeriod Resolve(in CalendarContext calendar);
+    public Period Shift(int units);              // period comparison (06 §3)
+    public Period ShiftYears(int years);         // same period last year
+}
+
+public readonly record struct ResolvedPeriod(ValueRange<DateOnly> Days, ValueRange<DateTimeOffset> Instants,
+    DateTimeOffset ValidUntil);                  // when "today" rolls over: caches and live lists re-resolve then
+```
+
+| UI `DatePeriod` (today) | `Period` |
+|---|---|
+| `Today`, `Yesterday` | `Period.Today`, `Period.Yesterday` |
+| `ThisWeek`, `LastWeek` | `Period.ThisWeek`, `Period.LastWeek` (week start from the calendar, not the UI culture) |
+| `Last7Days`, `Last30Days` | `Period.Last(7, Day)`, `Period.Last(30, Day)` |
+| `ThisMonth`, `LastMonth`, `ThisQuarter`, `ThisYear`, `LastYear` | same names |
+| — | `MonthToDate`, `YearToDate`, `Previous(3, Month)`, `Next(15, Day)`, fiscal years |
+
+**Before → after.**
+
+```csharp
+// before: the view model computes dates; a saved view stores them; tomorrow it is wrong
+var start = new DateOnly(today.Year, today.Month, 1);
+var page = await SalesQueries.Search(new(From: start, To: start.AddMonths(1).AddDays(-1))).Send(ct);
+
+// after: the rule travels; the server resolves it in the store's calendar
+var page = await SalesQueries.Search(new() { Date = Period.ThisMonth }).Send(ct);
+```
+
+**Text.** `today`, `yesterday`, `this-week`, `last-week`, `this-month`, `last-month`, `month-to-date`, `last-30-days`,
+`previous-3-months`, `next-15-days`, `this-fiscal-year`. **JSON** (the form the Datasets stub already uses):
+`{ "this": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "month" }`,
+`"today"`. **Sentence**: "this month", "the last 30 days" (Localization, 05 §5).
+
+**In memory and SQL.** Resolve once per query (or once per `ValidUntil` for live lists), then it is a `ValueRange`.
+**UI.** `YPeriodPicker`: presets, *Last N [unit]*, *Custom range* (switches the union to `ValueRange<DateOnly>`, §6).
+**Validation.** `filter.period.unknown` (text/JSON), `filter.period.too-long` (cost guard, 06 §7).
+
+## 3. `Aging` — how old, in bands (⚑FL29)
+
+**What.** Age of a date relative to today, in day bands: receivables (current, 1–30, 31–60, 61–90, over 90 days overdue),
+stock age, ticket age. A filter ("over 90 days") and a bucket definition ("group by aging band", 06 §2).
+
+```csharp
+public readonly struct Aging : IContextualFilter<Aging, RangeSet<DateOnly>>
+{
+    public static Aging Standard { get; }                         // edges 0, 30, 60, 90 days, past
+    public static Aging Bands(AgingDirection direction, params ReadOnlySpan<int> edgesInDays);
+    public Aging Select(params ReadOnlySpan<int> bandIndexes);    // the filter: which bands
+    public static Aging OlderThan(int days);                      // one band
+    public RangeSet<DateOnly> Resolve(in CalendarContext calendar);
+}
+
+new ReceivableSearch(DueDate: Aging.OlderThan(90));               // DueDate < today − 90
+var buckets = Aging.Standard;                                     // Datasets groups by band, Reports prints the columns
+```
+
+Text `age>90`, `aging:0,30,60,90:2,3`; JSON `{ "olderThan": { "days": 90 } }`, `{ "aging": { "edges": [0,30,60,90],
+"bands": [2,3] } }`. SQL after resolution (date ranges). UI: band chips on the date editor; Reports' aging column headers
+come from the bucket labels.
+
+## 4. `TimeWindow` and `WeekdaySet` — when in the day and the week (⚑FL30)
+
+**What.** A local time-of-day window that may wrap midnight (22:00–06:00) and a set of weekdays (7-bit mask). Applied to an
+instant field, they read the local time **in the calendar's zone**.
+
+```csharp
+new SalesSearch(At: TimeWindow.Between(new TimeOnly(22, 0), new TimeOnly(6, 0)));           // night sales
+new SalesSearch(At: WeekdaySet.Weekend);                                                    // Saturday and Sunday
+new ShiftSearch(Start: [DayOfWeek.Monday, DayOfWeek.Friday]);                               // collection expression
+```
+
+`WeekdaySet` has `&`, `|`, `!` (closed). Text `22:00..06:00`, `sat,sun`; JSON `{ "timeOfDay": ["22:00", "06:00"] }`,
+`{ "weekdays": ["sat", "sun"] }`. SQL needs the local time of a timestamp in a named zone: PostgreSQL and SQL Server
+`AT TIME ZONE`, Oracle `FROM_TZ`; SQLite cannot, so the filter is not pushed there (the translator reports it as not
+accepted by that query, and the leftover rule of 05 §6 applies). Request to Data (README §6). UI: a 24-hour band slider and
+seven day toggles.
+
+## 5. `ChangedSince` — what changed since a cursor (⚑FL31)
+
+**What.** "Rows changed after my last look": an exclusive cursor of (instant, tie-break id) or a row version, plus whether
+deleted rows (tombstones) come back. Different from a range: it continues without gaps or duplicates when many rows share
+one instant.
+
+```csharp
+var changes = await ProductQueries.Changed(new() { Changed = ChangedSince.After(lastCursor), IncludeDeleted = true }).Send(ct);
+lastCursor = changes.Cursor;          // the result carries the next cursor
+```
+
+Uses: offline sync, a live list catching up after a reconnect, a scheduled alert that sends "new since the last run"
+(06 §6). Existing approach to check first: YFex.Messaging.Rpc's `EventCursor<TEvent>(long Sequence, …)` is a sequence
+cursor for event channels; Offline's reconciliation has its own. ⚑FL31 records the choice (one core cursor type that both
+adopt, or `ChangedSince` over their cursors). Later phase.
+
+## 6. Union fields: `DateFilter` and `InstantFilter` (⚑FL11)
+
+A date field usually accepts a fixed range **or** a relative period **or** an aging band. One parameter, several kinds:
+a union. Filters are matched per row, but a union is **resolved once per query** into a plain `ValueRange` or `RangeSet`,
+so the per-row path never touches the union.
+
+```csharp
+[Union]
+public readonly struct DateFilter : IUnion, IEquatable<DateFilter>   // ValueRange<DateOnly> | Period | Aging
+{
+    public DateFilter(ValueRange<DateOnly> range); public DateFilter(Period period); public DateFilter(Aging aging);
+    public bool HasValue { get; }
+    public bool TryGetValue(out ValueRange<DateOnly> range); public bool TryGetValue(out Period period);
+    public bool TryGetValue(out Aging aging);
+    public RangeSet<DateOnly> Resolve(in CalendarContext calendar);
+    public DateFilter Shift(int units);                       // a range shifts by its own length; a period by its unit
+
+    public static implicit operator DateFilter(ValueRange<DateOnly> range);
+    public static implicit operator DateFilter(Period period);
+    public static implicit operator DateFilter(Aging aging);
+    public static implicit operator DateFilter((DateOnly From, DateOnly To) days);   // C# would not chain tuple → range → union
+    public static implicit operator DateFilter(DateOnly day);
+}
+
+// InstantFilter: ValueRange<DateTimeOffset> | Period (resolved to instants) | TimeWindow | WeekdaySet | ChangedSince
+```
+
+```csharp
+new SalesSearch(Date: Period.ThisMonth);
+new SalesSearch(Date: (new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)));
+new SalesSearch(Date: Aging.OlderThan(90));
+
+// handler: one line, whatever the user picked
+sales = sales.Where(q.Date, s => s.Date, calendar);
+```
+
+- **Core ships `DateFilter` and `InstantFilter`** as hand-written non-boxing `[Union]` structs (dates are everywhere).
+- **Apps declare their own unions** with the C# `union` declaration, which is fine because they are resolved once per
+  query: `public union PartyFilter(ActorFilter, ValueSet<UserId>);`,
+  `public union PlaceFilter(ScopeFilter, ValueSet<StoreId>, HierarchyFilter<StoreId>);`.
+- **JSON of a union** is untagged and dispatched by the operator key: each filter type declares the keys it owns
+  (`static abstract bool OwnsJsonKey(ReadOnlySpan<byte> key)`): `"this"` → `Period`, `">="` → range, `"olderThan"` →
+  `Aging`. A key two cases own is a compile-time diagnostic of the union's generated converter (⚑FL11).
+- Rejected: one catch-all `AnyFilter` type (loses the operator-in-the-type guarantee); boxing unions in core.
