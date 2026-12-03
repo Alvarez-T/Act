@@ -13,6 +13,7 @@
   - `TypeConverter` only when a consumer needs it (UI binding, configuration binding). It relies on `TypeDescriptor` and is not trim-safe.
 - YFex classification goes once on the type, never per member: `[Sensitive]` for personal data, `ILogValue<T>` for log output, `ICanonicalValue<T>` for bytes that are signed or hashed, `IRawValue<T>` / `IAmount<T>` for rule values.
 - Names are spelled out (`Operation`, not `Op`). Qualify generic words that clash with business terms (`IPAddressScope`, not `AddressScope`).
+- A string identity is a value object too, with the helpers its use needs and an implicit conversion to `string` (user, 2026-11-27; `ApprovalMessageName` in YFex.Rules.Approvals). How identities are declared and used: next section.
 - Model closed sets so that a new case breaks the build: a union, a `closed` hierarchy, or an enum. Switch over them exhaustively, without a discard arm.
 
 ## String identities and texts (no magic strings)
@@ -50,6 +51,7 @@ A string that identifies something (a code, key, id, name or path that is stored
 
 - Use constructor injection for business dependencies and for services whose lifetime the consumer manages.
 - Controlled, `internal` service resolution is allowed for infrastructure dependencies when injection would only add boilerplate. A typical case is a public base class that would otherwise force derived classes to forward dependencies only the base uses. It is the exception, not the default.
+- An ambient locator is `internal static`. Other infrastructure and cross-cutting assemblies reach it only through `[InternalsVisibleTo]`, never through a public locator (user, 2026-11-25, ⚑ST39). Put it where both the setter (usually the platform, at startup) and the readers see it: `YFex.UI.Public` already grants IVT to Mvvm and the platforms, while a locator inside `YFex.Mvvm` cannot be set by platforms that don't reference Mvvm. App and domain code take the service by injection.
 - Never use a service locator to hide a business dependency. Never expose `IServiceProvider` or container details in a public API.
 - Respect lifetimes: never resolve scoped or disposable services from the root provider. Keep resolution points few and explicit.
 - AOT: `GetService<T>()` and generated or static registration are fine. Never resolve open generics by reflection or scan assemblies.

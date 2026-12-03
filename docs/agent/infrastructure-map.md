@@ -46,7 +46,7 @@ Read this file in full before designing a library, a phase or a feature, and che
 | Vendor-signed licenses on installations: editions and modules, seats, activation lists, trusted-time expiry, vendor check-in; the Authorization availability hook | `YFex.Licensing` (LC-P1 and LC-P2 built) | [`YFex.Licensing/README.md`](../../../YFex.Licensing/README.md), [`licensing/README.md`](../internal/licensing/README.md) |
 | Installing products, firewall rules, enrollment UI, self-update | `YFex.Installer` (future, orientation only) | [`installer/README.md`](../internal/installer/README.md) |
 | Desktop + AI automation: task graphs, orchestrator, input/observation, AI agents, secret and session stores | `YFex.Automation` | [`YFex.Automation/README.md`](../../../YFex.Automation/README.md) |
-| Consent-gated machine telemetry | `YFex.System` | [`YFex.System/README.md`](../../../YFex.System/README.md) |
+| Consent-gated machine telemetry: collector, batching, privacy scrubbing, transport, offline queue, file consent store | `YFex.Profiling` (`TelemetryCollector`); `YFex.System` keeps only system snapshots and platform info; consent primitives in core `Consent`. Direction: Profiling → System, Security → Profiling. Not built: per-category consent gating of the security watchers | [`YFex.Profiling/AGENTS.md`](../../../YFex.Profiling/AGENTS.md) |
 | Consent-aware profile signals | `YFex.Profiling` | [`YFex.Profiling/AGENTS.md`](../../../YFex.Profiling/AGENTS.md) |
 | Security intelligence and inspection | `YFex.Security` | [`YFex.Security/AGENTS.md`](../../../YFex.Security/AGENTS.md) |
 | Device protocols and platform adapters | `YFex.Devices` | [`YFex.Devices/AGENTS.md`](../../../YFex.Devices/AGENTS.md) |
@@ -54,7 +54,7 @@ Read this file in full before designing a library, a phase or a feature, and che
 
 Other `YFex.*` folders may be infrastructure, product-specific libraries, experiments, or planned work. Locate their solution and symbols before assigning ownership. Do not pull business modules (`YFex.Farma`, `YFex.Finance`, `YFex.Fiscal`, `YFex.Payment`, etc.) into a reusable infrastructure contract.
 
-`YFex.Axamly` contains design-time completion and preview tooling; `YFex.LoggY` is an Avalonia logging app; `YFex.Brain` currently exposes an entity model. `YFex.Avalonia` did not load as a RoslynMcp solution in this survey, while `YFex.UI` has the documented cross-framework control solution. Treat these as task-specific locations rather than default owners of framework contracts.
+`YFex.Axamly` contains design-time completion and preview tooling; `YFex.LoggY` is an Avalonia logging app; `YFex.Brain` currently exposes an entity model. Project kinds (user, 2026-11-09): `YFex.Brain` is an internal tool (app / tool, not domain); `YFex.Automation` is infrastructure plus tool. Neither has an `AGENTS.md`: write one the next time the repository is worked on. `YFex.Avalonia` did not load as a RoslynMcp solution in this survey, while `YFex.UI` has the documented cross-framework control solution. Treat these as task-specific locations rather than default owners of framework contracts.
 
 ## Boundaries that repeatedly caused mistakes
 

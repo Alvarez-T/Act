@@ -2,6 +2,8 @@
 
 - **Generator DLL locks:** the RoslynMcp server locks generator DLLs under `bin/`. Build and test with `--artifacts-path C:/Temp/<repo>-artifacts` (or in Release), and run `dotnet build-server shutdown` when a build reports locked files.
 - **Solutions:** when a solution restore fails because of a missing sibling project, build the affected projects one by one.
+- **Sibling references:** many repositories reference siblings through `Directory.Build.props` properties (`$(YFexRoot)`, `$(YFexCqrsRoot)`, `$(YFexPersistenceRoot)`…), not literal paths. A scan for references or paths must expand them, or it misses those edges.
+- **Hung CLI builds:** Visual Studio's MSBuild nodes can hang a CLI build. Build with `-nodeReuse:false`.
 - **Restore failure NU1301** (private feed returns 401):
   ```
   dotnet restore <proj> --source https://api.nuget.org/v3/index.json --source "$HOME/.nuget/packages"
@@ -20,3 +22,12 @@
 - **Stale AOT smoke:** a failed publish can leave an old smoke exe that still "passes". Never pipe `dotnet publish` into `head`, which hides the errors. Check the exe timestamp.
 - **Benchmarks:** BenchmarkDotNet in these repos needs `InProcessEmitToolchain`.
 - **Other platforms:** use the `linux-testing` and `android-testing` skills (`../linux-testing.md`, `../android-testing.md`).
+
+## Parallel sessions and worktrees
+
+- A session that runs beside others works in `C:\Dev\YFex\.claude\worktrees\<name>`: a junction to every sibling repository, plus `git worktree add -b Agent/<name>` of each repository it changes, so relative `..\YFex.*` references still resolve.
+- Never put a `.claude` junction in that folder: the worktrees live under `.claude`, so it loops.
+- A junctioned sibling shows other sessions' uncommitted edits. When that matters, use a detached `git worktree` of that sibling instead of the junction.
+- Never `rm -rf` (or `Remove-Item -Recurse`) a folder that holds junctions: it deletes the sibling repositories' real files. Remove each junction with `cmd /c rmdir <junction>` and each worktree with `git worktree remove`.
+- When merging the session branches, merge last the one that reorganizes files the others touch (the gallery shell in the 2026-11-27 UI review).
+- A session can be started only on a user turn; on an automated turn, propose it instead.

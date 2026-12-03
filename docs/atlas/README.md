@@ -41,6 +41,7 @@ Domain repos (status `domain`: Payment, Farma, Fiscal, Finance, Domain, Marketpl
 
 ## Keeping it true
 
-- **Status and progress are curated**: update the component in `atlas.json` when a phase lands (agents can do this at the end of a phase).
+- **Status and progress are curated**: update the component's status, progress and next step in `atlas.json` when a phase lands (agents can do this at the end of a phase).
+- **Editing `atlas.json` from a script**: load it in Python and write `json.dumps(data, indent=2, ensure_ascii=False)` plus a final newline, UTF-8 without BOM, LF. That round-trips the file byte-identical, so `git diff` shows only your change. Write the script to a file and run it; an inline shell heredoc mangles it.
 - **Accept or close a finding**: set `"status"` on a curated finding, or add `"findingStatus": { "AUTO-NOSLN-YFex.EventSourcing": "accepted" }` for an automatic one. Values: `open`, `accepted`, `fixed`, `wontfix`.
 - **New library or plan**: add a component (with `docs`) and, for plans, `plannedEdges`; it appears as a dashed node until projects exist.

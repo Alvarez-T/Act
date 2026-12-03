@@ -2,6 +2,14 @@
 
 These rules apply to every project kind, whenever you design a library, a phase or a feature, or change what an existing library does. YFex projects are boundaries with their cross-cutting concerns separated. The user decides where each piece lives, so every fit you find becomes a decision for them.
 
+## Why the ecosystem exists
+
+The user's aim (2026-11-13): a complete base for building any system, small or large, quickly. Agents work easier and safer because they reuse what exists instead of inventing it. The ecosystem depends on no third party, **nor on AI itself**: every library has one clear function, so a person can maintain all of it by hand if AI becomes unavailable, expensive or restricted.
+
+- Prefer an existing library over new code, and keep boundaries clean even when a shortcut is cheaper now: boundary erosion is what breaks this aim.
+- Never introduce a structure only an AI could maintain: hidden coupling, generated code without a readable contract, code that needs the whole tree in your head.
+- This is why the rules below insist on strict boundaries, a ⚑ decision before building, and the atlas.
+
 ## 1. Check every library before designing
 
 - Read the [infrastructure map](../infrastructure-map.md) in full, the open findings in the [atlas](../../atlas/README.md) (`atlas.json`, `findings`), and the folders under `docs/internal/` that are still designs.
@@ -36,7 +44,7 @@ Building any of these yourself is a decision for the user, never a default. "(de
 | You are about to write | Owner to check |
 |---|---|
 | a value type or contract that several libraries name; money, quantities, units, percentages, validity periods | YFex core |
-| consent levels or a consent store | core `Consent` (`IConsentStore`), YFex.System |
+| consent levels or a consent store | core `Consent` (`IConsentStore`); the file store in YFex.Profiling |
 | e-mail or phone value types | core `Contacts` |
 | user-facing message text, message catalogs, typed message keys, translations | core `Localization` key types and contracts; `YFex.Localization` engine and generator (atlas F12, ⚑LZ) |
 | a canonical byte form for signing or hashing | core `ICanonicalValue<T>`; the writer and hashing in YFex.Cryptography |
@@ -49,7 +57,7 @@ Building any of these yourself is a decision for the user, never a default. "(de
 | log lines, operation timing, traces, metrics | `YFex.Diagnostics` probes in core; the engine, `Meter` and `Activity` bridges in YFex.Logging |
 | alerts, incidents, on-call routing | YFex.Logging alerts (design) with YFex.Notifications (atlas F07) |
 | durable, tamper-evident facts of who changed what | YFex.Audit |
-| machine, session, hardware or display telemetry; consent-gated batches | YFex.System |
+| machine, session, hardware or display telemetry; consent-gated batches | YFex.Profiling (pipeline); YFex.System (system snapshots, platform info) |
 | user or device profile and behaviour signals | YFex.Profiling |
 | security inspection, capture, threat intelligence | YFex.Security |
 | classification, masking, scrubbing text, erasure of personal data | YFex.Privacy |
@@ -131,7 +139,7 @@ Building any of these yourself is a decision for the user, never a default. "(de
 ## 2. Record each fit as an open decision
 
 - Every integration you found goes into the design's decision table as a ⚑ row, pending, with its options and costs. Never skip one silently. "Optional", "not needed yet", YAGNI or "that project is concluded" are reasons you may give in the row; they are not reasons to leave the row out. YAGNI ([all-projects](all-projects.md)) limits new abstractions. It never justifies skipping an existing library.
-- **The library lacks the feature:** propose the change to that library anyway. Name what it must add, whether the change is breaking, and which of its phases it fits. List it in the design's "requests to other libraries" table. Don't build a private substitute while the request waits. If a stop-gap is needed, it is an option inside the same decision.
+- **The library lacks the feature:** first explain to the user what is missing and why. Then record the request in the owning library's own plan, as a pending ⚑ row naming the asker next to what it already plans: what it must add, whether the change is breaking, and which of its phases it fits. List it in the design's "requests to other libraries" table and mark the consumer's step blocked on it. No stop-gap and no private substitute in the consumer, and never offer "build it in X first" as the consumer's recommendation: the owner may already have its own design and phases, so each library decides its own order (user, 2026-11-27).
 - **A piece fits better elsewhere:** record a decision that names where it would fit, even when that project is already concluded and the move needs an adjustment or a breaking change.
 - **An optional library:** when your design keeps a library optional, the fallback is a decision too. A private fallback engine (a runner "for when Orchestration is absent") duplicates that library.
 - Until the user answers, the decision stays pending and you design around the recommended option. Don't build the alternative.
