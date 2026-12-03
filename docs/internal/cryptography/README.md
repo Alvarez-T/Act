@@ -18,7 +18,8 @@
 > day (question 7: `ISigningCertificateSource`, PKCS#12 from sealed secrets, Windows store / A3 token; 13 §6); `YFex.Cryptography.Apple` (Secure Enclave) is a spike for later. Open questions 1, 3, 7, 8 are answered (12 §4).
 > **Phase 5 (2026-10-18):** hybrid recipient sealing `0x11` (ML-KEM-768 + P-256) **built and tested**, automatic per host with manual
 > overrides. `YFex.Cryptography.Linux` (TPM via tpm2-openssl, Secret Service root key) and `YFex.Cryptography.Apple` (Secure Enclave /
-> Keychain) **written, opt-in, not yet run on their OS**: checklist and scripts in 14 §8.
+> Keychain) **written, opt-in, not yet run on their OS**: checklist and scripts in 14 §8. *(2026-10-27: first Linux run through
+> `linuxKit` on WSL `yfex-linux`: file stores, Secret Service and ML-KEM pass, the TPM store fails; not fixed yet, 12 §5.)*
 > **2026-10-27:** `YFex.Cryptography.Android` (⚑K19) **built**: Keystore signing keys that work for TLS, a Keystore root key, and
 > key folders outside Auto Backup. 11/11 device tests pass on the Android 15/16 emulators; the real-handheld run is pending (14 §9.4–9.5).
 > Wycheproof + NIST ACVP vectors were added the same day (11 §3). Named recipient (key-agreement) keys `IRecipientKeyStore` too:

@@ -132,7 +132,8 @@ design (WebCrypto interop).
 - ⏳ `YFex.Cryptography.Apple` (`AppleSigningKeyStore`, `KeychainRootKeyProvider`) — **WRITTEN 2026-10-18, verification pending on a Mac**
   (14 §8.3, `scripts/verify-macos.sh`).
 - ⏳ Linux TPM 2.0 through `tpm2-openssl` (`YFex.Cryptography.Linux` `LinuxTpmSigningKeyStore`) — **WRITTEN 2026-10-18, verification pending
-  on Linux** (14 §8.1–8.2, `scripts/verify-linux.sh`; swtpm works).
+  on Linux** (14 §8.1–8.2, `scripts/verify-linux.sh`; swtpm works). First run 2026-10-27 (§5): TPM steps L2–L4 and the AOT smoke
+  fail in library code, not fixed yet.
 
 ## 4. Open questions for the user (not blocking Phase 0)
 
@@ -181,10 +182,28 @@ design (WebCrypto interop).
    with the TPM key)? Until then Linux keys are `FileSigningKeyStore` (`KeyProtection.File`).
    ✅ **Approved 2026-10-18 (user): route A.** The dependency is optional at run time: the `.Linux` store reports `Hardware` only when the
    `tpm2` provider loads and `/dev/tpmrm0` is accessible, otherwise the app falls back to `FileSigningKeyStore`. Spike per 14 §6
-   (swtpm in a container or a Linux PC with a TPM); not started — no Linux environment on the development PC yet.
+   (swtpm in a container or a Linux PC with a TPM). *(2026-10-18: no Linux environment yet. Since 2026-10-27 there is one: WSL distro
+   `yfex-linux` driven by the `linuxKit` script, with swtpm; first run in §5.)*
    **2026-10-18 (user: create it, keep the testing pending):** `YFex.Cryptography.Linux` written and compiled; run pending (14 §8).
 
 ## 5. Implementation log
+
+### 2026-10-27 — First Linux run of `scripts/verify-linux.sh` (14 §8.1): partly FAILED, not fixed
+
+A Linux environment exists since 2026-10-27: WSL2 distro **`yfex-linux`** (Ubuntu 26.04, OpenSSL 3.5.5, systemd) driven by the
+**`linuxKit`** script (skill `linux-testing`, `YFex/docs/agent/linux-testing.md`). Command: `linuxKit verify-crypto` =
+`verify-linux.sh --require-tpm --require-secret-service` with swtpm behind `tpm2-abrmd` (`TPM2OPENSSL_TCTI=tabrmd:bus_type=session`)
+and a GNOME Keyring Secret Service. Run folder: `C:\Dev\YFex\_ignore\linuxKit-runs\20261027-160632-verify-crypto-wsl` (exit 2,
+"VERIFY LINUX: 2 step(s) FAILED").
+
+- **Pass:** L1 (Unix modes, direct `CopyWithPrivateKey`; cryptography tests 235), L5 (Secret Service root key), L7 (ML-KEM: the hybrid
+  smoke cases ran), and the Native AOT `linux-x64` publish.
+- **Fail, in library code:** L2–L4 (3 TPM tests in `YFex.Cryptography.Linux.Tests`) and the L6 AOT smoke, which aborts on the TPM case.
+  - Creating a key: `LinuxTpmSigningKeyStore.CreateKeyBlob` fails at `OSSL_ENCODER_to_data` ("no OpenSSL error queued").
+  - Opening a blob: `SafeEvpPKeyHandle.OpenKeyFromProvider("tpm2", "object:<path>")` fails with `error:0080009A`, so the `object:` URI is
+    the suspect that 14 §8.1 L3 names.
+- **Not done:** no fix and no rerun yet, so 14 §8 stays open and the XML docs keep "not yet run". When fixed: rerun with
+  `linuxKit verify-crypto`, then update 14 §8 and this log.
 
 ### 2026-10-27 — Named recipient keys (`IRecipientKeyStore`, installation key-agreement key) BUILT
 
@@ -1185,8 +1204,8 @@ Requested by installations 09 §5: YFex.Installations must run on Windows, Linux
   `ECDsaOpenSsl` usable for signing **and** TLS. The runtime has TLS tests with TPM keys (dotnet/runtime#113229). The .NET 9 handshake
   failures (#111251) came from loading `tpm2` without the `default` provider, which the multi-provider overload (#113118) fixes. Open
   question 8 asks to approve the native dependency.
-- **No Linux environment** on the development PC (no Docker, no WSL): the Unix-mode and direct-`CopyWithPrivateKey` tests are recorded
-  as pending a Linux run.
+- **No Linux environment** on the development PC at that time (no Docker, no WSL): the Unix-mode and direct-`CopyWithPrivateKey` tests
+  were recorded as pending a Linux run. *(Superseded 2026-10-27: WSL `yfex-linux` + `linuxKit`; that run passed L1, see §5.)*
 
 **Docs touched:**
 - 14 (new)

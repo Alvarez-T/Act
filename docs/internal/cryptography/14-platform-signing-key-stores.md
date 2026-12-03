@@ -1,7 +1,9 @@
 # 14 — Persisted signing-key stores on Linux and macOS (`FileSigningKeyStore`, Apple, Linux TPM)
 
-> **Status 2026-10-18:** §2 `FileSigningKeyStore` and §3 F-P1 **BUILT** (user go 2026-10-18; log in 12 §5). Linux run still pending
-> (no Linux environment). **Later the same day (user: "create it and keep the testing pending on those platforms"):** §6 Linux TPM route A
+> **Linux run 2026-10-27** (WSL `yfex-linux` through the `linuxKit` script; log in 12 §5): L1, L5, L7 and the AOT publish pass; the TPM
+> steps L2–L4 and the L6 smoke fail in library code (key encoder, `object:` URI). Not fixed yet; macOS still not run.
+> **Status 2026-10-18:** §2 `FileSigningKeyStore` and §3 F-P1 **BUILT** (user go 2026-10-18; log in 12 §5). Linux run then still pending
+> (no Linux environment until 2026-10-27). **Later the same day (user: "create it and keep the testing pending on those platforms"):** §6 Linux TPM route A
 > and a Secret Service root key **WRITTEN** in `YFex.Cryptography.Linux`, §5 Apple Secure Enclave/Keychain store and Keychain root key
 > **WRITTEN** in `YFex.Cryptography.Apple` — compiled and AOT-analysed on Windows, **NOT RUN on Linux/macOS**, opt-in only. The
 > verification checklist and scripts are §8.

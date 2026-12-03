@@ -155,7 +155,8 @@ User decisions: the scrubber lives in Privacy; Logging references Privacy (optio
 from `***@***` to the core e-mail mask `a***@x.com`), YFex.Logging.Generator.Tests 16. AOT: Privacy smoke (+5 scrub checks) and
 Logging smoke, 0 IL warnings, exit 0. 10 000 no-match scrubs allocate 0 B (after tiered-JIT warm-up; tier-0 code allocates).
 
-**Next (Tier 1 remainder):** UI mask presenter; existing leaks (Profiling scrubber/hashing, Web credential records,
+**Next (Tier 1 remainder):** *(superseded the same day, see the Tier 1 status at the end of this log: the user moved the UI mask
+presenter to last.)* UI mask presenter; existing leaks (Profiling scrubber/hashing, Web credential records,
 `PortableSecretStore`); `Cpf.TryFindIn`/`Telefone.TryFindIn` + `Add<T>()` so logging can drop `LongDigitRuns`.
 
 ### Tier 1 remainder, part 2 — credential records leak in YFex.Web (2026-11-05)
@@ -266,4 +267,9 @@ telemetry server joins on, so it moves with Phase 2 (`Pseudonymizer`, key from t
 
 **Tier 1 status:** done except the UI mask presenter (last, by decision). Next non-UI step is Phase 2's `Pseudonymizer` (its trigger
 is now real: Profiling hashing, and logging's `Hash` redaction mode).
+
+**Next (checked against git 2026-12-03):** Phase 2 `Pseudonymizer`: Profiling hashing, logging's `Hash` mode, and removing
+`TransportSaltKey`. It is still not built: YFex.Privacy's later commits are the erasure log PR1 (2026-11-12, databases-and-backups ⚑DB21,
+privacy 07 §8) and phone scrubbing through core `PhoneNumber` (2026-11-19). **User rule (2026-11-05): the UI mask presenter is last. Do
+nothing on it until the user asks.** The older "Next" lines above that list the presenter are history.
 

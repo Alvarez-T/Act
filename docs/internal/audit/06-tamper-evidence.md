@@ -105,6 +105,10 @@ public enum AnchorKind : byte { Periodic = 0, DaySeal = 1, Tombstone = 2 }
   They bound the damage window and make tail truncation (T4) visible.
 - **Day seal** after the UTC day ends and the sequencer drained the day's arrivals (default: 00:10 UTC): the final index/hash **plus a Merkle
   root** over the day's entries (RFC 6962 hashing: leaf = `SHA256(0x00 ‖ entryBytes)`, node = `SHA256(0x01 ‖ left ‖ right)`).
+  **The signed day-seal payload must contain the day's entry count (the tree size) next to the Merkle root.** A root alone does not
+  authenticate the size: `MerkleTree.VerifyInclusion(leaf, index, treeSize, proof, root)` takes the size from the caller, and a proof can
+  "verify" for a size other than the one the root was built from ([cryptography 04 §11](../cryptography/04-primitives-catalog.md#11-chains-and-merkle-trees-hashchain-merkletree-k11), "As built" note). Verification (§6 step 4) uses
+  the signed count, never a count read from the database.
 - **Why both a chain and a Merkle tree:** the chain gives continuity and order for the operator's full verification; the Merkle root gives
   **inclusion proofs** (log₂ n hashes, ~20 for a million entries) so an export of *one entity's history* can prove its 12 entries belong to the
   sealed days **without revealing any other customer's entries** (privacy-preserving audit for a data subject or a single fiscal document).

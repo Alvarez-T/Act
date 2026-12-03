@@ -1,6 +1,6 @@
 # Agent read telemetry — Design
 
-> **Status:** APPROVED 2026-11-12, docs only, no code. Decision prefix **⚑AT1–⚑AT31**, all answered by the user on 2026-11-12:
+> **Status:** APPROVED 2026-11-12; AT-P1, AT-P2, AT-P4 and AT-P5 built, only AT-P3 left. Decision prefix **⚑AT1–⚑AT31**, all answered by the user on 2026-11-12:
 > ⚑AT1 (developer tool), ⚑AT6 changed (a project, release path from an environment variable), ⚑AT18 changed (no UI for now), ⚑AT24
 > changed (plain Cqrs dispatch, no aggregate configuration), and every other decision approved as proposed. **AT-P1 BUILT 2026-11-12**
 > (repo `YFex.AgentTelemetry`, [AT-P1 log](#at-p1-log-2026-11-12)); **AT-P2 BUILT 2026-11-12** (hooks live in the user settings, tool
@@ -248,6 +248,16 @@ columns once, instead of being written twice.
 - Cause 2: the hook read only its own session, so text the app appends after a session's last hook run (or a run that failed or was
   killed) stayed pending until a manual `ingest`. The hook now ingests its own transcripts first, then sweeps every changed one
   (~0.8 s when nothing changed; no tokens, it is async and silent).
+
+### Traps
+
+- **A view belongs to the schema version that created it** (2026-11-13). Changing an applied version's view text does nothing to a store
+  that already applied it: `report sessions` failed with `no such column: r.session_workspace` on the real store while a rebuilt store
+  worked. Schema **v6** drops and recreates all views from their current text, which heals an old store on its next command. Any later
+  view change needs a new version like it (`ReadsSchema.cs` comment). A bad SQL column now prints one line (exit 2), not a .NET stack trace.
+- **Do not read `reads.db` with `sqlite3 … mode=ro`**: it can show stale content because the WAL is not applied. Query through
+  `agentReads sql`.
+- **The test host hangs after all tests pass** (pre-existing): run `dotnet test` with `--blame-hang-timeout`.
 
 ### AT50 log (2026-12-02)
 
