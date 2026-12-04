@@ -106,7 +106,7 @@ app://sales?Date=this-month&StoreId=12,15&Total=100..&CustomerName=silva&Seller=
 ## 3. Shared contracts (⚑FL2)
 
 ```csharp
-namespace YFex.Filtering;
+namespace YFex.Filters;
 
 /// A filter over values of TValue. Matching never boxes, never allocates, never throws.
 public interface IFilter<TValue>
@@ -158,16 +158,16 @@ The rule: **implicit when the meaning is the only one a reader would guess; expl
 | From | To | Kind | Meaning | Status |
 |---|---|---|---|---|
 | `T` | `ValueRange<T>` | implicit | exactly this value | ✅ checked |
-| `(T From, T To)` | `ValueRange<T>` | implicit | between, both ends included | ✅ checked, see trap 2 |
-| `Bounds<T>` | `ValueRange<T>` | implicit | between, both included (a rule guard as a filter) | ✅ checked |
-| `ValueRange<T>` | `Bounds<T>` | **explicit** | only when both ends are bounded and included; `TryGetBounds` otherwise | throws on open or exclusive ends |
+| `(T From, T To)` | `ValueRange<T>` | **no** (⚑FL8) | — | `ValueRange.Between(a, b)`, `ValueRange.From(a).Until(b)` |
+| `Limits<T>` | `ValueRange<T>` | implicit | between, both included (a rule guard as a filter) | ✅ checked |
+| `ValueRange<T>` | `Limits<T>` | **explicit** | only when both ends are bounded and included; `TryGetLimits` otherwise | throws on open or exclusive ends |
 | `ValidityPeriod` | `ValueRange<DateTimeOffset>` | implicit | `[From, Until)`, open end = unbounded | same meaning, no loss |
 | `T` | `ValueSet<T>` | implicit | in { value } | same rule as `T` → range |
 | `T[]`, collection expression | `ValueSet<T>` (also `ValueSet<T>?`) | implicit / `[CollectionBuilder]` | in { values } | ✅ checked |
 | `string` | `TextMatch` | implicit | contains, accents and case ignored (the grid's bare value, ⚑DG106) | ✅ checked |
 | `ValueRange<T>` | `RangeSet<T>` | implicit | one band | no loss |
 | each case | its union (`DateFilter`…) | implicit | that case | union conversions |
-| `(DateOnly, DateOnly)` | `DateFilter` | implicit, declared on the union | between days | needed: C# never chains two user-defined conversions |
+| `(DateOnly, DateOnly)` | `DateFilter` | **no** (⚑FL8) | — | `ValueRange.Between(d1, d2)` converts to the union in one step |
 | `string` | any filter | **never implicit** | — | `Parse`/`TryParse` at the boundary (text arrives from links, saved views, the wire) |
 | `System.Range` (`1..5`) | `ValueRange<int>` | **no** | — | `Range` holds indexes with "from end"; extension conversions are not allowed anyway |
 | `ValueRange<T>` | `T` | **no** | — | a filter is not a value |
@@ -178,12 +178,11 @@ Traps found while compiling:
    (decimal → Money → range), while `Total = new Money(100)` does **(checked)**. Write `ValueRange.Exactly<Money>(100m)` or
    `new Money(100)`. An extension block cannot add the missing conversion: conversion operators are not allowed in
    extension blocks, error CS9282 **(checked)**.
-2. **…but a tuple literal converts element by element**, so `Total = (100m, 500m)` **does** compile for
-   `ValueRange<Money>?` **(checked)**. Consistent enough to keep, odd enough to document.
-3. **Tuples mean "both ends included" for every `T`.** For instants the usual intent is half-open; a meaning that depends
-   on `T` was rejected. An analyzer (⚑FL8) warns on a tuple converted to `ValueRange<DateTime>` or
-   `ValueRange<DateTimeOffset>` and offers `ValueRange.From(a).Until(b)`.
-4. **A `T`-typed conversion is ignored when `T` is an interface** (language rule). Filter values are value objects or BCL
+2. **No tuple conversions** (⚑FL8, all-projects § Types): a tuple says nothing about its ends (included? half-open for
+   instants?) and converts element by element, so `Total = (100m, 500m)` would compile where `Total = 100m` does not.
+   Named factories say what they mean: `ValueRange.Between(a, b)` (both included), `ValueRange.From(a).Until(b)`
+   (half-open, the instant default).
+3. **A `T`-typed conversion is ignored when `T` is an interface** (language rule). Filter values are value objects or BCL
    structs, so this never bites in practice.
 
 ## 5. Operators (⚑FL9)
@@ -195,15 +194,92 @@ Traps found while compiling:
 | `!a` | complement | `ValueSet` (in ↔ not in), `RangeSet`, `TextMatch` (not contains…), `WeekdaySet`; `!ValueRange` | same type; a range gives a `RangeSet<T>` ("outside 10..20") |
 | `==`, `!=` | same canonical filter | all | `bool` |
 
-- **`null` must not swallow a permission.** A lifted operator returns `null` when either side is `null`, so
-  `q.StoreId & allowed` would become "no filter" for a user who sent none: a security hole. Every type with `&` therefore
-  also declares `static T operator &(T? a, T? b)` returning the non-null side; overload resolution picks it over the lifted
-  form, so `T r = userFilter & permission;` compiles and keeps the permission **(checked)**.
+- **"No filter" must not swallow a permission.** With nullable parameters a lifted operator returns `null` when either
+  side is `null`, so `q.StoreId & allowed` would become "no filter" for a user who sent none: a security hole. A
+  `static T operator &(T? a, T? b)` returning the non-null side fixes it **(checked)**; the recommendation of §5.1 removes
+  the case instead, because `Unrestricted & allowed == allowed` with plain operators.
 - Empties combine with the values: `&` keeps an empty field only when both accept it, `|` when either does, `!` flips it.
 - **No comparison operators on filters** (`<` between two ranges means nothing a reader agrees on).
 - **No operator DSL** such as `Total = Its >= 100 & Its < 500`: an operator cannot have its own type parameter and an
   extension block cannot infer `T` from a placeholder, so it cannot be generic, and it reads clever rather than clear.
   Named factories read better: `ValueRange.AtLeast(a).Below(b)`.
+
+### 5.1 "No filter" is `default`, not `null` (⚑FL3)
+
+Recommended: filter parameters are **not nullable**. The `default` of every filter type is its `Unrestricted` value
+(01 §3), the identity of `&`. Plain values that are not filters (`bool? IsInvoiced`) stay nullable.
+
+```csharp
+public sealed partial record SalesSearch(
+    DateFilter Date = default, ValueSet<StoreId> StoreId = default, ValueRange<Money> Total = default,
+    TextMatch CustomerName = default, bool? IsInvoiced = null) : IQuery<PagedList<SaleRow>>;   // row type inferred (04 §6.1)
+```
+
+| In the handler | Nullable parameters | `default` = no filter |
+|---|---|---|
+| query | `.Where(q.Total, s => s.Total)` (overload on `T?`) | the same line (overload on `T`) |
+| permission | `q.StoreId & allowed`, only safe with an extra `T? & T?` operator per type | `q.StoreId & allowed`, plain operator |
+| in memory | `q.Total?.Matches(row.Total) ?? true`, or an extension on `T?` | `q.Total.Matches(row.Total)` |
+| is there a filter | `q.Total is not null` and `!IsUnrestricted` (two representations of "none") | `!q.Total.IsUnrestricted` |
+| union switch | `null =>` arm (CS8655 when missing); it also matches a non-null empty union | `NoFilter =>` arm (CS8509 when missing) |
+
+Union switches, compiled with the .NET 11.0.100 SDK on 2026-12-03 **(checked)**:
+
+- A non-nullable union whose default is empty (a C# `union` declaration, or a `[Union]` struct whose `HasValue` is false
+  at default): a switch without a `null =>` arm compiles **without a warning** and throws `SwitchExpressionException` for
+  the default value. Nothing makes the handler deal with "no filter".
+- `DateFilter?`: CS8655 without `null =>`; `null =>` then matches both `null` and `new DateFilter?(default)`.
+- A `[Union]` struct whose tag 0 is a case type `NoFilter` (`HasValue` always true, a `DateFilter(NoFilter)`
+  constructor, since a custom union's cases are its one-parameter constructors; without it CS8121): CS8509 names the
+  missing `NoFilter` arm; with every arm, no warning and no `null` arm.
+
+The query builder (`Where` over `IQueryable`, `SqlFilterWriter`) is where the switch is written once per union. The same
+builder in the three shapes, after a case `FiscalYear` was added to the union **(checked)**:
+
+| Builder over | Forgot "no filter" | Forgot the new `FiscalYear` | `default` at run time |
+|---|---|---|---|
+| `DateFilter`, `NoFilter` case 0 | CS8509 naming `NoFilter` | CS8509 naming `FiscalYear` | returns the source unfiltered |
+| `DateFilter`, empty default | no warning | CS8509 naming `FiscalYear` | throws `SwitchExpressionException` |
+| `DateFilter?`, `null =>` arm | CS8655 | CS8509 naming only `_` | returns the source unfiltered |
+
+Both checks are warnings and YFex builds do not treat warnings as errors; core builds with 0 warnings today, so core and
+`YFex.Data.Filtering` add `<WarningsAsErrors>CS8509;CS8655</WarningsAsErrors>` and a forgotten case breaks the build.
+
+So core declares one unit case type, `YFex.Filters.NoFilter`, and every filter union has it as case 0 and default
+(03 §6). The handler line stays `.Where(q.Date, s => s.Date, calendar)`; a handler that switches writes:
+
+```csharp
+var rows = q.Date switch
+{
+    NoFilter => sales,
+    ValueRange<DateOnly> days => sales.Where(days, s => s.Date),
+    Period period => sales.Where(period.Resolve(calendar), s => s.Date),
+    Aging aging => sales.Where(aging.Resolve(calendar), s => s.Date),
+};
+```
+
+- **A parameter may have its own default** (⚑FL3, user 2026-12-03): "this month" on a sales screen, "not canceled" for a
+  status. A positional parameter's default must be a constant (`= default` only), so such a parameter is an `init`
+  property with an initializer **(checked: `new()` and JSON without the property both give the initializer)**:
+
+```csharp
+public sealed partial record SalesSearch(ValueSet<StoreId> StoreId = default, ValueRange<Money> Total = default)
+    : IQuery<PagedList<SaleRow>>
+{
+    public DateFilter Date { get; init; } = Period.ThisMonth;
+    public ValueSet<SaleStatus> Status { get; init; } = ValueSet.NotIn(SaleStatus.Canceled);
+}
+new SalesSearch();                          // this month, not canceled
+new SalesSearch { Date = default };         // every date: the caller lifts the default
+```
+
+- **Absent means the parameter's default; explicit "no filter" is `default`.** JSON: a missing property → the parameter's
+  default, `"Date": null` → `Unrestricted` (the converters set `HandleNull`). Link: no `Date=` → default, `Date=` (empty) →
+  `Unrestricted`. Canonical JSON and links omit a parameter equal to its default. The generated `FilterShape` carries each
+  parameter's default (read from `new TSelf()`), so the form preselects "this month"; the editor's Reset returns to it and
+  "Any" sets `Unrestricted`.
+- A conversion from "no input" gives `default`: a `null` or empty string to `TextMatch`, `[]` to `ValueSet<T>` (a cleared
+  checklist means "any"). Allowing nothing is only ever written `ValueSet<T>.Nothing`.
 
 ## 6. Generic math and value objects (⚑FL5, ⚑FL6)
 
@@ -249,7 +325,7 @@ public static class ValueRangeMath
 | `Where(filter, selector)` on `IQueryable<T>`, `Filter(...)` on `SqlQueryBuilder` | YFex.Data.Filtering | types we don't own, engine-specific |
 | `Matches(T? value)` for nullable fields | core, `extension<TSelf, T>(TSelf f) where TSelf : struct, IFilter<TSelf, T>` | one body for every filter type |
 | generic-math helpers (`Width`, `Around`, `EqualWidth`) | core | constraint stronger than the type's |
-| `Bounds<T>` gains `&` and `ToRange()` | core | `Bounds<T>` stays a plain record struct (⚑FL15) |
+| `Limits<T>` gains `&` and `ToRange()` | core | `Limits<T>` stays a plain record struct (⚑FL15) |
 | `Describe(...)` sentences | YFex.Localization | behaviour owned by another library |
 | `ToExpr(...)` | YFex.Expressions | same |
 
@@ -287,15 +363,26 @@ Every filter is **a constraint on present values** plus **one bit: does an empty
 
 | Filter | Present values | Empty field | Built with |
 |---|---|---|---|
-| no filter (`default`) | all | passes | `ValueRange<T>.Unrestricted`, `null` |
+| no filter | all | passes | `default` (01 §5.1) |
 | `Total ≥ 100` | ≥ 100 | rejected (SQL's own `NULL` behaviour) | `ValueRange.AtLeast(x)` |
 | `Total ≥ 100 or empty` | ≥ 100 | passes | `.OrEmpty()` |
-| has a value | all | rejected | `ValueRange<T>.HasValue` |
-| is empty | none | passes | `ValueRange<T>.Empty` |
+| not empty | all | rejected | `Filter.NotEmpty` |
+| empty | none | passes | `Filter.Empty` |
 | nothing | none | rejected | `ValueRange<T>.Nothing` |
 
-`Presence` is the standalone type for a field whose type has no richer filter (a note, an attachment):
-`Presence? Attachment = Presence.Missing`.
+**No generic argument at the call site** (recommended, ⚑FL4, ⚑FL23): `Filter.Empty` and `Filter.NotEmpty` are values of
+the non-generic `EmptyMatch` (02 §4), and every filter type declares an implicit conversion from `EmptyMatch`, so the
+target picks the type **(checked)**. Core's unions declare the same conversion by hand, the generator writes it for app unions (union conversions do not
+chain, 03 §6.1).
+
+```csharp
+Discount = Filter.NotEmpty;                    // any discount at all        (EmptyMatch → ValueRange<Percentual>)
+Discount = Filter.Empty;                       // sales without a discount
+Discount = ValueRange.AtLeast(10).OrEmpty();   // ≥ 10, or no discount
+Attachment = Filter.Empty;                     // an EmptyMatch parameter: no invoice PDF
+```
+
+`EmptyMatch` is a `readonly struct`, not an enum, so a literal `0` never converts into a filter.
 
 ## 10. Validation of filter values (⚑FL62)
 

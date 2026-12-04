@@ -1,5 +1,14 @@
 # YFex.Time — Log
 
+## 2026-12-04 · docs · built
+
+- Built: `LocalCalendar` named back to `CalendarContext` at the user's request (04, ⚑T17, ⚑T18).
+
+## 2026-12-04 · ⚑T18 · built
+
+- Built: ⚑T18 proposed from the filters design (⚑FL26): calendars of places in YFex.Time, with the survey of consumers in
+  04 §1; `CalendarContext` in ⚑T17 renamed `LocalCalendar` there.
+
 ## 2026-12-03 · docs · built
 
 - Built: converted to the yfex-doc-format layout. The old README's sections 1–3 (consumers, shape, providers) and 6–9 (pitfalls,

@@ -140,7 +140,8 @@ condition group (the logic builder's group look).
 ## 6. Filter records and the generator (⚑FL41, ⚑FL42)
 
 A **filter record** is a record whose parameters are filter values named after the fields of a row type. A query record is
-one; a `Related` child filter is one. One marker interface, once on the type, no attribute per parameter:
+one; a `Related` child filter is one. The row type comes from the query's result or from one marker interface, once on the
+type (§6.1); never an attribute per parameter:
 
 ```csharp
 public interface IFilterOf<TRow> { }            // core; the generator implements the members below on the partial record
@@ -168,10 +169,28 @@ names are not fields: `Search` (`TextMatch` over the fields the handler marks se
 (`TopN`, §7) and `Sample` (§8). Field access is generated, never a hand-written switch over field names
 (all-projects § API shape).
 
-**Generator home** (⚑FL41): recommended the **YFex.Validation generator**, which already reads records, emits `[Readable]`
-access, `TypeShape`, `FieldIds` and violations, and is referenced by every layer that names query records. Alternatives: the
-Cqrs generator (owns the query catalog but would not cover child filter records), or a new `YFex.Filtering.Generator`
-shipped with core.
+### 6.1 Inferring the row type, and where the generator lives (⚑FL41)
+
+A `partial` record is a filter record when it has at least one filter-typed parameter and either:
+
+| Declared as | Row type | Marker |
+|---|---|---|
+| `IQuery<PagedList<TRow>>`, `IQuery<IReadOnlyList<TRow>>`, `IQuery<TRow[]>`, `IQuery<IAsyncEnumerable<TRow>>` | inferred: `TRow` | none; the generator adds `IFilterOf<TRow>` to its partial declaration |
+| a query with any other result (`IQuery<Money>` total, `IQuery<SalesSummary>`) | not inferable | `IFilterOf<SaleRow>` |
+| not a query (`Related` child filters, report and dataset parameters) | not inferable | `IFilterOf<TRow>` |
+| an inferable query whose parameters filter another row | the marker wins | `IFilterOf<OtherRow>` |
+
+A filter record that is not `partial` is a diagnostic.
+
+Where the generator lives:
+
+| Home | Infers from `IQuery` | Child and non-query records | Runs where |
+|---|---|---|---|
+| **`YFex.Filters.Generator`** (decided, ⚑FL41) | by metadata name `YFex.Cqrs.IQuery`1`, no reference to Cqrs | yes | projects that declare filter records: an analyzer-only package (no run-time dependency), also passed on by the Cqrs package |
+| YFex.Validation generator (proposed first) | by metadata name, as it already detects Cqrs (`Parser.Vm.cs`) | yes, next to `[Readable]` and `TypeShape` | every project that references Validation |
+| Cqrs generator | natively | no: it finds queries inside a DTO's nested `Query` class only (its README) | projects that reference Cqrs; child records need a second generator |
+
+The same generator writes the body of filter unions the app declares (03 §6.1).
 
 ## 7. `TopN` — the first N by a field (⚑FL24)
 

@@ -22,7 +22,7 @@ already exist and are tested:
 | Rev 1 planned to build | Now reuse (implemented) |
 |---|---|
 | `IFieldValue<TSelf>`, `ValueKind`, `Value` union | **YFex core** `IRawValue<TSelf>` + `RawType` + `RawValue` (32 B, typed, non-boxing) — D35 |
-| `FieldFacets` | **`FieldConstraints`** (required, lengths, min/max/step as `RawValue`, `OptionSet`, format) + `Bounds<T>`/`OptionSet` in core |
+| `FieldFacets` | **`FieldConstraints`** (required, lengths, min/max/step as `RawValue`, `OptionSet`, format) + `Limits<T>`/`OptionSet` in core |
 | Own Excel-like formula language | **`YFex.Rules.Dynamic` expression core**: `Expr` AST (JsonLogic-like JSON), type binder with JSON-path diagnostics, `FunctionCatalog` (+ `[RuleFunctions]` generator, contracts), postfix `DynProgram`, totality, size limits, `ExprText` |
 | Validation of composed inputs | **`YFex.Validation`**: `Violation` (code + `FieldPath` + `RawValue` args), `IValidatable<T>` static constraints, `IValidationSource` (the UI constraint channel), `ValidationBag` |
 | Message/label localization | **`YFex.Localization`** message catalog layers (dynamic → tenant → app → module → built-in) |
@@ -192,7 +192,7 @@ YFex.Studio/                        studio.slnx
 Layering:
 
 ```
-L0    YFex core (RawValue, RawType, IRawValue, FieldPath, OptionSet, Bounds, StableHash64, Localization)
+L0    YFex core (RawValue, RawType, IRawValue, FieldPath, OptionSet, Limits, StableHash64, Localization)
 L0.5  YFex.Validation (+ IBuildableRecord, [Buildable])    YFex.Expressions (→ core, Validation for Violation diagnostics)
 L1    YFex.Rules (no Expressions dependency)    YFex.State    YFex.Studio.Public    YFex.Revisions (→ core, Validation, Authorization.Public)
 L1.5  YFex.Rules.Dynamic (→ Rules, Expressions, Persistence)    YFex.Revisions.Data (SQL over YFex.Data)
@@ -727,7 +727,7 @@ artifact → collectible ALC with fallback → differential tests). Two refineme
 
 | Need | Choice |
 |---|---|
-| Values, paths, hashing, option sets, bounds | **YFex core** (`RawValue`/`RawType`/`IRawValue`, `FieldPath`, `StableHash64`, `OptionSet`, `Bounds<T>`) |
+| Values, paths, hashing, option sets, bounds | **YFex core** (`RawValue`/`RawType`/`IRawValue`, `FieldPath`, `StableHash64`, `OptionSet`, `Limits<T>`) |
 | Constraints, violations, contract shapes, JSON Schema | **YFex.Validation** |
 | Expressions & functions | **YFex.Expressions** (extracted from YFex.Rules.Dynamic) |
 | Business rules, decisions, approvals, trace | **YFex.Rules**, **Rules.Dynamic**, **Rules.Admin**, **Rules.Data** |

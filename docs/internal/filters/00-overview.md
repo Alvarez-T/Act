@@ -5,7 +5,7 @@ one screen, and what the parallel [Datasets design](../datasets/README.md) shoul
 
 ## 1. Type catalog and placement
 
-Recommended home for everything not marked otherwise: **YFex core, namespace `YFex.Filtering`** (⚑FL1). Query records live
+Recommended home for everything not marked otherwise: **YFex core, namespace `YFex.Filters`** (⚑FL1). Query records live
 in modules' contracts, the UI may reference only `.Public` packages and foundation libraries, and Datasets, Rules, Studio,
 Reports and the AI all name these types, so "a type that more than one library must name goes to YFex core". Behaviour on
 the types stays small (matching, algebra, parse/format, JSON); SQL, sentences and expressions live in their libraries.
@@ -14,10 +14,10 @@ Alternative: a foundation library `YFex.Filters` once that tier is decided.
 | Type | What | Replaces / relates to | Home | Part | Phase |
 |---|---|---|---|---|---|
 | `IFilter<TValue>`, `IFilter<TSelf, TValue>`, `IContextualFilter<…>`, `FilterProblem`, `FilterTerm` | shared contracts, validation problems, the untyped twin | — | core | 01 §3, 05 §1 | P1 |
-| `ValueRange<T>` | two ends, each open / included / excluded | `FilterOperator` comparisons and `Between`; relates to `Bounds<T>` (kept), `ValidityPeriod` | core | 02 §1 | P1 |
+| `ValueRange<T>` | two ends, each open / included / excluded | `FilterOperator` comparisons and `Between`; relates to `Limits<T>` (kept), `ValidityPeriod` | core | 02 §1 | P1 |
 | `ValueSet<T>` | in / not in | `FilterOperator.OneOf`, `NotEquals`; relates to `OptionSet` (kept) | core | 02 §2 | P1 |
-| `TextMatch` | contains / starts / ends / equals / words, folded | `FilterOperator.Contains`, `StartsWith`, text `Equals` | core (+ `TextFolding` moved to core, ⚑FL18) | 02 §3 | P1 |
-| `Presence` (+ empties bit on every type) | empty or not | `FilterOperator.IsEmpty`, `IsNotEmpty` | core | 01 §9, 02 §4 | P1 |
+| `TextMatch` | contains / starts / ends / equals / words, folded | `FilterOperator.Contains`, `StartsWith`, text `Equals` | core (+ `TextFolding`, `TextMatcher`, `MatchRange` moved to core, ⚑FL18) | 02 §3 | P1 |
+| `EmptyMatch` (+ empties bit on every type) | empty or not | `FilterOperator.IsEmpty`, `IsNotEmpty` | core | 01 §9, 02 §4 | P1 |
 | `RangeSet<T>` | several bands, outside, buckets | — | core | 02 §5 | P7 |
 | `FlagsMatch<TEnum>` | all / any / none of `[Flags]` | — | core | 02 §6 | P7 |
 | `SetMatch<T>` | list-valued fields: contains any / all / none, count | — | core | 02 §7 | P7 |
@@ -41,6 +41,22 @@ Alternative: a foundation library `YFex.Filters` once that tier is decided.
 | `FilterText` | chips and sentences | — | **YFex.Localization** | 05 §5.2 | P5 |
 | `FilterExpr` | to / from `Expr` | — | **YFex.Expressions** | 05 §7 | P5 |
 | editors, parameter form | one editor per type | YFex.UI.Public `ColumnFilter` | **YFex.UI** | 06 §10 | P8 |
+
+### 1.1 Would a library of its own hold anything? (⚑FL1)
+
+What a separate `YFex.Filters` would contain, part by part:
+
+| Part | Needs | Where it goes either way |
+|---|---|---|
+| filter types, algebra, `Matches`, parse/format, JSON converters, `Period` resolution | BCL only (`TimeZoneInfo`, `System.Text.Json`); no services, storage, I/O or DI | the types' home |
+| filter-record generator (`IFilterOf<TRow>`) | a Roslyn generator; core ships none today (`YFex.csproj` references no analyzer) | `YFex.Filters.Generator` (⚑FL41) |
+| SQL, IQueryable, sentences, `Expr`, `ActorFilter`, editors, mandatory filters, `IFilteredSource` | dialects, language files, actors, Avalonia, the Cqrs pipeline | Data.Filtering, Localization, Expressions, Actors, UI, Cqrs (table above) |
+
+- **Datasets has no generator** and needs none: it reads the members the filter-record generator emits (`FilterShape`,
+  `Matches`, `FromView`) through the query record (§3).
+- A library would therefore hold the first row only: base types with their own value behaviour, as `Money` carries its
+  arithmetic. No logic of its own is reusable apart from the types, so by the rule "base types go to core" the home stays
+  core; the generator's home is decided by ⚑FL41.
 
 ## 2. In one screen
 
@@ -91,7 +107,8 @@ For the design that owns [`../datasets`](../datasets/README.md).
     could push paging, grouping, totals and top N into the query; decide jointly with ⚑DT4.
 11. **Context.** The runner builds one `FilterContext` per run (calendar of the scope, caller); scheduled runs use the job's
     actor (Actors) and the scope's calendar, never the server's local zone.
-12. **The client pipeline (⚑DT3).** The neutral half of `DataViewSource` filters with these types, not with
+12. **The client pipeline (⚑DT3).** Runs on the `YFex.Filters` engine (08 §1, ⚑FL65) instead of moving into Datasets;
+    the neutral half of `DataViewSource` filters with these types, not with
     `ColumnFilter`.
 13. **Shaping types.** "Top N per group" and samples reuse `TopN` and `Sample` (04 §7–8); if no query accepts `Sample`,
     it may live in Datasets instead (⚑FL25).

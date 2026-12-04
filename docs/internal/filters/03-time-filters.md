@@ -1,27 +1,34 @@
 # 03 — Time filters: periods, aging, time windows, changed since
 
-Part of the [filter value types design](README.md). Recommended home: core, namespace `YFex.Filtering` (⚑FL32): the types
+Part of the [filter value types design](README.md). Recommended home: core, namespace `YFex.Filters` (⚑FL32): the types
 need only the BCL (`TimeZoneInfo` with IANA ids, `DateOnly`, `TimeOnly`), and the UI, Datasets and every query must name
 them. YFex.Time keeps trusted time; it supplies "now" only where a filter guards something (§1).
 
 ## 1. The calendar a relative filter needs (⚑FL26)
 
-"This month", "last 7 days" and "overdue more than 30 days" depend on **now**, the **time zone** of the place that asks, the
-**first day of the week** and, for fiscal periods, the **month the fiscal year starts**. One core value carries them:
+"This month", "last 7 days", "overdue more than 10 business days" depend on **now**, the **time zone** of the place that
+asks, the **first day of the week**, the **month the fiscal year starts** and, for business days, the **working week and
+holidays**. "Now" comes from the clock; the rest is the place's calendar, one core value (namespace `YFex.Time`, built by
+`YFex.Time.Calendars`, ⚑T18 in the [time design](../time/README.md)):
 
 ```csharp
 public readonly record struct CalendarContext(
-    DateTimeOffset Now,
     string TimeZoneId,              // IANA ("America/Sao_Paulo"); TimeZoneInfo resolves IANA ids on every OS
     DayOfWeek WeekStart = DayOfWeek.Monday,
-    int FiscalYearStartMonth = 1)
+    int FiscalYearStartMonth = 1,
+    WeekdaySet WorkWeek = default,  // default Monday–Friday
+    IHolidayCalendar? Holidays = null)
 {
-    public DateOnly Today { get; }  // Now in the zone
+    public DateOnly Today(DateTimeOffset now);                  // now in the zone
+    public bool IsBusinessDay(DateOnly day);
+    public DateOnly AddBusinessDays(DateOnly day, int count);
 }
+
+ResolvedPeriod days = Period.LastBusinessDays(5).Resolve(calendar, now);
 ```
 
-- **Who builds it.** Per request, from the injected `TimeProvider` (never the machine clock) and the scope's calendar
-  settings: zone, week start, fiscal year start. Those settings are a request to YFex.Tenancy (README#requests); until a scope
+- **Who builds it.** Per request, `YFex.Time.Calendars` from the scope's calendar settings (zone, week start, fiscal year
+  start, holiday sources); "now" from the injected `TimeProvider` (never the machine clock). Those settings are a request to YFex.Tenancy (README#requests); until a scope
   has them, the culture's `FirstDayOfWeek` and the installation's zone are the fallback, and the fallback is visible in
   the context (`IsFallback`) so a report can say "times in the server's zone".
 - **Today the grid uses the machine's local zone and the UI culture** (`YDataGrid.Filters.cs`: `TimeProvider.GetLocalNow()`
@@ -30,6 +37,8 @@ public readonly record struct CalendarContext(
 - **Trusted time.** A period that only shows rows uses `TimeProvider`. A period that **guards** something (a permission
   "last 30 days only", a cost guard, a retention cut) takes `Now` from YFex.Time's trusted clock, so a rolled-back clock
   cannot widen it (request to YFex.Time, README#requests).
+- "Now" is passed apart, not held in the value: the same `CalendarContext` serves Jobs, Notifications and Expressions
+  (⚑T18), which ask about many instants.
 
 ## 2. `Period` — relative, resolved at run time (⚑FL27, ⚑FL28)
 
@@ -156,10 +165,11 @@ so the per-row path never touches the union.
 
 ```csharp
 [Union]
-public readonly struct DateFilter : IUnion, IEquatable<DateFilter>   // ValueRange<DateOnly> | Period | Aging
+public readonly struct DateFilter : IUnion, IEquatable<DateFilter>   // NoFilter | ValueRange<DateOnly> | Period | Aging
 {
     public DateFilter(ValueRange<DateOnly> range); public DateFilter(Period period); public DateFilter(Aging aging);
-    public bool HasValue { get; }
+    public bool HasValue => true;                             // default is the NoFilter case (01 §5.1)
+    public bool TryGetValue(out NoFilter none);
     public bool TryGetValue(out ValueRange<DateOnly> range); public bool TryGetValue(out Period period);
     public bool TryGetValue(out Aging aging);
     public RangeSet<DateOnly> Resolve(in CalendarContext calendar);
@@ -168,16 +178,15 @@ public readonly struct DateFilter : IUnion, IEquatable<DateFilter>   // ValueRan
     public static implicit operator DateFilter(ValueRange<DateOnly> range);
     public static implicit operator DateFilter(Period period);
     public static implicit operator DateFilter(Aging aging);
-    public static implicit operator DateFilter((DateOnly From, DateOnly To) days);   // C# would not chain tuple → range → union
     public static implicit operator DateFilter(DateOnly day);
 }
 
-// InstantFilter: ValueRange<DateTimeOffset> | Period (resolved to instants) | TimeWindow | WeekdaySet | ChangedSince
+// InstantFilter: NoFilter | ValueRange<DateTimeOffset> | Period (resolved to instants) | TimeWindow | WeekdaySet | ChangedSince
 ```
 
 ```csharp
 new SalesSearch(Date: Period.ThisMonth);
-new SalesSearch(Date: (new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)));
+new SalesSearch(Date: ValueRange.Between(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)));
 new SalesSearch(Date: Aging.OlderThan(90));
 
 // handler: one line, whatever the user picked
@@ -185,10 +194,57 @@ sales = sales.Where(q.Date, s => s.Date, calendar);
 ```
 
 - **Core ships `DateFilter` and `InstantFilter`** as hand-written non-boxing `[Union]` structs (dates are everywhere).
-- **Apps declare their own unions** with the C# `union` declaration, which is fine because they are resolved once per
-  query: `public union PartyFilter(ActorFilter, ValueSet<UserId>);`,
-  `public union PlaceFilter(ScopeFilter, ValueSet<StoreId>, HierarchyFilter<StoreId>);`.
+- **Apps declare their own unions** (⚑FL11, 03 §6.1).
 - **JSON of a union** is untagged and dispatched by the operator key: each filter type declares the keys it owns
   (`static abstract bool OwnsJsonKey(ReadOnlySpan<byte> key)`): `"this"` → `Period`, `">="` → range, `"olderThan"` →
-  `Aging`. A key two cases own is a compile-time diagnostic of the union's generated converter (⚑FL11).
+  `Aging`. A key two cases own is a compile-time diagnostic (⚑FL11). System.Text.Json in .NET 11 has
+  `[JsonUnion(TypeClassifier = typeof(...))]` with a pluggable `JsonTypeClassifierFactory` that picks the case when reading:
+  one `FilterKeyClassifier` could serve every filter union instead of a converter per union (FL-P0 spike, with AOT).
 - Rejected: one catch-all `AnyFilter` type (loses the operator-in-the-type guarantee); boxing unions in core.
+
+### 6.1 Writing an app's filter union (⚑FL11)
+
+A field that accepts several filter kinds: "Seller" filtered by "me / my team" (`ActorFilter`) or by chosen people
+(`ValueSet<UserId>`). Two separate parameters could contradict each other; one parameter whose type is a union cannot.
+The goal: the app writes as little as possible, "no filter" is a real case the compiler makes every switch handle, and
+nothing is nullable.
+
+**Recommended: the developer declares the union in one line, `YFex.Filters.Generator` writes its body.** The declaration
+goes where the query records are (the module's contracts or `.Public` package), next to the records that use it. The case
+list is a core marker interface, as `IFilterOf<TRow>` marks a filter record; the generated part adds `[Union]`, the
+`NoFilter` case at tag 0, one constructor and `TryGetValue` per case, `HasValue`, conversions from each case and from
+`Filter.Empty`/`Filter.NotEmpty`, `Matches`, `Resolve`, `Covers`, text and JSON **(checked: the `[Union]` attribute and
+constructors from a second partial part make a working union, CS8509 names a missing `NoFilter` or case arm)**:
+
+```csharp
+/// <summary>Who sold: "me / my team", or chosen people.</summary>
+public readonly partial struct SellerFilter : IFilterUnion<ActorFilter, ValueSet<UserId>>
+{
+    public static SellerFilter MeOrMyTeam => ActorFilter.MeOrMyTeam;     // the app's own members, if any
+}
+
+public sealed partial record SalesSearch : IQuery<PagedList<SaleRow>>
+{
+    public SellerFilter Seller { get; init; }                         // default: NoFilter
+}
+new SalesSearch { Seller = ActorFilter.MyTeam };
+new SalesSearch { Seller = ValueSet.In(u1, u2) };
+
+var rows = q.Seller switch                                         // only when a handler switches at all
+{
+    NoFilter => sales,                                             // CS8509 when missing
+    ActorFilter who => sales.Where(who.Resolve(actors), s => s.SellerRef),
+    ValueSet<UserId> people => sales.Where(people, s => s.SellerId),   // CS8509 when a case is missing
+};
+```
+
+- Core holds `NoFilter` and the markers `IFilterUnion<T1, T2>` … `IFilterUnion<T1, T2, T3, T4>`; `DateFilter` and
+  `InstantFilter` are written by hand in the same shape (core has no generator).
+- A named type, not an alias: it keeps its name across assemblies, in errors, IntelliSense, docs, JSON Schema and the AI's
+  tool schema; it can carry members and XML docs; `SellerFilter` and `BuyerFilter` with the same cases stay different
+  types, so one cannot be passed for the other.
+- Generator diagnostics: not `partial`; a case that is not a filter type; two cases owning the same JSON key.
+- Alternatives considered: (A) a C# `partial union` declaration, whose default has no case ("no filter" becomes a `null`
+  arm the compiler does not require with non-nullable cases, and it boxes); (B) a core generic `FilterUnion<T1, T2>` named
+  by a `global using` alias (no generator, but the alias is per project and the type shows as
+  `FilterUnion<ActorFilter, ValueSet<UserId>>` everywhere else).

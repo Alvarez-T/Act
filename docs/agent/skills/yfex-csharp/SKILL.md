@@ -12,16 +12,21 @@ You already know the syntax of these features. This file covers only YFex's choi
 | Situation | Use |
 |---|---|
 | Related cases in one assembly (states, results, commands of one family) | `closed` record hierarchy. JSON: `[JsonPolymorphic(InferClosedTypePolymorphism = true)]` on the base. |
-| Cases are unrelated existing types, cold path | `union` declaration. JSON: `[JsonUnion]` (writes the active case untagged). |
+| Cases are unrelated existing types, cold path | `union` declaration (`partial` when a generator adds members). JSON: `[JsonUnion]` (writes the active case untagged); `[JsonUnion(TypeClassifier = typeof(...))]` takes a `JsonTypeClassifierFactory` that picks the case when reading. |
 | Hot path, or value-type cases in infrastructure | custom `[Union]` struct: `HasValue` plus one `TryGetValue(out T)` per case, or a nested `IUnionMembers` provider interface |
 | Numeric codes or flags | `enum` (closed enums are not in the language yet) |
 
-Switch exhaustively, with no discard arm, so a new case breaks the build.
+Switch exhaustively, with no discard arm, so a new case breaks the build. On a union, also write the `null =>` arm: the default value has no case (below).
 
 Traps:
 - `closed` is not transitive. Mark intermediate bases `closed` too. It implies `abstract` and can't be combined with `sealed`, `static` or `abstract`.
 - A union declaration boxes value-type cases. Never read `Value` of a custom union on a hot path.
-- A custom union that exposes `HasValue` needs a `null =>` arm (a default struct is empty), otherwise CS8655.
+- `default` of a union has a null `Value`. The compiler asks for a `null =>` arm (CS8655) only when `Value` may be null: the union is nullable (`U?`) or a case type is (`union U(A?, B)`). With non-nullable cases a switch without `null =>` compiles silently and throws `SwitchExpressionException` on the default value (docs; checked, .NET 11.0.100). Write the `null =>` arm anyway; the docs prefer it to `_`/`var`, which would also swallow new cases.
+- To make the default a real case instead, only a custom union can: a case type for it (one-parameter constructor, `TryGetValue`, tag 0), `HasValue => true`, and `Value` returning that case at default, because `HasValue`/`TryGetValue` must agree with `Value`. A switch missing that arm gets CS8509 (checked).
+- A `union` declaration generates only the case constructors and `Value`: no `HasValue`/`TryGetValue`, so every match reads the boxed `Value` (checked by reflection).
+- A `union` declaration may be `partial`, generic and have a body: methods, conversion operators, constructors chaining to `this(...)` (checked). Not allowed: instance fields, auto-properties, field-like events, public one-parameter constructors.
+- Cases come only from public one-parameter constructors (or a provider's `Create` methods): a pattern on a type with only a `TryGetValue` gives CS8121. A user-defined implicit conversion is not a case, wins over the union conversion, and union conversions never chain with user-defined ones (`Money` → range → union does not compile).
+- Union member providers (nested `IUnionMembers`) are documented; the April 2026 preview did not implement them. Compile one before relying on it.
 - A provider-based custom union still needs `[Union]` on the type, otherwise CS8121.
 - In a union switch, `var x` and `_` capture the union itself, not the case.
 - Patterns on a `[Union]` type apply to its case `Value`: `if (result is { } e)` binds `object`. Use `HasValue` or `TryGetValue(out Case c)` instead of property patterns.

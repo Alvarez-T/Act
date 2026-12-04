@@ -17,7 +17,7 @@ Projections that need another library live in that library (core holds types, li
   Only resolved filters match, so `Matches` never sees "me".
 - **`FilterTerm`** (core, passive data) is the untyped twin of a resolved filter, as `RawValue` is of a typed value: a small
   closed set of term kinds (`Range`, `In`, `Text`, `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
-  nested terms, `Presence`, `All`, `Nothing`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
+  nested terms, `EmptyMatch`, `All`, `Nothing`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
   list anywhere). Every projection is written **once per term kind** instead of once per filter type and `T`; a
   dataset defined in JSON over a `[Readable]` row can match without knowing the CLR types.
 - Rejected: each projection handles each filter type (about 15 types × 6 projections of near-duplicate code).
@@ -32,7 +32,7 @@ Projections that need another library live in that library (core holds types, li
 | `ValueSet<T>` | closed | closed | closed (in ↔ not in) | subset |
 | `RangeSet<T>` | closed | closed | closed | band containment |
 | `TextMatch` | `TryIntersect` (equal mode and fold only; else keep both) | — | negation flag | contains "sil" covers contains "silva"; starts "NF" covers starts "NF-1" |
-| `Presence` | closed | closed | closed | trivial |
+| `EmptyMatch` | closed | closed | closed | trivial |
 | `FlagsMatch<TEnum>` | closed (merge masks) | any-of | — | mask containment |
 | `SetMatch<T>` | `TryIntersect` | — | contains none ↔ contains any | subset rules |
 | `Period`, `Aging`, `ActorFilter`, `ScopeFilter`, `HierarchyFilter` | after resolution | after resolution | after resolution | after resolution (`ValidUntil` limits reuse) |
@@ -78,13 +78,24 @@ Allocation tests in FL-P1 prove it (07).
 A package in the YFex.Data repository (named for the bridge, as the naming rule asks; optional, so YFex.Data stays lean).
 It writes **parameterized SQL only**: every value is a parameter of `QueryParameterBuilder`, never inlined text.
 
+The verb is **`Filter`**, so it never meets the builder's own `Where(params string[])` (⚑FL12). A filter that is
+`NoFilter` writes nothing; one that allows nothing writes `1 = 0`.
+
 ```csharp
-// over YFex.Data's builder and the generated column symbols of a [DataTable] row (DS-P4 `Columns`)
-var sql = SqlQueryBuilder.WithDialect(dialect, selectSales).Filter(f => f
-    .Where(q.Date, SaleRow.Columns.Date, calendar)
-    .Where(q.StoreId, SaleRow.Columns.StoreId)
-    .Where(q.CustomerName, SaleRow.Columns.CustomerName));
+// one filter at a time, over the generated column symbols of a [DataTable] row (DS-P4 `Columns`)
+var sql = SqlQueryBuilder.WithDialect(dialect, selectSales)
+    .Filter(q.Date, SaleRow.Columns.Date, calendar)
+    .Filter(q.StoreId, SaleRow.Columns.StoreId)
+    .Filter(q.CustomerName, SaleRow.Columns.CustomerName);
 // WHERE date >= @f0 AND date < @f1 AND store_id IN (@f2, @f3) AND customer_name_folded LIKE @f4 ESCAPE '\'
+
+// every filter of the record at once, when its row is a mapped [DataTable] row (field → column from the generator)
+var sql = SqlQueryBuilder.WithDialect(dialect, selectSales).Filter(q, calendar);
+
+// hand-written SQL: a condition with its parameters, placed wherever the query needs it
+SqlCondition total = FilterSql.Condition(q.Total, "t.total_net", dialect);
+var sql = SqlQueryBuilder.WithDialect(dialect, $"SELECT … FROM sales t JOIN … WHERE t.canceled = 0 AND {total.Text}")
+    .AddParameter(total.Parameters);
 ```
 
 - `SqlFilterWriter` writes one `FilterTerm` kind at a time through `IQueryDialect`: `LIKE` escaping, folded text
@@ -171,7 +182,7 @@ sales of the last 30 days above R$ 100").
 | `Contains`, `StartsWith`, `Equals` (text) | `TextMatch.Contains/StartsWith/Equals` |
 | `Equals` (value) | `ValueRange.Exactly` (or `ValueSet.In` of one) |
 | `NotEquals` | `ValueSet.NotIn` of one |
-| `IsEmpty`, `IsNotEmpty` | empties bit: `X.Empty`, `X.HasValue` (or `Presence`) |
+| `IsEmpty`, `IsNotEmpty` | empties bit: `Filter.Empty`, `Filter.NotEmpty` (or `EmptyMatch`) |
 | `OneOf` | `ValueSet.In` |
 | `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual`, `Between` | `ValueRange` |
 | `Expression` | no filter type: the Expressions filter dialect; a leftover unless the query takes an expression parameter |

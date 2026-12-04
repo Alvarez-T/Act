@@ -15,6 +15,7 @@
 - Names are spelled out (`Operation`, not `Op`). Qualify generic words that clash with business terms (`IPAddressScope`, not `AddressScope`).
 - A string identity is a value object too, with the helpers its use needs and an implicit conversion to `string` (user, 2026-11-27; `ApprovalMessageName` in YFex.Rules.Approvals). How identities are declared and used: next section.
 - Model closed sets so that a new case breaks the build: a union, a `closed` hierarchy, or an enum. Switch over them exhaustively, without a discard arm.
+- No tuples in a public API: no tuple parameters, returns, properties or conversions. Values that belong together get a name: a record, a value object, or a union when they are alternatives (user, 2026-12-03; filters ⚑FL8). Tuples stay fine inside a method body and in private helpers.
 
 ## String identities and texts (no magic strings)
 

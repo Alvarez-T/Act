@@ -3,7 +3,7 @@
 Part of the [filter value types design](README.md). Each type follows the same outline: what it is, C# before → after,
 conversions and operators, text and JSON, in memory, SQL, UI editor, validation. The shared contracts, conversions table
 and empties model are in [01](01-model-and-usability.md); algebra and projections in [05](05-algebra-and-projections.md).
-All types live in core, namespace `YFex.Filtering` (⚑FL1), unless a section says otherwise.
+All types live in core, namespace `YFex.Filters` (⚑FL1), unless a section says otherwise.
 
 ## 1. `ValueRange<T>` — two ends, each open, included or excluded (⚑FL13)
 
@@ -53,13 +53,13 @@ say them ("1 to 31 January"). A day range filters a timestamp column through the
 `range.ToInstants(calendar)` gives `[first day 00:00 in the zone, day after the last 00:00)`; the `Where` overloads that take
 a `CalendarContext` do it for the handler (03 §1).
 
-**Conversions and operators.** `T`, `(T, T)`, `Bounds<T>`, `ValidityPeriod` (for `DateTimeOffset`) convert implicitly;
-`(ValueRange<T>)` → `Bounds<T>` is explicit (01 §4). `&` intersects (always one range or `Nothing`); `|` and `!` give a
+**Conversions and operators.** `T`, `Limits<T>`, `ValidityPeriod` (for `DateTimeOffset`) convert implicitly;
+`(ValueRange<T>)` → `Limits<T>` is explicit (01 §4). `&` intersects (always one range or `Nothing`); `|` and `!` give a
 `RangeSet<T>`.
 
-**`Bounds<T>` stays** (⚑FL15): it is the inclusive guard of rule parameters and input limits (`Contains`, `Clamp`,
-`IsValid`), a different job. Relation: implicit `Bounds<T>` → `ValueRange<T>`, explicit back, `TryGetBounds`, and an
-extension `&` on `Bounds<T>` so a rule's guard can narrow a user's range: `q.Discount & rule.Guard`.
+**`Limits<T>` stays** (⚑FL15; named `Bounds<T>` until 2026-12-04): it is the inclusive guard of rule parameters and input limits (`Contains`, `Clamp`,
+`IsValid`), a different job. Relation: implicit `Limits<T>` → `ValueRange<T>`, explicit back, `TryGetLimits`, and an
+extension `&` on `Limits<T>` so a rule's guard can narrow a user's range: `q.Discount & rule.Guard`.
 
 **Text.** `100..500` (both included), `100..`, `..500`, `>100`, `>=100`, `<500`, `<=500`, `=100` or `100`; exclusive ends
 in interval notation `[a..b)`, `(a..b]`; instants also accept the ISO 8601 interval `a/b` (half-open, `..` for an open end,
@@ -161,16 +161,32 @@ new SalesSearch(CustomerName: TextMatch.StartsWith("NF"));
 sales = sales.Where(q.CustomerName, s => s.Customer.Name);
 ```
 
-**Folding needs one owner.** Matching "sao" against "São" uses Localization's `TextFolding` today. A core type cannot call
-YFex.Localization, and an extension `Matches` in Localization would lose to any instance member and leave `TextMatch`
-without a working `IFilter<string>` in core. Recommended (⚑FL18): **move `TextFolding` to core** (`YFex.Text`; three
-BCL-only functions, like `StableHash64` in `YFex.Helpers`), with a type forward in YFex.Localization so its callers keep
-compiling. Alternatives: keep the user's split (type in core, folded `Matches` as a Localization extension, with the costs
-above), or place `TextMatch` itself in YFex.Localization (if the foundation tier is accepted). The same review checks YFex.Search's
-`TextNormalization` for the duplicate it may be (⚑DG71 aimed at one folding).
+**Folding and matching have one owner** (⚑FL18). Today one algorithm, in YFex.Localization, decides what "matches" means
+wherever a person types text: `TextFolding` (lowercase, no accents) and `TextMatcher` (every typed word must occur in the
+text; whole text > word start > inside a word scores higher; matched runs for highlighting). Its users: Search
+(`FuzzyScorer`, `TextNormalization`, the capability catalog), the UI's `SuggestionEngine` and `YSearchHighlight`, YFex.Domain's
+`CodeTable`. The data grid's quick search states the same rule ("each word anywhere in the row; case and accents
+ignored"). A core `TextMatch` cannot call Localization, and an extension `Matches` there would lose to any instance member.
+So **both move to core**, namespace `YFex.Text`, BCL only:
 
-**No regular expressions** (no portable SQL form, denial-of-service risk). Spreadsheet wildcards (`*`, `?`) belong to the
-Expressions filter dialect (⚑XS9); a later `Pattern` mode can map to `LIKE` if users ask.
+| Moves to core | From | Change |
+|---|---|---|
+| `TextFolding` | YFex.Localization | type forward; adds span overloads that fold into a caller's buffer (the 0 B `Matches` gate, FL-P1) |
+| `TextMatcher` | YFex.Localization | type forward; adds `Matches(tokens, candidateFolded)`, the yes/no half of `TryScore` without the score |
+| `MatchRange(Start, Length)` | YFex.Search.Public | type forward; the one matched-run type |
+| ~~Localization's `TextMatch(Start, Length)`~~ | YFex.Localization | removed: the same thing as `MatchRange`, and its name is the filter's; `TryScore` fills a `List<MatchRange>` (breaking) |
+| ~~Search's `TextNormalization.Fold`, `Tokenize`~~ | YFex.Search | removed: copies of `TextFolding.Fold` and `TextMatcher.Tokenize`; `DigitsOnly` stays in Search |
+
+- **`TextMatch.Words` is `TextMatcher.Matches`**: the grid's search box, the filter, suggestion lists and Search agree on
+  every row. `Contains`, `StartsWith`, `EndsWith`, `Equals` use the same fold and an ordinal comparison.
+- **Search keeps ranking**: scores, frecency, format detectors, the orchestrator. A filter is a yes/no test that must also
+  become SQL; a score cannot become a `WHERE`.
+- Rejected: `TextMatch` in YFex.Search (contracts and the UI cannot reference an engine that pulls in Persistence);
+  folded `Matches` as a Localization extension (instance-member trap, incomplete `IFilter` in core); `TextMatch` in
+  Localization.
+
+**No regular expressions in `TextMatch`**: patterns are their own type, `TextPattern` (§3.1). Spreadsheet wildcards
+(`*`, `?`) belong to the Expressions filter dialect (⚑XS9).
 
 **Text.** `silva` contains; `=silva` equals; `silva*` starts with; `*silva` ends with; `~joão silva` all words; `!silva` not
 contains; `:exact` / `:case` suffix changes the folding; `|empty` as elsewhere. Same prefixes as the grid's filter row
@@ -178,8 +194,8 @@ contains; `:exact` / `:case` suffix changes the folding; `|empty` as elsewhere. 
 **JSON.** `"silva"` (contains), `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "equals": "x", "fold": "exact" }`,
 `{ "words": "joão silva" }`, `{ "not": { "contains": "teste" } }` (`"fold"`: `"folded"`, `"ignoreCase"`, `"exact"`).
 
-**In memory.** Folds the field once per row into a stack buffer (`FoldKeepingPositions` is reused by `YSearchHighlight` to
-mark the match), then ordinal search.
+**In memory.** Folds the field once per row into a stack buffer, then `TextMatcher.Matches` (`Words`) or an ordinal
+search (other modes); `YSearchHighlight` marks the same runs with `FoldKeepingPositions` and `MatchRange`.
 
 **SQL** (⚑FL19). Always a parameter, `%`/`_`/escape characters escaped in the value with an `ESCAPE` clause. Folded matching
 needs the database to fold: recommended is a **folded shadow column** maintained by YFex.Data's generated mapping
@@ -196,10 +212,75 @@ value one character at a time; such filters are refused (`filter.field.masked`),
 **Validation.** `filter.text.too-short` (cost guard: contains with fewer than N characters on a large source, 06 §7),
 `filter.field.masked`.
 
-## 4. `Presence` — empty or not (⚑FL23)
+### 3.1 Regular expressions: a type of their own (⚑FL67)
 
-`Presence.Missing`, `Presence.Present`, `Presence.Any` for a field whose type has no richer filter type (a note, a file, a
-JSON blob). Every other filter type already carries the empties bit (01 §9), so `Presence` is rarely needed.
+`TextMatch` stays without regular expressions; a query that accepts patterns says so in the parameter's type, as every
+other operator does: `TextPattern Code`, or a union `partial struct CodeFilter : IFilterUnion<TextMatch, TextPattern>` (03 §6.1).
+
+| Why not a `TextMatch` mode | |
+|---|---|
+| cost | no index can serve a pattern: a full scan in memory and in SQL; a mode would open every text parameter to it |
+| safety | catastrophic backtracking; in memory `TextPattern` runs with `RegexOptions.NonBacktracking` (linear time) and a length cap |
+| portability | every engine has its own flavor: a pattern must mean the same in .NET and in each dialect |
+| audience | power users, Studio, Datasets, data cleaning; a cost guard (06 §7) can still refuse it per query |
+
+- **A portable subset, validated when parsed** (`FilterProblem` `filter.pattern.unsupported`): literals, `.`, classes
+  (`[a-z]`, `\d`, `\w`, `\s`), quantifiers `* + ? {n,m}`, anchors `^ $`, alternation, groups. No backreferences,
+  lookaround, lazy or possessive quantifiers, which `NonBacktracking` refuses anyway. Options: ignore case; folded (runs
+  on the folded text, as `TextMatch`).
+- **SQL**: PostgreSQL `~` / `~*`, Oracle and MySQL 8 `REGEXP_LIKE`, SQL Server 2025 `REGEXP_LIKE`, SQLite a function
+  registered by YFex.Data (each to confirm in FL-P3). An engine without one gets a leftover: filtered in memory under the
+  declared row limit, or refused (05 §6).
+- **Text** `/^NF-\d{6}$/`, **JSON** `{ "pattern": "^NF-\\d{6}$" }`. Spreadsheet wildcards (`*`, `?`) stay in the Expressions
+  filter dialect (⚑XS9).
+
+### 3.2 Which columns get a folded copy, and names (⚑FL19, ⚑FL68, ⚑FL69)
+
+**The folded copy is chosen by the column's type**, never by hand (⚑FL68): YFex.Data's generated mapping adds
+`<column>_folded` (and its migration) for every column whose type implements core `ISearchableText`, and writes it on
+insert and update from the value's `SearchText`.
+
+| Column type | Folded copy | Why |
+|---|---|---|
+| `string` | only with `.Searchable()` in the mapping | most strings are codes, notes, JSON |
+| a value object implementing `ISearchableText` | yes, automatically | names, trade names, product descriptions are what people search |
+| `FullName`, `LegalName`, `TradeName`, `BusinessName`, `PartyName` (YFex.Domain) | yes: they implement it | — |
+
+- The filter-record generator sees each field's type: a `TextMatch` or `NameMatch` parameter on a field with no folded
+  copy is a warning ("dialect fallback, no index").
+- `ISearchableText` (core): `string SearchText { get; }`, the text that is folded: "given middle family" for a person,
+  "legal trade" for a company with a trade name. Writes that bypass the mapping need a trigger (YFex.Data's job).
+
+**Name types** (⚑FL69, request to YFex.Domain), each formatting and parsing per culture through its `IFormatProvider`:
+
+| Type | Today (YFex.Domain) | Proposed |
+|---|---|---|
+| `FullName` (pessoa física) | `Given`, `Middle`, `Family`, `Display`, `Sortable`, `Initials`; parses "Given … Family" and "Family, Given" | particles (da, de, do, das, dos, e; van, von, de la) kept lower case and skipped in initials and search; `FirstName`; `ShortName` ("João S."); `Abbreviate(maxLength)` ("João P. A. da Silva", NF-e's 60 characters); title case from all-caps input; suffixes (Filho, Neto, Júnior, Jr., III) |
+| `CompanyName` | one string, `WithoutSuffix` (LTDA…) | split into `LegalName` (nome empresarial / razão social; legal name) with a parsed `LegalForm` (Ltda, S.A., SLU, MEI; Inc., LLC, Corp.), `TradeName` (nome fantasia; "doing business as"), and `BusinessName { Legal, Trade }` whose `Display` is the trade name when present |
+| `PartyName` | union `FullName` \| `CompanyName` | union `FullName` \| `BusinessName` |
+| `Salutation` | — | Sr., Sra., Srta., Dr., Dra., Prof.; Mr., Mrs., Ms., Mx., Dr.: chosen per person, not derived from the name; texts per language from YFex.Localization; `FormalName(name, salutation)` → "Sr. João da Silva", "Mr. Smith" |
+
+Interfaces on each: `IValueObject`, `IEquatable`, `IComparable` on `Sortable` with the culture's collation, span and
+UTF-8 parse/format with format letters (`D` display, `S` sortable, `I` initials, `F` first name, `A` abbreviated, `L` legal,
+`T` trade), a `[JsonConverter]`, `ILogValue` and `[Sensitive]` for person names (personal data, ⚑FL59), `IRawValue` for
+rules, `ISearchableText`.
+
+**Filters for names:**
+
+- `TextMatch` works unchanged over the folded copy.
+- **`NameMatch`** (core, over `ISearchableText`): words in any order; particles and legal forms ignored ("silva ltda" finds
+  "Padaria Silva Ltda"); initials ("j silva", "JS"); legal or trade name; later "sounds like" (Luiz/Luis, Souza/Sousa,
+  Thiago/Tiago, Felipe/Filipe: a Brazilian phonetic key, Metaphone for English) through a `<column>_phonetic` copy.
+  Text `~joao silva`; JSON `{ "name": "joao silva" }`.
+- `ValueSet<PartyNameKind>`: persons or companies only.
+- Grouping by the first letter of `Sortable` (the UI's section index).
+
+## 4. `EmptyMatch` — empty or not (⚑FL23)
+
+`EmptyMatch.Any` (default), `EmptyMatch.Empty`, `EmptyMatch.NotEmpty`, also written `Filter.Empty` / `Filter.NotEmpty`. Two
+jobs: the filter type of a field with no richer filter type (a note, a file, a JSON blob), and the shortcut every other
+filter type converts from (01 §9). Named like `TextMatch`, `FlagsMatch`, `SetMatch`; formerly `Presence`, which read as
+"attendance" rather than "has a value".
 Text `empty` / `!empty`; JSON `"empty"` / `"present"`; SQL `IS NULL` (`OR col = ''` for text columns, as
 `FilterOperator.IsEmpty` says); UI: a three-way toggle.
 
@@ -209,7 +290,7 @@ Text `empty` / `!empty`; JSON `"empty"` / `"present"`; SQL `IS NULL` (`OR col = 
 are closed. It is also the **bucket definition** for histograms and group-by bands.
 
 ```csharp
-new ProductSearch(Price: [(0m, 50m), (100m, 200m)]);             // collection expression of tuples → ranges → bands
+new ProductSearch(Price: [ValueRange.Between(0m, 50m), ValueRange.Between(100m, 200m)]);   // collection expression of ranges → bands
 new ProductSearch(Price: !ValueRange.Between(new Money(10), new Money(20)));   // outside 10..20
 var bands = RangeSet.Buckets(new Money(0), new Money(50), new Money(100), new Money(500));
 // [0, 50), [50, 100), [100, 500), [500, ∞): an Excel-style histogram (06 §2)
@@ -262,9 +343,10 @@ Not for child **rows** with several fields: that is `Related<TFilter>` (04 §5).
 | enum | `ValueSet<TEnum>` | `FlagsMatch<TEnum>` for `[Flags]` |
 | id / code value object (`StoreId`, `Sku`) | `ValueSet<T>` | `HierarchyFilter<T>` (04 §4) |
 | `string` | `TextMatch` | `ValueSet<string>` (exact codes, ordinal) |
+| name types (`FullName`, `BusinessName`, `PartyName`) | `NameMatch` (§3.2) | `TextMatch` |
 | `bool` | `bool?` | — |
 | list of scalars | `SetMatch<T>` | — |
 | child rows | `Related<TFilter>` (04 §5) | — |
 | actor stamp / actor reference | `ActorFilter` (YFex.Actors, 04 §1) | `ValueSet<ActorReference>` |
 | `TenancyPath` | `ScopeFilter` (04 §2) | — |
-| anything else | `Presence` | — |
+| anything else | `EmptyMatch` | — |

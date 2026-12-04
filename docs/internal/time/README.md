@@ -1,11 +1,11 @@
 # YFex.Time — Design
 
-> Status: building 2026-10-05 · prefix ⚑T1–T17 · open 1 · next user
+> Status: building 2026-10-05 · prefix ⚑T1–T18 · open 2 · next user
 > Kind: infrastructure library · Repos: YFex, YFex.Time, YFex.Messaging, YFex.Fiscal, YFex.Devices, YFex.Web · Origin: 2026-10-04, authorization-consolidation Phase 3 (Q7) asked for one reusable trusted-time service instead of a clock inside YFex.Offline
 
 ## Now
 
-- incoming: ⚑T17 ← ⚑FL26
+- incoming: ⚑T17, ⚑T18 ← ⚑FL26
 - todo: ecosystem fit rows for the libraries the design does not name yet
 
 ## Goal
@@ -25,6 +25,7 @@ YFex.Offline's, the site and peer sources YFex.Installations' (03).
 | [01-consumers-and-shape.md](01-consumers-and-shape.md) | who needs trusted time, what a rollback is, core types, packages, what .NET gives, how "now" is computed, usage patterns |
 | [02-providers-and-acceptance.md](02-providers-and-acceptance.md) | every time source and its trust, pitfalls to test, user-visible scenarios, T-P1 acceptance |
 | [03-site-time.md](03-site-time.md) | the site broker as time server, the site time table, peers, central (instructions for YFex.Offline) |
+| [04-calendars.md](04-calendars.md) | who needs a calendar (survey), how much logic, proposed `CalendarContext` and `YFex.Time.Calendars` |
 | [decisions.md](decisions.md) | every ⚑T decision |
 | [log.md](log.md) | what was built, when, tests, deviations |
 

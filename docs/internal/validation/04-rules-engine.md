@@ -245,11 +245,11 @@ into condition ids** for the trace ("not applied: requires Payment = CreditCard"
 /// A named, typed, versioned value a rule reads through RuleContext.Get. Default comes from code;
 /// layers allowed by EditableAt may override it (stored/versioned like tables, 05 §5). `guard`
 /// is a sealed bound: overrides outside it are rejected at publish and clamped+traced at evaluation.
-public sealed class RuleParameter<T>(string name, T @default, EditableAt editable = EditableAt.None, Bounds<T>? guard = null);
+public sealed class RuleParameter<T>(string name, T @default, EditableAt editable = EditableAt.None, Limits<T>? guard = null);
 
-/// [YFex core] (YFex/src/YFex/Values/Bounds.cs, namespace YFex) — inclusive [Min, Max] pair used for
+/// [YFex core] (YFex/src/YFex/Values/Limits.cs, namespace YFex) — inclusive [Min, Max] pair used for
 /// guards here and reusable for input limits / Composer facets (own type; System.Range is int-index only).
-public readonly record struct Bounds<T>(T Min, T Max);
+public readonly record struct Limits<T>(T Min, T Max);
 ```
 
 ## 4. Rule sets, stages, groups

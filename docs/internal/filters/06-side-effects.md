@@ -110,7 +110,7 @@ the row count and the sentence ("Sales — this month, store 7, total ≥ R$ 100
 
 ## 9. Privacy (⚑FL59)
 
-- A filter on a field the caller sees **masked** is refused, except `Presence`: contains, starts-with, equality and even
+- A filter on a field the caller sees **masked** is refused, except `EmptyMatch`: contains, starts-with, equality and even
   ranges let a caller probe a hidden value (`CPF starts with 1…`, `salary between 5 000 and 5 001`).
 - The generated record shape knows each parameter's field type; a field whose type is `[Sensitive]` is checked against the
   caller's masking (YFex.Privacy's classification). Violation `filter.field.masked`.
@@ -132,7 +132,7 @@ the row count and the sentence ("Sales — this month, store 7, total ≥ R$ 100
 | `ScopeFilter`, `HierarchyFilter<T>` | tree with "include below" |
 | `Related<T>` | nested group of the child record's editors |
 
-- Each editor edits the filter **value** (two-way binding to `ValueRange<Money>?` on the view model); the chip text is the
+- Each editor edits the filter **value** (two-way binding to `ValueRange<Money>` on the view model); the chip text is the
   sentence projection; the filter row's inline syntax is the compact text.
 - **The parameter form builds itself** from the record's generated `FilterShape` (04 §6): one editor per filter parameter,
   labels from the row's display names, required marks and limits from Validation (§7). Studio and the AI's "show me the
@@ -143,6 +143,27 @@ the row count and the sentence ("Sales — this month, store 7, total ≥ R$ 100
   grid's server mode sends a typed query through the translator (05 §6) instead of `FilterSpec`s with resolved dates
   (which loses "last 7 days" in saved views today). Breaking for `YFex.UI.Public`: request to the data grid plan.
 - `YSearchHighlight` marks matches with the same `TextMatch` and fold as the filter.
+
+### 10.1 Editors are built from the value inputs, and carry what the filter knows
+
+Each editor is generic over the field's value type and hosts the input that `YFormEditors` already registers for it
+(value inputs plan, YFex.UI): `YRangeFilterEditor<Money>` shows two `YMoneyInput`s, `YSetFilterEditor<Cpf>` searches with
+`YCpfInput`'s mask, `YRangeFilterEditor<Mass>` keeps the unit picker. A value type with an input gets every filter editor
+for it with no new control. Because the bound value is a filter, not a pair of loose values, the editor gets these styled
+properties:
+
+| Property | What it does | Comes from |
+|---|---|---|
+| `Value` (two-way) | the filter; Clear sets `default` | the view model (01 §5.1) |
+| `Modes` | which operators are offered (only "at least" and "between", only "contains") | the developer, or the parameter's validation |
+| `Limits` | out-of-range or too-long choices disabled (`MaxSpan` one year) | `Limits<T>`, the cost guards (§7) |
+| `Allowed` | options the caller may not see are not offered | the mandatory filter (04 §3) |
+| `Presets` | "this month", "last 30 days", aging bands, saved ranges | `Period`, `Aging` |
+| `Calendar` | the resolved preview ("this month = 1–31 Dec") and week start | `CalendarContext` (03 §1) |
+| `Facets` | counts beside each option or band | facet queries (§1) |
+| `ShowEmpty` | the "or empty" toggle | the empties bit (01 §9) |
+| `Display` | full editor, inline compact text (`100..500`) or chip | compact text (05 §5.1), sentence (05 §5.2) |
+| `Problem` | the inline error (inverted range, mixed currency) | `FilterProblem` (01 §10) |
 
 ## 11. Deep links and saved views (⚑FL61)
 
