@@ -197,9 +197,11 @@ sales = sales.Where(q.Date, s => s.Date, calendar);
 - **Apps declare their own unions** (⚑FL11, 03 §6.1).
 - **JSON of a union** is untagged and dispatched by the operator key: each filter type declares the keys it owns
   (`static abstract bool OwnsJsonKey(ReadOnlySpan<byte> key)`): `"this"` → `Period`, `">="` → range, `"olderThan"` →
-  `Aging`. A key two cases own is a compile-time diagnostic (⚑FL11). System.Text.Json in .NET 11 has
-  `[JsonUnion(TypeClassifier = typeof(...))]` with a pluggable `JsonTypeClassifierFactory` that picks the case when reading:
-  one `FilterKeyClassifier` could serve every filter union instead of a converter per union (FL-P0 spike, with AOT).
+  `Aging`. A key two cases own is a compile-time diagnostic (⚑FL11). System.Text.Json 11 treats every `IUnion` as a
+  union and picks the case by JSON value kind, which cannot tell two object-shaped filters apart; a custom
+  `JsonTypeClassifierFactory` that reads the first key picks the case **(checked)**, so one `FilterKeyClassifier` could
+  serve every filter union instead of a converter per union. Not yet checked: AOT, and writing the `NoFilter` default
+  (omitted, not `{}`).
 - Rejected: one catch-all `AnyFilter` type (loses the operator-in-the-type guarantee); boxing unions in core.
 
 ### 6.1 Writing an app's filter union (⚑FL11)
@@ -238,13 +240,24 @@ var rows = q.Seller switch                                         // only when 
 };
 ```
 
-- Core holds `NoFilter` and the markers `IFilterUnion<T1, T2>` … `IFilterUnion<T1, T2, T3, T4>`; `DateFilter` and
-  `InstantFilter` are written by hand in the same shape (core has no generator).
+- Two generators read the same declaration (⚑FL70): core's union generator writes the union itself (`IFilterUnion<A, B>`
+  is `IUnionCasesWithDefault<NoFilter, A, B>`: storage, `[Union]`, constructors, `TryGetValue`, equality), and
+  `YFex.Filters.Generator` writes the filter members (`Matches`, `Resolve`, `Covers`, text, `[JsonUnion]` with
+  `FilterKeyClassifier`). Core's `DateFilter` and `InstantFilter` use the union generator too.
+- JSON: `NoFilter` writes `null` and `FilterKeyClassifier` reads `null` back as `NoFilter`, so a default round-trips;
+  filter records also leave defaults out (`WhenWritingDefault`) **(checked, also under Native AOT)**.
 - A named type, not an alias: it keeps its name across assemblies, in errors, IntelliSense, docs, JSON Schema and the AI's
   tool schema; it can carry members and XML docs; `SellerFilter` and `BuyerFilter` with the same cases stay different
   types, so one cannot be passed for the other.
+- JSON goes through System.Text.Json's own union support (every `IUnion` is a union contract): the generated part only
+  adds `[JsonUnion(TypeClassifier = typeof(FilterKeyClassifier))]`, one core classifier that picks the case by the keys
+  each case owns. No converter per union and no metadata engine of our own: a JsonUnion-style engine (case list +
+  `(Type, object)` deconstructor + one generic implementation) boxes on every call, 24 B against 0 B for the generated
+  members **(checked)**, and still needs a generated union type for `switch` and the `NoFilter` default.
 - Generator diagnostics: not `partial`; a case that is not a filter type; two cases owning the same JSON key.
 - Alternatives considered: (A) a C# `partial union` declaration, whose default has no case ("no filter" becomes a `null`
-  arm the compiler does not require with non-nullable cases, and it boxes); (B) a core generic `FilterUnion<T1, T2>` named
+  arm the compiler does not require with non-nullable cases, and it boxes). Listing `NoFilter` as a case does not help:
+  `default` still has no case and the switch throws; a generator cannot add storage to it (CS9373), so it cannot remove the
+  boxing either (checked 2026-12-04); (B) a core generic `FilterUnion<T1, T2>` named
   by a `global using` alias (no generator, but the alias is per project and the type shows as
   `FilterUnion<ActorFilter, ValueSet<UserId>>` everywhere else).

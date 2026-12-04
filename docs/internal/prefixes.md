@@ -100,6 +100,7 @@ prefixes below predate that rule and keep their owner.
 | TE | decision | YFex/docs/internal/databases-and-backups | 2026-11-11 |
 | TN | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | UI | decision | YFex.UI/docs/plans/avalonia-components-plan.md | 2026-11-14 |
+| UN | decision, phase | YFex/docs/internal/unions | 2026-12-04 |
 | VI | decision | YFex.UI/docs/plans/value-inputs-plan.md | 2026-11-27 |
 | VT | decision | YFex.Domain/docs/value-types-plan.md | 2026-11-18 |
 | VX | decision, phase | YFex/docs/internal/axaml-vsix | 2026-07-27 |

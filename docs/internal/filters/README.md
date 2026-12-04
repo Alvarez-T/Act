@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL69 · open 45 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL70 · open 44 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
 - next: FL-P0 — answers to the decisions and three spikes (07 §1)
-- waiting on user: ⚑FL11, ⚑FL22, ⚑FL24–FL40, ⚑FL42–FL64, ⚑FL66–FL68 (⚑FL11 re-recommended, ⚑FL68 new, 2026-12-04, see log)
+- waiting on user: ⚑FL22, ⚑FL24–FL40, ⚑FL42–FL64, ⚑FL66–FL68
 
 ## Goal
 
@@ -118,6 +118,7 @@ Each owner's plan holds its request (the Change cell names where), except the la
 
 | ⚑ | Owner | Owner ⚑ | Change | Breaking | Needed by |
 |---|---|---|---|---|---|
+| ⚑FL70 | YFex core | ⚑UN1 | markers `IUnionCases<…>`, `IUnionCasesWithDefault<D, …>`, `NoFilter`, `DefaultCaseClassifier`; analyzer-only `YFex.Unions.Generator` (non-boxing unions, YFU diagnostics) referenced by core at build time; in the [unions design](../unions/README.md) | no | FL-P1 |
 | ⚑FL19, ⚑FL46, ⚑FL68 | YFex.Data | — | package `YFex.Data.Filtering`; dialect: array-parameter `IN` and the parameter limit, `LIKE` escaping, folded text (shadow column convention, collation/`unaccent` fallbacks), bitwise *and*, local time-of-day and weekday in a named zone, `FETCH … WITH TIES`, recursive descendants (later); mapping metadata: `Money` amount + currency columns, relations for `EXISTS`, list storage for `SetMatch`; in [data-schema README](../data-schema/README.md) | no (additive) | FL-P3, FL-P7 |
 | ⚑FL18, ⚑FL49 | YFex.Localization | — | `FilterText` chips and sentences + built-in texts; `TextFolding` and `TextMatcher` move to core, the span `TextMatch` becomes core `MatchRange`; in [localization README](../localization/README.md) | yes (namespaces move; `TextMatch` span renamed to `MatchRange`) | FL-P1, FL-P5 |
 | ⚑FL39, ⚑FL50 | YFex.Expressions | — | `FilterExpr.ToExpr` / `TryFromExpr`; date functions (`startOfWeek/Month/Quarter/Year`, `addDays/Months`, `today()` in a zone); field-vs-field stays in the filter dialect; in [expressions README](../expressions/README.md) | no | FL-P5 |

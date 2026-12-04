@@ -1,5 +1,16 @@
 # Filter value types — Log
 
+## 2026-12-04 · ⚑FL70 · built
+
+- Built: the user chose generated unions for the whole ecosystem (⚑FL70: core markers `IUnionCases<…>`,
+  `IUnionCasesWithDefault<D, …>`, `YFex.Unions.Generator` in the YFex repo) and decided ⚑FL11 on top of it. Rules for
+  telling generated unions from C# unions written in the yfex-csharp skill (§ Generated unions) and all-projects.
+- Decisions: ⚑FL11, ⚑FL70
+- Tests: System.Text.Json 11 with a hand-written union of the generated shape, reflection and source-generated context,
+  and Native AOT (`dotnet publish -r win-x64`, 0 trim/AOT warnings): every `IUnion` serializes with no code; a default
+  case is written `{}` and does not read back unless it writes `null` and a classifier maps `null` to it; a case type with
+  its own converter makes the built-in classifier ambiguous (SYSLIB1227); `WhenWritingDefault` omits unset properties.
+
 ## 2026-12-04 · ⚑FL12 · built
 
 - Built: the user decided ⚑FL12 (`FilterTerm`, the SQL builder's verb `Filter`) and ⚑FL69 (name types, `NameMatch`).

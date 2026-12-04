@@ -12,19 +12,46 @@ You already know the syntax of these features. This file covers only YFex's choi
 | Situation | Use |
 |---|---|
 | Related cases in one assembly (states, results, commands of one family) | `closed` record hierarchy. JSON: `[JsonPolymorphic(InferClosedTypePolymorphism = true)]` on the base. |
-| Cases are unrelated existing types, cold path | `union` declaration (`partial` when a generator adds members). JSON: `[JsonUnion]` (writes the active case untagged); `[JsonUnion(TypeClassifier = typeof(...))]` takes a `JsonTypeClassifierFactory` that picks the case when reading. |
-| Hot path, or value-type cases in infrastructure | custom `[Union]` struct: `HasValue` plus one `TryGetValue(out T)` per case, or a nested `IUnionMembers` provider interface |
+| Cases are unrelated existing types, cold path, always built with a case (results with record cases) | C# `union` declaration (`partial` when a generator adds members). JSON: built in since .NET 11 (below). |
+| Value-type cases, a hot path, or a `default` that must be a real case | **generated union**: `readonly partial struct X : IUnionCases<A, B>` or `: IUnionCasesWithDefault<D, A, B>` (below) |
 | Numeric codes or flags | `enum` (closed enums are not in the language yet) |
 
-Switch exhaustively, with no discard arm, so a new case breaks the build. On a union, also write the `null =>` arm: the default value has no case (below).
+Switch exhaustively, with no discard arm, so a new case breaks the build. On a union whose `default` has no case, also write the `null =>` arm (below).
+
+### Generated unions: how to tell them apart and how to write them
+
+Decided 2026-12-04 ([unions design](../../../internal/unions/README.md), ⚑UN1): a generator in the YFex repo writes non-boxing unions
+from a one-line declaration.
+**Not built yet**: until it ships, hand-write new ones in the shape of "Minimal non-boxing union" below.
+
+| | C# union (the language feature) | Generated union (YFex) |
+|---|---|---|
+| You write | `public partial union Pet(Cat, Dog);` | `public readonly partial struct Pet : IUnionCases<Cat, Dog>;` |
+| Keyword | `union` | `struct` + a marker interface from core |
+| Storage | one `object` field: value-type cases box | one field per case and a tag: no boxing |
+| `default` | no case (`Value` null) | `IUnionCases<…>`: no case; `IUnionCasesWithDefault<D, …>`: the case `D` |
+| Missing "no case" arm | silent; throws at run time | `IUnionCases`: YFex analyzer error YFU0001; with a default: CS8509 names `D` |
+| JSON | automatic (System.Text.Json) | automatic, plus the classifier the generator adds (below) |
+
+Rules:
+- Declare it `readonly partial struct`, with no instance fields of your own: the generator owns the storage, the
+  constructors, `[Union]`, `Value`, `HasValue`, `TryGetValue`, equality and `ToString`. Static members, methods and XML docs
+  are yours.
+- Never put a marker on a `union` declaration, never add `[Union]` or `IUnion` yourself to a generated union, and never
+  hand-write a new `[Union]` struct once the generator exists (existing ones move when they are touched).
+- Pick the default on purpose: `IUnionCasesWithDefault<D, …>` when `default` means something (`NoFilter`, `Pristine`);
+  `IUnionCases<…>` when `default` means "not set" and must be handled or refused (results, verdicts, fail-closed).
+- Each case is its own type; name the union after what it holds (`SellerFilter`, `Verdict`), never `AOrB`.
+- Libraries add their own marker on top: filters' `IFilterUnion<A, B>` is `IUnionCasesWithDefault<NoFilter, A, B>`,
+  and `YFex.Filters.Generator` adds the filter members to the same declaration.
 
 Traps:
 - `closed` is not transitive. Mark intermediate bases `closed` too. It implies `abstract` and can't be combined with `sealed`, `static` or `abstract`.
 - A union declaration boxes value-type cases. Never read `Value` of a custom union on a hot path.
-- `default` of a union has a null `Value`. The compiler asks for a `null =>` arm (CS8655) only when `Value` may be null: the union is nullable (`U?`) or a case type is (`union U(A?, B)`). With non-nullable cases a switch without `null =>` compiles silently and throws `SwitchExpressionException` on the default value (docs; checked, .NET 11.0.100). Write the `null =>` arm anyway; the docs prefer it to `_`/`var`, which would also swallow new cases.
+- `default` of a union has a null `Value`. The compiler asks for a `null =>` arm (CS8655) only when `Value` may be null: the union is nullable (`U?`) or a case type is (`union U(A?, B)`). With non-nullable cases a switch without `null =>` compiles silently and throws `SwitchExpressionException` on the default value (docs; checked, .NET 11.0.100). Nullable analysis does not help: a union is a struct, so an unset union property gets no CS8618 and `U u = default;` no warning, even with every analyzer on (checked). Write the `null =>` arm anyway; the docs prefer it to `_`/`var`, which would also swallow new cases.
 - To make the default a real case instead, only a custom union can: a case type for it (one-parameter constructor, `TryGetValue`, tag 0), `HasValue => true`, and `Value` returning that case at default, because `HasValue`/`TryGetValue` must agree with `Value`. A switch missing that arm gets CS8509 (checked).
 - A `union` declaration generates only the case constructors and `Value`: no `HasValue`/`TryGetValue`, so every match reads the boxed `Value` (checked by reflection).
-- A `union` declaration may be `partial`, generic and have a body: methods, conversion operators, constructors chaining to `this(...)` (checked). Not allowed: instance fields, auto-properties, field-like events, public one-parameter constructors.
+- A `union` declaration may be `partial`, generic and have a body: methods, conversion operators, constructors chaining to `this(...)` (checked). Not allowed: instance fields (CS9373), auto-properties, field-like events, public one-parameter constructors. So a generator cannot give a `union` declaration non-boxing storage, and a parameterless constructor `: this(new NoCase())` makes `new U()` a case but `default` (unset properties, arrays, `default(U)`) stays empty (checked).
 - Cases come only from public one-parameter constructors (or a provider's `Create` methods): a pattern on a type with only a `TryGetValue` gives CS8121. A user-defined implicit conversion is not a case, wins over the union conversion, and union conversions never chain with user-defined ones (`Money` → range → union does not compile).
 - Union member providers (nested `IUnionMembers`) are documented; the April 2026 preview did not implement them. Compile one before relying on it.
 - A provider-based custom union still needs `[Union]` on the type, otherwise CS8121.
@@ -36,7 +63,22 @@ Traps:
 - There is no `as` on a union (CS0039). Use `u is Case c` or `u.Value as Case`.
 - `var r = cond ? caseA : caseB` has no type (CS0173). Give it the union as target type (`Result r = cond ? …`) or split into `if`s.
 
-Minimal non-boxing union:
+JSON of unions (System.Text.Json 11.0, checked 2026-12-04; nothing of it in .NET 10):
+- Every `IUnion` type is a union contract (`JsonTypeInfoKind.Union`) with no attribute: `union` declarations and hand-written `[Union]` structs alike. `[JsonUnion]` is only needed to set `TypeClassifier`.
+- Writing: the active case, untagged (`{"Name":"Tom","Lives":9}`, `5`, `"x"`); a union with no case writes `null`, and `null` reads back as no case.
+- Reading: the built-in `JsonUnionTypeStructuralClassifier` picks the case by JSON value kind (number, string, object, array…). Two cases of the same kind (two record cases are both objects) fail with `JsonException` at run time and warning SYSLIB1227 in a source-generated context. Then give `[JsonUnion(TypeClassifier = typeof(MyFactory))]`: a `JsonTypeClassifierFactory` returning a `JsonTypeClassifier` delegate (`ref Utf8JsonReader` → case `Type`, reading a copy of the reader).
+- Works in a `JsonSerializerContext`. The contract passes cases as `(Type, object)`, so value-type cases box during serialization. AOT not checked.
+- Generated unions get JSON with no code of their own (checked with a hand-written struct of the same shape, also under
+  Native AOT with a `JsonSerializerContext`, 0 trim/AOT warnings). The generator adds only `[JsonUnion(TypeClassifier = …)]`:
+  - `IUnionCases<…>` whose cases differ in JSON kind (number, string, object…): nothing; the built-in classifier reads them.
+  - cases of the same JSON kind (two records are both objects): a classifier is required; the generator warns at the
+    declaration, as SYSLIB1227 does only in source-generated contexts.
+  - `IUnionCasesWithDefault<D, …>`: the default case writes `null` (its own converter, as `NoFilter` has) and a core
+    `DefaultCaseClassifier` reads `null` back as `D`. Without them `D` is written as `{}`, which does not read back.
+  - A property never set reads back as `default`; `JsonIgnoreCondition.WhenWritingDefault` leaves it out when writing.
+- How it is built: one generic `JsonUnionConverter<T>` does all the JSON work from a metadata object (`JsonUnionInfoValues<T>`: case list, a constructor `(Type, object) → T`, a deconstructor `T → (Type, object)`, the classifier). The JSON source generator emits only that metadata; without it `DefaultJsonTypeInfoResolver` builds the same by reflection, reading cases through `TryGetValue` when the union has it. To change how a union's JSON reads, plug a classifier; don't write a converter.
+
+Minimal non-boxing union (the shape the generator writes; hand-write it only until the generator ships):
 
 ```csharp
 [Union]

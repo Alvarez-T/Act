@@ -30,6 +30,7 @@ Read this file in full before designing a library, a phase or a feature, and che
 | Discoverable actions for search and AI | `YFex.Capabilities` | [`YFex.Capabilities/README.md`](../../../YFex.Capabilities/README.md) |
 | Provider-neutral search orchestration | `YFex.Search` | [`YFex.Search/AGENTS.md`](../../../YFex.Search/AGENTS.md) |
 | Filter values on queries: the types (`ValueRange<T>`, `ValueSet<T>`, `TextMatch`, `Period`…) in core `YFex.Filters`; the in-memory engine, filter-record generator and State/Cqrs integrations in the repo | `YFex.Filters` (design proposed) | [`YFex.Filters/README.md`](../../../YFex.Filters/README.md), [`filters/README.md`](../internal/filters/README.md) |
+| Generated non-boxing unions (`IUnionCases<…>`, `IUnionCasesWithDefault<D, …>`), their analyzer and JSON classifier | core markers + `YFex.Unions.Generator` in the YFex repo (design approved, not built) | [`unions/README.md`](../internal/unions/README.md), yfex-csharp skill § Generated unions |
 | Remote file stores (FTP/FTPS, SFTP, S3, Azure Blob, shared folders) and partner file exchange | `YFex.Files` (planned, design proposed) | [`files/README.md`](../internal/files/README.md) |
 | Outbound HTTP API clients, per-scope endpoints and credentials | `YFex.Web` | [`YFex.Web/docs/README.md`](../../../YFex.Web/docs/README.md) |
 | Keys, cryptographic bytes, signatures, certificates | `YFex.Cryptography` | [`YFex.Cryptography/README.md`](../../../YFex.Cryptography/README.md) |
