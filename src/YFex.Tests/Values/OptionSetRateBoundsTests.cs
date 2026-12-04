@@ -107,16 +107,16 @@ public class RateTests
     }
 }
 
-public class BoundsTests
+public class LimitsTests
 {
     [Fact]
     public void ContainsClampIntersect()
     {
-        var b = new Bounds<int>(1, 12);
+        var b = new Limits<int>(1, 12);
         b.Contains(12).Should().BeTrue();
         b.Contains(13).Should().BeFalse();
         b.Clamp(20).Should().Be(12);
-        b.Intersect(new Bounds<int>(6, 48)).Should().Be(new Bounds<int>(6, 12));
-        new Bounds<int>(5, 1).IsValid().Should().BeFalse();
+        b.Intersect(new Limits<int>(6, 48)).Should().Be(new Limits<int>(6, 12));
+        new Limits<int>(5, 1).IsValid().Should().BeFalse();
     }
 }
