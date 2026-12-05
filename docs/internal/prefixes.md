@@ -80,7 +80,7 @@ prefixes below predate that rule and keep their owner.
 | MO | decision, phase | YFex.UI/docs/plans/motion-review-plan | 2026-11-27 |
 | MOR | item | YFex.UI/docs/plans/motion-review-plan | 2026-12-04 |
 | N | decision | YFex/docs/internal/notifications | 2026-11-04 |
-| NA | decision | YFex.UI/docs/plans/navigatr-avalonia-plan.md | 2026-11-15 |
+| NA | decision, phase | YFex.UI/docs/plans/navigatr-avalonia-plan | 2026-11-15 |
 | NO | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | O | decision | YFex/docs/internal/offline | 2026-10-02 |
 | OF | decision | YFex/docs/internal/cluster | 2026-11-10 |
