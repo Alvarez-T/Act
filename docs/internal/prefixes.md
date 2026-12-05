@@ -47,7 +47,7 @@ prefixes below predate that rule and keep their owner.
 | FIR | item | YFex.UI/docs/plans/gallery-review-forms-indent | 2026-12-05 |
 | FL | decision, phase | YFex/docs/internal/filters | 2026-12-01 |
 | FM | decision, phase | YFex/docs/internal/forms | 2026-11-18 |
-| FY | decision | YFex.UI/docs/plans/pop-out-review-plan.md | 2026-11-24 |
+| FY | decision | YFex.UI/docs/plans/pop-out-review-plan | 2026-11-24 |
 | G | decision | YFex.UI/docs/plans/mobile-adaptation-plan.md | 2026-11-27 |
 | GD | decision | YFex.AgentKit/experiments/p1e/hooks-test/fixture | 2026-12-03 |
 | GR | item, phase | YFex.UI/docs/plans/gallery-review-2026-11-28 | 2026-12-05 |
@@ -85,10 +85,11 @@ prefixes below predate that rule and keep their owner.
 | O | decision | YFex/docs/internal/offline | 2026-10-02 |
 | OF | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | OR | decision | YFex/docs/internal/tenancy | 2026-09-24 |
-| OV | decision | YFex.UI/docs/plans/pop-out-review-plan.md | 2026-11-24 |
+| OV | decision | YFex.UI/docs/plans/pop-out-review-plan | 2026-11-24 |
 | P | decision | YFex/docs/internal/privacy | 2026-10-02 |
 | PA | decision | YFex.UI/docs/plans/mobile-adaptation-plan.md | 2026-11-27 |
 | PE | decision | YFex/docs/internal/cluster | 2026-11-10 |
+| PO | phase | YFex.UI/docs/plans/pop-out-review-plan | 2026-12-05 |
 | PR | decision | YFex/docs/internal/databases-and-backups | 2026-11-11 |
 | PS | decision, phase | YFex.UI/docs/plans/posts | 2026-11-29 |
 | PV | decision, phase | YFex/docs/internal/provisioning | 2026-11-11 |
@@ -99,7 +100,7 @@ prefixes below predate that rule and keep their owner.
 | RV | decision | YFex.UI/docs/plans/avalonia-components-plan | 2026-11-14 |
 | RX | decision, phase | YFex/docs/internal/validation | 2026-09-29 |
 | S | decision | YFex/docs/internal/forms | 2026-11-18 |
-| SH | decision | YFex.UI/docs/plans/pop-out-review-plan.md | 2026-11-24 |
+| SH | decision | YFex.UI/docs/plans/pop-out-review-plan | 2026-11-24 |
 | SK | decision, phase | YFex/docs/internal/search-capabilities | 2026-11-18 |
 | ST | decision, phase | YFex/docs/internal/state | 2026-11-19 |
 | T | decision | YFex/docs/internal/time | 2026-10-04 |
