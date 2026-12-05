@@ -48,7 +48,7 @@ prefixes below predate that rule and keep their owner.
 | FL | decision, phase | YFex/docs/internal/filters | 2026-12-01 |
 | FM | decision, phase | YFex/docs/internal/forms | 2026-11-18 |
 | FY | decision | YFex.UI/docs/plans/pop-out-review-plan | 2026-11-24 |
-| G | decision | YFex.UI/docs/plans/mobile-adaptation-plan.md | 2026-11-27 |
+| G | decision | YFex.UI/docs/plans/mobile-adaptation-plan | 2026-11-27 |
 | GD | decision | YFex.AgentKit/experiments/p1e/hooks-test/fixture | 2026-12-03 |
 | GR | item, phase | YFex.UI/docs/plans/gallery-review-2026-11-28 | 2026-12-05 |
 | GS | decision, phase | YFex.UI/docs/plans/gallery-shell-review | 2026-11-27 |
@@ -73,7 +73,7 @@ prefixes below predate that rule and keep their owner.
 | LP | decision, phase | YFex/docs/internal/documents | 2026-11-29 |
 | LZ | decision, phase | YFex/docs/internal/localization | 2026-11-20 |
 | M | decision | YFex/docs/internal/cryptography | 2026-10-03 |
-| MB | decision, phase | YFex.UI/docs/plans/mobile-adaptation-plan.md | 2026-11-27 |
+| MB | decision, phase | YFex.UI/docs/plans/mobile-adaptation-plan | 2026-11-27 |
 | MD | decision, phase | YFex.UI/docs/plans/posts | 2026-11-29 |
 | ME | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | MM | decision | YFex.Moments/docs/plan.md | 2026-11-30 |
@@ -87,7 +87,7 @@ prefixes below predate that rule and keep their owner.
 | OR | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | OV | decision | YFex.UI/docs/plans/pop-out-review-plan | 2026-11-24 |
 | P | decision | YFex/docs/internal/privacy | 2026-10-02 |
-| PA | decision | YFex.UI/docs/plans/mobile-adaptation-plan.md | 2026-11-27 |
+| PA | decision | YFex.UI/docs/plans/mobile-adaptation-plan | 2026-11-27 |
 | PE | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | PO | phase | YFex.UI/docs/plans/pop-out-review-plan | 2026-12-05 |
 | PR | decision | YFex/docs/internal/databases-and-backups | 2026-11-11 |
@@ -147,7 +147,7 @@ them to a new registered prefix and leaves `was <old id>` in the row. Counts per
 - E: owner `YFex/docs/internal/privacy`; also in `YFex/docs/internal/data-schema`
 - F: owner `YFex/docs/internal/files`; also in `YFex/docs/internal/cluster; YFex/docs/internal/cryptography; YFex/docs/internal/databases-and-backups; YFex/docs/internal/offline; YFex/docs/internal/privacy; YFex/docs/internal/provisioning; YFex/docs/internal/tenancy`
 - FI: owner `YFex.UI/docs/plans/gallery-review-forms-indent.md`; also in `YFex/docs/internal/databases-and-backups; YFex/docs/internal/tenancy`
-- G: owner `YFex.UI/docs/plans/mobile-adaptation-plan.md`; also in `YFex.UI/docs/plans/navigatr-avalonia-plan.md; YFex/docs/internal/audit; YFex/docs/internal/hosting; YFex/docs/internal/privacy; YFex/docs/internal/provisioning; YFex/docs/internal/validation`
+- G: owner `YFex.UI/docs/plans/mobile-adaptation-plan`; also in `YFex.UI/docs/plans/navigatr-avalonia-plan.md; YFex/docs/internal/audit; YFex/docs/internal/hosting; YFex/docs/internal/privacy; YFex/docs/internal/provisioning; YFex/docs/internal/validation`
 - GS: owner `YFex.UI/docs/plans/gallery-shell-review.md`; also in `YFex.UI/docs/plans/mobile-adaptation-plan.md`
 - H: owner `YFex/docs/internal/hosting`; also in `YFex/docs/internal/privacy`
 - HO: owner `YFex/docs/internal/cluster`; also in `YFex/docs/internal/databases-and-backups; YFex/docs/internal/provisioning`
