@@ -120,6 +120,7 @@ prefixes below predate that rule and keep their owner.
 | YFEX | decision | YFex/docs/internal/state | 2026-11-19 |
 | YFP | decision | YFex/docs/internal/privacy | 2026-10-02 |
 | YFV | decision | YFex/docs/internal/validation | 2026-09-29 |
+| YS | decision, phase | YFex.UI/docs/plans/ystripchart-improvements | 2026-12-05 |
 | Z | decision | YFex/docs/internal/authorization-consolidation | 2026-10-02 |
 
 ## Reused prefixes
