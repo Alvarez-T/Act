@@ -1,4 +1,4 @@
-# Brief: shared rules for the AO-P1 sessions
+# Shared: rules for the AO-P1 sessions
 
 Three sessions run at the same time: AO-P1a (navigation), AO-P1b (builds and tests), AO-P1c (owner agents).
 

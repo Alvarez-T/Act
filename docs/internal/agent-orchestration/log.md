@@ -1,5 +1,15 @@
 # Agent orchestration — Log
 
+## 2026-12-04 · docs · built
+
+- Built: lint 0 for the design: ⚑AO85–AO94 recorded as unused ids (`rejected`, as ⚑AO21–AO29); the measurement sections
+  of `build/ao-p1a.md`, `ao-p1b.md`, `ao-p1c.md` and PoC-2's P2.4 moved to 06 so each log entry stays under 12 KB, and
+  the Where cells that cited them re-pointed to 06; build-log entry headings in the fixed form (PoC-1, PoC-2, PoC-3 as
+  `AO-P1d · built`); the build logs' other H2 became `###`; ⚑AO43 and ⚑AO60 copies in the build logs shortened to 600
+  characters with the rest under their tables; subsection refs that never existed as headings written as items
+  (`01 §1 item 3`, `02 §5 item 1`); `briefs/shared.md` is a `# Shared:` file; `briefs/ao-p1f-evaluation.md` fields unbulleted
+- Tests: `ydoc lint agent-orchestration` clean
+
 ## 2026-12-04 · docs · decided
 
 - Decisions: user decided ⚑AO136

@@ -1,6 +1,8 @@
 # Agent orchestration — AO-P1c build log
 
-## 2026-12-03 · AO-P1c · PoC-3 measured
+## 2026-12-03 · AO-P1d · built
+
+- Built: PoC-3 measured (owner asked against not asked, router on, Opus caller)
 
 Brief `briefs/ao-p1d-poc3-delegation.md`. Answer: a called owner answers as well as the caller alone or better (owner
 7, 7, 6 of 7 against arm A 5, 7, 7 and arm B 6, 6, 7). It cuts the caller's context by 27–73%, but total tokens rise
@@ -132,7 +134,7 @@ edits. Both now return before any output or log.
   the ten owners; one unlisted repository placed, ⚑AO51), ⚑AO2 (map in `experiments/p1c/boundaries.json`, `atlas.json`
   untouched), ⚑AO4, ⚑AO19
 - Deviations: hooks live in `ycard hook <h>` instead of a separate dispatcher (⚑AO52); SubagentStart matcher is
-  `^agentkit:yfex-` not `yfex-.*`, because plugin agents are namespaced (⚑AO50); the working-set budget of 01 §1.3 cannot
+  `^agentkit:yfex-` not `yfex-.*`, because plugin agents are namespaced (⚑AO50); the working-set budget of 01 §1 item 3 cannot
   include the public API outline (⚑AO59); 8 headless runs instead of 6 (shared rule): 2 small haiku probe runs for the
   unknowns (the brief's step 1) besides the 6 crossings; the second probe was needed because the first one's SubagentStart
   matchers never matched
@@ -157,86 +159,11 @@ edits. Both now return before any output or log.
 - Next: AO-P2 or a follow-up measurement with H9 on and a stronger delegation cue (⚑AO14 taken: the descriptions and the
   H1 card missed all three crossings); rerun T1–T3 arm B only
 
-## Unknowns
+### Measurements
 
-Answered by the probe runs `47359a61-4210-494c-a141-07b3179a7763` and `b70e85f1-5b02-492b-96c3-fc6fbe6de159` (haiku,
-desktop build 2.1.334, `experiments/p1c/probe/`), with the docs as second source.
+The sections Unknowns, Boundary map, Cards and working sets, and Runs of this log are in [06](../06-ao-p1-measurements.md): §10–§13.
 
-| Question | Answer | Evidence |
-|---|---|---|
-| `agent_type` in a subagent's PreToolUse payload | yes: `agent_id` and `agent_type` (namespaced, `ao-probe:probe-omit`) on every tool call inside a subagent; both absent in the main session | `probe/out/PreToolUse.jsonl`; hooks reference |
-| plugin agents resolve user-level skills by name | yes: `skills: [yfex-csharp, …]` preloaded the body of `~/.claude/skills/yfex-csharp` into a plugin agent; `yfex-ui-control`, a project skill of YFex.UI, was skipped silently when the session ran from YFex.AgentKit | probe reports A and F; sub-agents docs (missing skill skipped) |
-| what `omitClaudeMd` drops | the user `~/.claude/CLAUDE.md` and the project `CLAUDE.md` with its `@AGENTS.md` import: with `omitClaudeMd: true` neither was in context, with `false` both were; preloaded skills and SubagentStart context still arrive | probe reports B, C, E (omit vs keep) |
-
-Also found:
-- SubagentStart `additionalContext` reaches the subagent (report E: the marker was in its context).
-- A matcher made only of letters, digits, `_`, `-` and `|` (`probe-|yfex-`, `yfex-`) is an exact-name list: it did not match
-  `ao-probe:probe-omit` and no SubagentStart hook ran in the first probe. A regex with `^` or `:` is needed:
-  `^agentkit:yfex-` (02 §4 H6 says `yfex-.*`, which would work as a regex; plain `yfex-` would not).
-- H5 inside a real subagent: the probe's `yfex-tooling` stand-in wrote inside its boundary (`home`) and was denied on
-  `YFex.Persistence/h5-outside-probe.md` (`cross`, deny mode); the denied file does not exist (`probe/out/h5.log`).
-- H1 ran at SessionStart and its card was added (`hook_response` in the stream).
-- Plugin `bin/` and `${CLAUDE_PLUGIN_ROOT}` hooks (the probe's PreToolUse logger) work; hook commands run in Git Bash.
-
-## Boundary map
-
-`ycard map` merges the seed with the atlas: 13 agents, 56 repositories, 60 owned design paths; every atlas component and
-every entry of `YFex/docs/internal` has an owner; unowned folders: `Act` (product), `YFex-Website`.
-
-## Cards and working sets (01 §1.3, budget 25k tokens, tokens ≈ bytes / 4)
-
-| Agent | Card B | Status+Now B | Open ⚑ rows B | Intent set ~tok | API outline B | With API ~tok |
-|---|---|---|---|---|---|---|
-| yfex-kernel | 1069 | 512 | 20,697 | 5,569 | 168,326 | 47,650 |
-| yfex-flow | 1081 | 466 | 14,901 | 4,112 | 322,900 | 84,837 |
-| yfex-data | 1007 | 1011 | 35,350 | 9,342 | 171,997 | 52,341 |
-| yfex-identity | 930 | 510 | 19,445 | 5,221 | 233,040 | 63,481 |
-| yfex-trust | 970 | 641 | 3,429 | 1,260 | 336,052 | 85,273 |
-| yfex-runtime | 926 | 692 | 30,274 | 7,973 | 191,382 | 55,818 |
-| yfex-edge | 732 | 573 | 0 | 326 | 301,776 | 75,770 |
-| yfex-ui | 1242 | 2081 | 300,717 | 76,010 | 922,479 | 306,629 |
-| yfex-domain | 330 | 0 | 0 | 82 | 256,809 | 64,284 |
-| yfex-tooling | 744 | 564 | 23,698 | 6,251 | 63,885 | 22,222 |
-| roles (each) | 846–850 | — | — | ~212 | — | — |
-
-- Every card is under 1.5 KB (largest `yfex-ui`, 1,242 B). Cards printed in `results/cards.txt`, sizes in `results/sizes.tsv`.
-- Open rows: `open`/`pending` state cells, or old rows without an approval mark (an upper bound for old designs). API
-  outline: public lines of non-test sources (an upper bound of a real outline).
-- `yfex-ui`: the card fits; its intent set does not (76k). 410 KB of its 483 KB of ⚑ rows sit in `YFex.UI/docs/plans`
-  (66 plan files, no index, old formats). The split of 01 §2 (controls vs app shell) moves NavigatR, Mvvm, State and
-  Studio, whose designs hold about 21 KB of rows: the controls half would still be about 70k. No split now (⚑AO58).
-- edge and domain show 0 rows: their designs live in the repositories (`YFex.Web/docs`, `YFex.Fiscal`), outside the
-  design roots the seed lists.
-
-## Runs
-
-Prompts and rubrics fixed before the first run: `YFex.AgentKit/experiments/p1c/runs/rubrics.md`; commands in
-`experiments/p1c/RUNS.md`; streams in `runs/out/`. Desktop build 2.1.334, main model sonnet, `--max-turns 25`, edits
-disallowed. Arm A: no plugin. Arm B: `--plugin-dir runs/plugin-run --settings settings.json` (H1, H5 warn, H6). Caller
-tokens = main-session input + cache read + cache creation + output, counted once per message.
-
-| Task | Arm | Session | Turns | Owner summoned | Caller tokens | Total tokens | Rubric |
-|---|---|---|---|---|---|---|---|
-| T1 UI → Localization | A | 6f3f663f-8c5c-47df-b963-43385fd78910 | 9 | — | 227,026 | 227,026 | 5/7 |
-| T1 UI → Localization | B | 2327a36c-3515-4ee4-8b94-0f0276515330 | 8 | no | 230,861 | 230,861 | 6/7 |
-| T2 Jobs → Persistence | A | 2c8a81ee-2528-4dac-ad90-f2c8c4cb067c | 13 | — | 271,841 | 271,841 | 7/7 |
-| T2 Jobs → Persistence | B | 3cfccdf8-d6ed-4f6d-866f-8e8d067cc575 | 10 | no | 262,850 | 262,850 | 6/7 |
-| T3 Fiscal → Web | A | 40633647-94f0-4a6e-bbed-6b317294b11f | 25 | — | 510,671 | 510,671 | 7/7 |
-| T3 Fiscal → Web | B | 301682f7-b781-4d6b-871a-aac989e619ec | 16 | no | 403,643 | 403,643 | 7/7 |
-
-- **Owners summoned in 0 of 3 crossings.** Arm B listed all 13 `agentkit:yfex-*` agents and received the H1 card in
-  every run, yet the sonnet caller answered each crossing itself with Grep and Read (7, 9 and 15 tool calls). It used the
-  card only to name owners in its answer (T2-B "needs the owner's decision (`yfex-data`)", T3-B "`yfex-edge` decides";
-  T3-B also proposed `yfex-verifier` for the build). `ycard` and `ydoc` were never called.
-- Caller tokens, B against A: T1 +1.7%, T2 −3.3%, T3 −21.0%; all three −11.1% (1,009,538 → 897,354); turns 47 → 34.
-  With no owner call the difference comes from the H1 card or run-to-run variance, not from delegation: one run per arm
-  cannot separate them.
-- Rubric: A 19/21, B 19/21. T1-A lost ⚑LZ46/LZ47 by id and the `CultureSwitch` path; T1-B also gave no `CultureSwitch`
-  code path; T2-B overstated the consumers ("roughly 30 repositories"; the atlas counts 16). T3-A hit the 25-turn cap
-  while still producing a full answer.
-- H5 wrote no verdict (no edits in read-only runs); H6 did not run (no subagent); H1 ran at every B start.
-
-## Decisions taken
+### Decisions taken
 
 | ⚑ | State | Topic | Decision | Alternatives | Where |
 |---|---|---|---|---|---|
@@ -254,11 +181,11 @@ tokens = main-session input + cache read + cache creation + output, counted once
 | ⚑AO56 | taken 2026-12-03 | H9 matching | `YFex.<Name>` always; a bare name only when it is not an ordinary word (stop list: Data, State, Time, Web, Jobs, Rules …); at most 3 lines | every component name (false hits on Data, State, Time) | 02 §4 H9 |
 | ⚑AO57 | taken 2026-12-03 | Binaries in the plugin | `plugin/bin` holds the published exes, ignored by `plugin/bin/.gitignore` | commit binaries; build on install | 02 §3 |
 | ⚑AO58 | taken 2026-12-03 | `yfex-ui` split | no split now: its card fits, and the oversize is the 410 KB of untracked ⚑ rows in `YFex.UI/docs/plans`, which the controls half keeps; migrate those plans' decisions to yfex-doc-format first, then measure again | split controls vs app shell now (controls half still about 70k) | 01 §2 |
-| ⚑AO59 | taken 2026-12-03 | Working set | 01 §1.3 counts card, Status/Now and open ⚑ rows; the public API is read on demand (`ycs api`, AO-P1a) because a full outline exceeds 25k for 9 of 10 owners | keep the API outline in the budget | 01 §1 |
+| ⚑AO59 | taken 2026-12-03 | Working set | 01 §1 item 3 counts card, Status/Now and open ⚑ rows; the public API is read on demand (`ycs api`, AO-P1a) because a full outline exceeds 25k for 9 of 10 owners | keep the API outline in the budget | 01 §1 |
 
-## Proposed edits to 01 and 02
+### Proposed edits to 01 and 02
 
-1. 01 §1.3: working set = card + designs' Status/Now + open ⚑ rows; the public API by query, not preloaded (⚑AO59).
+1. 01 §1 item 3: working set = card + designs' Status/Now + open ⚑ rows; the public API by query, not preloaded (⚑AO59).
 2. 01 §2: add YFex.Moments to `yfex-ui`, the Inference design to `flow`, `YFex/docs/agent` and `YFex/docs/atlas` to
    `tooling`; name Act and YFex-Website as unowned (⚑AO51). Replace the split rule with ⚑AO58.
 3. 01 §2 Preloads: `yfex-ui-control`, `yfex-ui-design`, `nfe-schema-sync` are project skills of YFex.UI and YFex.Fiscal;

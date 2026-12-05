@@ -15,7 +15,7 @@ Do:
 3. `ycard` (≤ 1.5 KB per owner, from the map, each design README's Status line and `## Now`, the repositories' `AGENTS.md` paths) and `ydoc` (a ⚑ row, a phase row, a design's Status and Now, by the indexer spec), both AOT.
 4. Hooks H1, H5 (warn mode), H6 and H9 (off by default) in `experiments/p1c/`.
 5. Before any run, write a rubric for each task. Then 3 real crossings, with and without the plugin, at most 6 headless runs: a YFex.UI task that needs Localization's intent; a Jobs task that needs a Persistence change; a Fiscal task that needs a Web client. Record: owner summoned yes/no, caller tokens, total tokens, rubric score.
-6. Measure each card's size against the 25k working-set budget of 01 §1.3; say whether `yfex-ui` needs the split of 01 §2.
+6. Measure each card's size against the 25k working-set budget of 01 §1 item 3; say whether `yfex-ui` needs the split of 01 §2.
 Decide: take-recommendation for ⚑AO5, ⚑AO6, ⚑AO7, ⚑AO13, ⚑AO14 and new ⚑AO50–AO59, recorded as `taken` in `build/ao-p1c.md`; ask before moving more than one repository between boundaries (⚑AO1)
 Don't touch: per shared.md; `atlas.json`; the folders of AO-P1a and AO-P1b
 Commit: none; push: no

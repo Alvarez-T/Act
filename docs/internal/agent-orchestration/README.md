@@ -29,6 +29,7 @@ Not: rule content or delivery (that is [agent-rules](../agent-rules/README.md));
 | [03-ao-p1-report.md](03-ao-p1-report.md) | what AO-P1a–c and the proof round (PoC-1–4) showed, what is proven live, answers to the user's questions, what is left |
 | [04-markdown-lint.md](04-markdown-lint.md) | what `ydoc lint` checks, and the skill changes B1–B7 it proposes |
 | [05-evaluation.md](05-evaluation.md) | AO-P1f: whether each tool, hook and owner earns its place, net per average session |
+| [06-ao-p1-measurements.md](06-ao-p1-measurements.md) | the measurement sections of the AO-P1a–c build logs: RoselYn per tool, replays, hooks, A/B runs, cards, PoC-2 parallel builds |
 | [decisions.md](decisions.md) | every ⚑AO decision |
 | [log.md](log.md) | what was built, when, measurements |
 | [briefs/](briefs) | briefs of the AO-P1 sessions; their logs go to `build/` |
