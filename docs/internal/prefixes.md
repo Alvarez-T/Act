@@ -96,7 +96,7 @@ prefixes below predate that rule and keep their owner.
 | RA | decision | YFex/docs/internal/authorization-consolidation | 2026-10-02 |
 | RE | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | RP | decision, phase | YFex/docs/internal/documents | 2026-11-29 |
-| RV | decision | YFex.UI/docs/plans/avalonia-components-plan.md | 2026-11-14 |
+| RV | decision | YFex.UI/docs/plans/avalonia-components-plan | 2026-11-14 |
 | RX | decision, phase | YFex/docs/internal/validation | 2026-09-29 |
 | S | decision | YFex/docs/internal/forms | 2026-11-18 |
 | SH | decision | YFex.UI/docs/plans/pop-out-review-plan.md | 2026-11-24 |
@@ -107,7 +107,7 @@ prefixes below predate that rule and keep their owner.
 | TCR | item | YFex.UI/docs/plans/tabs-and-choices-review | 2026-12-04 |
 | TE | decision | YFex/docs/internal/databases-and-backups | 2026-11-11 |
 | TN | decision | YFex/docs/internal/tenancy | 2026-09-24 |
-| UI | decision | YFex.UI/docs/plans/avalonia-components-plan.md | 2026-11-14 |
+| UI | decision, phase | YFex.UI/docs/plans/avalonia-components-plan | 2026-11-14 |
 | UN | decision, phase | YFex/docs/internal/unions | 2026-12-04 |
 | VI | decision, phase | YFex.UI/docs/plans/value-inputs | 2026-11-27 |
 | VT | decision | YFex.Domain/docs/value-types-plan.md | 2026-11-18 |
@@ -169,6 +169,6 @@ them to a new registered prefix and leaves `was <old id>` in the row. Counts per
 - SH: owner `YFex.UI/docs/plans/pop-out-review-plan.md`; also in `YFex.UI/docs/plans/avalonia-components-plan.md`
 - T: owner `YFex/docs/internal/time`; also in `YFex/docs/internal/audit; YFex/docs/internal/installations`
 - TN: owner `YFex/docs/internal/tenancy`; also in `YFex/docs/internal/databases-and-backups; YFex/docs/internal/provisioning`
-- UI: owner `YFex.UI/docs/plans/avalonia-components-plan.md`; also in `YFex.UI/docs/plans/data-and-logic; YFex.UI/docs/plans/pop-out-review-plan.md`
+- UI: owner `YFex.UI/docs/plans/avalonia-components-plan`; also in `YFex.UI/docs/plans/data-and-logic; YFex.UI/docs/plans/pop-out-review-plan.md`
 - WE: owner `YFex/docs/internal/cluster`; also in `YFex/docs/internal/tenancy`
 - WZ: owner `YFex.UI/docs/plans/data-and-logic`; also in `YFex.UI/docs/plans/avalonia-components-plan.md`
