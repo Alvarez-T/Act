@@ -40,3 +40,11 @@ Options:
 1. (recommended) Register FT (decision) owned by YFex.Fiscal/docs/fiscal-tables.md
 2. Rename them when YFex.Fiscal's docs are migrated
 Answer:
+
+## YF-Q7 · 2026-12-05
+
+Question: pop-out-review-plan defines its own decisions ⚑UI134–UI170 and ⚑DG87–DG99 under prefixes owned by avalonia-components-plan (UI) and data-and-logic (DG); its migration kept the ids, so its decisions.md shows L-DC-4 gaps (UI1–UI133, DG1–DG86). Rename them to a new prefix of pop-out-review-plan (old ids kept as 'was ⚑UI134'), as the 2026-12-03 rule for reused prefixes says?
+Options:
+1. (recommended) Rename to a new prefix with 'was' notes, and update the designs and AGENTS.md that cite them
+2. Keep ⚑UI and ⚑DG ids and accept the L-DC-4 gaps
+Answer:
