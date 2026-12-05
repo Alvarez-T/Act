@@ -25,7 +25,7 @@ Columns: **C** = central. **B** = site broker while central is unreachable. **T�
 | **Tenancy scope** | any scope (by caller) | pinned to its site | pinned to its site | pinned | pinned |
 | **Events / live state** | Fusion compute + server-pushed events | pushes broker events to terminals (approval issued, budget changed, feed entry) | live | feed + broker events | local only. Events are notifications, not facts: they are **not** queued. Facts travel as commands |
 | **Jobs** (YFex.Jobs) | hub | ✘ (no app jobs on the broker) | runs its own `FailOpen` jobs | same | same; `FailClosed` jobs wait |
-| **Privacy** (YFex.Privacy) | vault, subject keys | no subject keys; cannot read sealed personal fields | — | seals new personal data for C (intake key, privacy 05 §5.5) | same |
+| **Privacy** (YFex.Privacy) | vault, subject keys | no subject keys; cannot read sealed personal fields | — | seals new personal data for C (intake key, [privacy 05 §5.5](../privacy/05-redaction-and-cryptography.md)) | same |
 | **Fiscal (NFC-e)** and other external services | — | — | direct | direct if internet is up (situation 2b) | contingency emission, transmission queued with **priority** ([08](08-sync-reconciliation-conflicts.md) §6) |
 
 ## 2. What the site broker process hosts

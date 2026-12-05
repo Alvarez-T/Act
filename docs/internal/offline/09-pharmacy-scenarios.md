@@ -4,7 +4,7 @@ Pharmacy **Farma Viva — Loja Centro** (`0=farmaviva/1=loja-centro`): `CAIXA-01
 `PC-GERENTE` (site broker, Windows service), `SiteTopology.SiteBroker`, `CentralFirst`. Business names are Portuguese and technical
 names English (YFex convention). Every scenario lists what each piece of this design does.
 
-## S1 — Saturday ISP outage, a normal afternoon
+## 1. S1 — Saturday ISP outage, a normal afternoon
 
 | Step | What happens | Design piece |
 |---|---|---|
@@ -14,7 +14,7 @@ names English (YFex convention). Every scenario lists what each piece of this de
 | 14:03 | NFC-e | the fiscal module emits in contingency (no internet); transmission queued in the `Deadline` lane |
 | 16:05 | modem back | revocations/bundles down, audit up, then 312 envelopes; review queue: 0 findings |
 
-## S2 — Discount above the limit, with and without the site broker
+## 2. S2 — Discount above the limit, with and without the site broker
 
 ```csharp
 // The same command and rule; only the approval kind differs by mode
@@ -34,7 +34,7 @@ if (result.IsApprovalRequired)
 
 At sync, approvals are checked **as of** the sale time (06 §6). Friday's approval replayed on Monday is valid (fixes F7).
 
-## S3 — Dismissed cashier
+## 3. S3 — Dismissed cashier
 
 Bruno is dismissed at 14:30. The admin disables him at central; `AuthorizationSignals.Revoked` fires and a revocation bundle is issued.
 
@@ -44,7 +44,7 @@ Bruno is dismissed at 14:30. The admin disables him at central; `AuthorizationSi
 - **Store offline, but PC-GERENTE had received the bundle at 14:31 over a brief reconnection** and kept accepting him: Critical
   finding against the site broker (05 §6, 08 §5).
 
-## S4 — The tampered discount table
+## 4. S4 — The tampered discount table
 
 A cashier copies an old `rules` file from a USB stick over the terminal's cache folder, hoping for the old 25 % cap.
 
@@ -53,7 +53,7 @@ A cashier copies an old `rules` file from a USB stick over the terminal's cache 
   finding is stored locally and shipped at sync. If the attacker restored a full disk image (floors included), central sees envelopes
   citing v38 from an installation that had acknowledged v41 → rollback finding plus an installation-sequence fork → Critical.
 
-## S5 — Clock set back to stretch offline permissions
+## 5. S5 — Clock set back to stretch offline permissions
 
 CAIXA-01 has been standalone since Friday. On Monday 13:30 someone sets Windows to Sunday 09:00 so Ana's snapshot (valid until Monday
 14:00) keeps working longer.
@@ -61,7 +61,7 @@ CAIXA-01 has been standalone since Friday. On Monday 13:30 someone sets Windows 
 - `TrustedTimeProvider`: wall clock < high-water − 2 min → `RollbackDetected`; `now` keeps counting from the high-water mark.
 - The snapshot expires at 14:00 as planned. Sales 13:30–14:00 carry `ClockRollback` → High finding with the installation and user.
 
-## S6 — Stolen terminal
+## 6. S6 — Stolen terminal
 
 CAIXA-02 is stolen at night.
 
@@ -72,7 +72,7 @@ CAIXA-02 is stolen at night.
 - If the thief starts the app elsewhere and "sells", the envelopes are signed after the revocation time → `Rejected` + Critical
   finding (08 §3.1 step 1).
 
-## S7 — Replacing a dead terminal during the outage
+## 7. S7 — Replacing a dead terminal during the outage
 
 CAIXA-03 dies on Saturday at 15:00. The site manifest has `OfflinePairing = Enabled`.
 
@@ -81,7 +81,7 @@ CAIXA-03 dies on Saturday at 15:00. The site manifest has `OfflinePairing = Enab
 3. The spare gets a provisional certificate (72 h). Its sales carry `ProvisionalInstallation`; it cannot issue device approvals.
 4. Monday: central confirms the installation (normal certificate), and the review item closes as "accepted".
 
-## S8 — Agreement customer (convênio) buying in two places
+## 8. S8 — Agreement customer (convênio) buying in two places
 
 Empresa Alfa's employees buy on account, with a monthly limit of R$ 3 000 for the company.
 
@@ -92,7 +92,7 @@ Empresa Alfa's employees buy on account, with a monthly limit of R$ 3 000 for th
   because only R$ 400 + slices are left.
 - Nothing can overspend Alfa's credit, even if both stores are offline at the same time.
 
-## S9 — Prescription-only medicine at the counter
+## 9. S9 — Prescription-only medicine at the counter
 
 The pharmacist on BALCAO-01 sells an antibiotic, which requires prescription retention. `RegistrarReceitaRetida` is a **fact**:
 
@@ -105,17 +105,17 @@ b.Command<RegistrarReceitaRetida, Unit>()
 
 The same prescription number presented at a second counter is refused by the broker's unique claim (in standalone the claim is
 provisional and a duplicate becomes a High finding at sync). The patient's personal data entered offline is sealed for central with
-the tenant's intake key (privacy 05 §5.5). The site broker cannot read it. Only the store's own display copy lives in the device's encrypted store with a TTL. Any regulatory reporting stays a
+the tenant's intake key ([privacy 05 §5.5](../privacy/05-redaction-and-cryptography.md)). The site broker cannot read it. Only the store's own display copy lives in the device's encrypted store with a TTL. Any regulatory reporting stays a
 central job after sync.
 
-## S10 — Government program sale while central is down but internet is up (situation 2b)
+## 10. S10 — Government program sale while central is down but internet is up (situation 2b)
 
 Farmácia Popular-style sales need an online authorization from the program's own system per sale. With central down and internet up,
 the integration on BALCAO-01 still reaches the program, so the sale proceeds and is recorded as a fact for central. With the internet
 down, the message returns `Error.Unavailable("requires internet")`. The counter tells the customer that the program is unavailable,
 and no offline workaround exists.
 
-## S11 — Store price override during the outage
+## 11. S11 — Store price override during the outage
 
 At 14:30, during the S1 outage, the manager sees that the shelf label says R$ 9,90 for dipyrone while the system says R$ 12,90. She
 fixes it on CAIXA-01 with `AlterarPrecoNaLoja` (store tier, within the PMC guardrail signed by central, [06](06-offline-authority.md) §5).

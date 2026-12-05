@@ -111,7 +111,7 @@ leaves central.
 Both use the same code paths: the route only changes where a call goes ([04](04-connectivity-and-failover.md) §3). Since the
 Installations `relay` channel (⚑O26), logs, audit batches and envelopes reach central through any friend in both routes.
 
-### 4.1 Which machine is the broker (⚑O2, confirmed 2026-10-15)
+### 4.1 Which machine is the broker (⚑O2)
 
 **One active site broker per site, chosen automatically by central while it is reachable, and saved in the signed roster.** Nobody has
 to pick a machine, and the choice never changes during an outage. The user's rule (2026-10-15): "have a machine elected at least once and
@@ -212,7 +212,7 @@ services.AddYFexMessagingRpcClient(rpc => rpc
 ```
 
 ```csharp
-// ✍ Central — the tenant CA, enrollment and roster are AddYFexInstallationsCentral (installations 03 §1)
+// ✍ Central — the tenant CA, enrollment and roster are AddYFexInstallationsCentral ([installations 03 §1](../installations/03-api-and-examples.md))
 services.AddYFexOfflineCentral(central => central
     .UseSigningKeys(keyRings)                     // Offline's bundle publisher key (manifest, allowances, verifiers, site authorization), 05 §2.3
     .Limits(limits => limits                      // ⚑O11: app defaults (precedence: site admin value → this → library default)

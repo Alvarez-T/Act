@@ -30,7 +30,7 @@ A device can always lie while it is offline. The design keeps the lie **small** 
 
 > **2026-10-05 (⚑I9, confirmed 2026-10-07):** the format below, the verifier and the version floors move to YFex.Installations (core
 > `BundleKind`/`BundleHeader`/`BundleAudience` in namespace `YFex.Installations`; `KeyId` becomes the core type). Offline keeps
-> its kinds (manifest, allowances, verifiers, site authorization) and payloads (installations 05 §3).
+> its kinds (manifest, allowances, verifiers, site authorization) and payloads ([installations 05 §3](../installations/05-friends-and-peer-channels.md)).
 > **2026-10-14: built** (Installations I1): `SignedBundle` (signature = core `DetachedSignature`), `BundleVerifier`, `BundleStore` (floors,
 > re-verified at every load), `BundlePublishers` (each kind verifies only against its publisher's keys), `InstallationBundleKinds`
 > (roster, revocations). The code blocks below are the original proposal; the source is normative. Offline adds `OfflineBundleKinds`
@@ -105,7 +105,7 @@ per operation. Decoded bundles live in memory, keyed by `(stream, version)`.
 ### 2.3 Keys at central
 
 `IBundleSigner` holds a key ring (current key + previous keys still valid for verification). Its private keys are wrapped by the
-YFex.Cryptography `IRootKeyProvider` (cryptography 06 §3), and an HSM/KMS seam can come later. Signatures are core `DetachedSignature`s made with
+YFex.Cryptography `IRootKeyProvider` ([cryptography 06 §3](../cryptography/06-keys-rings-rotation-and-storage.md)), and an HSM/KMS seam can come later. Signatures are core `DetachedSignature`s made with
 YFex.Cryptography `SignedPayload` (domain `yfex.bundle.v1`). Public keys reach installations at enrollment and in every manifest. An installation
 accepts a new signing key only if a bundle signed by a key it already trusts announces it. Rotation is therefore a chain, and a
 stolen file cannot introduce a key.
@@ -140,7 +140,7 @@ What happens underneath (cryptography 06, 09 §2):
   under a non-exportable persisted CNG key, TPM when available, the software KSP otherwise. No package. On Linux/macOS the default is
   a 0600 root-key file (with a startup warning) until Keychain/libsecret providers exist; servers use an environment root key.
   ASP.NET Core DataProtection is no longer used (no package).
-- **Associated data (fixes F2):** every value is sealed value v3 (cryptography 05 §1): version `0x03`, algorithm, key id, nonce,
+- **Associated data (fixes F2):** every value is sealed value v3 ([cryptography 05 §1](../cryptography/05-formats-and-canonical-encoding.md)): version `0x03`, algorithm, key id, nonce,
   ciphertext, tag, with associated data = header + **length-prefixed** context `"yfex.store.v1" [store, key]`. A value copied to another
   key or store fails authentication. The `'|'`-joined text of the interim layout could collide when a store name contained `'|'`; the
   length prefixes cannot.
@@ -190,13 +190,13 @@ check       = every 10 s: wall clock behind our clock by > 2 min → RollbackDet
 - **Residual:** with the machine powered off *and* the hardware clock set back, the powered-off time is not counted. Time is a soft
   bound. Budgets (counts and amounts) are the hard bounds ([06](06-offline-authority.md) §4).
 - Envelopes carry the raw wall clock and the whole `TrustedInstant` (value, uncertainty, source, since-anchor, flags). Central
-  recomputes corrected times (logging 05 §5, audit 05 §8) and checks plausibility.
+  recomputes corrected times ([logging 05 §5](../logging/05-correlation-and-distribution.md), [audit 05 §8](../audit/05-write-path-and-durability.md)) and checks plausibility.
 
 ### 4.1 Site time: the broker serves and compares time (⚑T12)
 
 > **2026-10-05 (⚑I19, ⚑T13, confirmed 2026-10-07):** `UseSiteAnchor()` and a new `UsePeerTime()` ride YFex.Installations' peer
 > channel and live there; the site time table and its findings stay here. T13 lets anchored friends be an unauthenticated fill-in
-> source (installations 06 §2.3).
+> source ([installations 06 §2.3](../installations/06-site-mesh.md)).
 > **2026-10-14: built** (Installations I4): the `time` channel carries `TimeReply` between friends (not `Sites.Queries.Health`);
 > `UseSiteAnchor()` and `UsePeerTime()` are in YFex.Installations; T13 is in YFex.Time `TimeSelection`. So two bullets below changed:
 > the broker's reply travels on the `time` channel, and with the broker down **anchored peers do fill in** (flagged
@@ -279,7 +279,7 @@ public sealed record OfflineProvenance(
     OfflineFlags Flags);               // ClockRollback, ProvisionalInstallation, StaleRuleData, CertificateGrace, DeviceApproval, SiteApproval, OfflineProfile…
 ```
 
-## 7. Validity defaults (⚑O11 ✅ 2026-10-15, per site in the manifest's `OfflineLimits`)
+## 7. Validity defaults (⚑O11, per site in the manifest's `OfflineLimits`)
 
 | Data | Default | After it |
 |---|---|---|

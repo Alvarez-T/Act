@@ -22,7 +22,7 @@ public readonly record struct Reachability(      // built 2026-10-15 (offline Ph
 > Installations roster seen through `IInstallationFriends` (was "SiteBroker"), and `ReachesCentral` from any friend (the `relay`
 > channel, ⚑O26). The mode stays Offline's decision: relay keeps signed items moving, but only the coordinator can serve `Site` mode.
 
-`IServerConnection` (Messaging.Rpc; renamed from `INetworkStatus` by networking ⚑N4, one instance per server peer: central and the site broker) stays the per-peer link state; machine-level conditions come from core `INetworkConditions`, and `PeerHealth` is core `EndpointHealth` (networking 05 §7). `SyncStatus` gains `Mode`,
+`IServerConnection` (Messaging.Rpc; renamed from `INetworkStatus` by networking ⚑N4, one instance per server peer: central and the site broker) stays the per-peer link state; machine-level conditions come from core `INetworkConditions`, and `PeerHealth` is core `EndpointHealth` ([networking 05 §7](../networking/05-consumers-and-migration.md)). `SyncStatus` gains `Mode`,
 `ModeText`, `OfflineSince`, `PendingOnThisInstallation`, `HeldBySiteBroker`, `LastCentralContact` and `OpenFindings`. The UI can then
 say what is true:
 
@@ -36,7 +36,7 @@ say what is true:
 ## 2. Finding the site broker (⚑O6)
 
 > **2026-10-05:** candidates come from YFex.Networking beacons (kind `yfex.installation`, signed and verified by
-> YFex.Installations) and the roster's last known addresses; trust from the installation certificate + roster (installations 05 §1, §6).
+> YFex.Installations) and the roster's last known addresses; trust from the installation certificate + roster ([installations 05 §1](../installations/05-friends-and-peer-channels.md), §6).
 > **2026-10-14: built** (Networking Phase 5, Installations I3: last address → roster addresses → verified beacons → typed address).
 > Offline does not implement discovery; the list below is the original plan, kept for the reasoning. Open in Installations: the
 > site-tag key for beacons (⚑I24) and persisting the last address.
@@ -123,7 +123,7 @@ central's result becomes a finding ([08](08-sync-reconciliation-conflicts.md) §
   terminal is switched off afterwards.
 - The broker stores envelopes as signed bytes. It never re-signs them, and it never interprets the payload, except to forward shared
   changes on the site feed.
-- Logging and audit shipping use the same custody idea through their own relays (logging 05 §6, audit 05 §6). Their batches are
+- Logging and audit shipping use the same custody idea through their own relays ([logging 05 §6](../logging/05-correlation-and-distribution.md), [audit 05 §6](../audit/05-write-path-and-durability.md)). Their batches are
   already signed end to end, so the broker needs no trust to relay them ([07](07-what-runs-where.md) §2).
 
 ## 6. Scenarios (medium pharmacy: 3 checkouts, 1 counter, `PC-GERENTE` as broker, `CentralFirst`)

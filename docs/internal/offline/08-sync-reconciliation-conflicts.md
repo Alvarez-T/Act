@@ -28,7 +28,7 @@ public sealed record OfflineEnvelope(
     string Scope,                            // the scope at creation time — not the scope at replay (F4)
     OfflineProvenance Provenance,            // mode, coordinated by, snapshot version, trusted time, flags (05 §6)
     ImmutableArray<BundleReference> Used,    // (stream, version) of rule data and budgets the decision used
-    TraceContext Trace,                      // logging: replay becomes a new trace with a Replay link (logging 05 §4)
+    TraceContext Trace,                      // logging: replay becomes a new trace with a Replay link ([logging 05 §4](../logging/05-correlation-and-distribution.md))
     DateTimeOffset WallClock,
     ReadOnlyMemory<byte> Signature);
 
@@ -56,7 +56,7 @@ public enum ReceiptOutcome : byte { Applied = 1, AppliedWithFindings = 2, Reject
 | # | Step | Failure → outcome |
 |---|---|---|
 | 1 | Verify the installation signature; the installation is enrolled and **was not revoked at signing time** (revocation time vs corrected decision time) | signed after revocation → `Rejected` + Critical finding. Before → continue, finding if the installation is revoked now |
-| 2 | Deduplicate by idempotency key (`IIdempotencyStore`: key → outcome + result bytes, kept ≥ 30 days) | seen → `Duplicate` + stored result. No re-execution, no re-audit (audit 05 §7) |
+| 2 | Deduplicate by idempotency key (`IIdempotencyStore`: key → outcome + result bytes, kept ≥ 30 days) | seen → `Duplicate` + stored result. No re-execution, no re-audit ([audit 05 §7](../audit/05-write-path-and-durability.md)) |
 | 3 | Installation sequence continuity | gap → open a **gap record**, continue. Fork (same sequence, different hash) → Critical finding "installation state rolled back" |
 | 4 | Scope within the installation's site | outside → `Rejected` + High finding |
 | 5 | Time: corrected decision time from the clock offset; plausibility vs `SinceLastAnchor` and arrival | `ClockRollback` flag → High finding |

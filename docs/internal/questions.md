@@ -16,3 +16,19 @@ Options:
 1. (recommended) Logging's migration renames its L rows to a new registered prefix and the citing designs follow (privacy 02, 12, 14)
 2. Cryptography's L rows are renamed instead
 Answer:
+
+## YF-Q3 · 2026-12-04
+
+Question: ⚑O25–O30 (site mesh) were defined in installations README while the prefix ⚑O belongs to offline; the offline migration now defines them in offline/decisions.md. Keep them there (installations cites them)?
+Options:
+1. (recommended) yes, offline/decisions.md defines ⚑O25–O30
+2. no, move them to an installations prefix with (was ⚑O25…)
+Answer:
+
+## YF-Q4 · 2026-12-04
+
+Question: Offline's Phase 4 decision list D1–D8 (a bare D, which belongs to validation) became ⚑O34–O41 with (was D1)… in the rows. Keep that numbering?
+Options:
+1. (recommended) yes, keep ⚑O34–O41
+2. no, another prefix
+Answer:

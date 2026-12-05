@@ -106,7 +106,7 @@ public sealed class FinalizarVendaReconciler(ITarefas tarefas) : IFactReconciler
 }
 ```
 
-## 4. Coordination without double spending (⚑O14 ✅ 2026-10-15)
+## 4. Coordination without double spending (⚑O14)
 
 Time limits are soft ([05](05-protecting-offline-data.md) §4). **Budgets** and **unique claims** are the hard bounds that let several
 terminals decide at the same time.
@@ -207,7 +207,7 @@ The broker keeps `(message type, claimed value)` for the store until central con
 `Error.Conflict("já registrada nesta loja")`. A standalone terminal records a **provisional** claim, and a duplicate becomes a High
 finding at sync. Central is always the final authority on uniqueness.
 
-## 5. Changes other terminals must see: the site feed (⚑O23 ✅ 2026-10-15)
+## 5. Changes other terminals must see: the site feed (⚑O23)
 
 Real case: during the outage the manager lowers the price of dipyrone from R$ 12,90 to R$ 9,90 because the shelf label is wrong. The
 other checkouts must charge the same price.
@@ -277,7 +277,7 @@ counter. Anything that changes things for other stores or for central (tenant-le
 central-only, because nobody marks it.
 
 **Readability:** feed payloads are signed and readable by the store's terminals (they need them to project). Personal data fields are
-already sealed for central with the intake key (privacy 05 §5.5), so neither the broker nor other terminals can read them.
+already sealed for central with the intake key ([privacy 05 §5.5](../privacy/05-redaction-and-cryptography.md)), so neither the broker nor other terminals can read them.
 
 ## 6. Approvals at each level (fixes F7; ⚑O15)
 
@@ -326,13 +326,13 @@ store keeps `(subject, version, changed at)` rows ([08](08-sync-reconciliation-c
   library code, not app server code. No second offline authorization code path exists.
 - **Offline restrictions** (`OfflineRestrictions`, app-extensible, same shape as `ImpersonationRestrictions` ⚑Z14). These are
   permissions that are never effective offline even if held. Default: `authorization.grants.issue`, role administration,
-  `privacy.detokenize`, `privacy.reveal.sensitive` (devices hold no subject keys anyway, privacy 05 §5.5), `installations.enroll`.
+  `privacy.detokenize`, `privacy.reveal.sensitive` (devices hold no subject keys anyway, [privacy 05 §5.5](../privacy/05-redaction-and-cryptography.md)), `installations.enroll`.
   Denied with `DenialKind.UnavailableOffline`.
 - **Temporary grants** (⚑Z13) already active when the snapshot was signed apply until their `Until` (trusted clock). New grants
   cannot be issued offline.
 - **Impersonation** is never available offline.
 
-## 8. Rules offline (⚑O18 ✅ 2026-10-15)
+## 8. Rules offline (⚑O18)
 
 - A terminal evaluates with the **latest verified rule-data version it holds**, plus any store-tier overrides received on the feed.
   Envelopes carry the `RulesetVersion` (including the override version) and decision fingerprint (`IDecisionBound`), as today.
