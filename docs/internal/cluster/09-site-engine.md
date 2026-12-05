@@ -60,7 +60,7 @@ central". Writing that code twice (one way for central, another for the store) i
 
 | Scenario | Worker | Site guarantee OK? | Away policy |
 |---|---|---|---|
-| Poll iFood/Rappi orders for the store (licensing 01 §4) | `DeliveryOrdersPoller`, `Worker` per store | ✅ orders deduplicated by order id | `RankedFallback` (orders must keep flowing) |
+| Poll iFood/Rappi orders for the store ([licensing 01 §4](../licensing/01-api-and-examples.md)) | `DeliveryOrdersPoller`, `Worker` per store | ✅ orders deduplicated by order id | `RankedFallback` (orders must keep flowing) |
 | Refresh the shelf-label printer's price file after a price change | `LabelPriceSync` | ✅ idempotent file | `Pause` |
 | Upload the night's backup of the broker store to central or a NAS | `SiteBackupUploader` | ✅ upload keyed by date | `Pause` |
 | Pre-fetch product images for the counter terminals | `CatalogImagePrefetch` | ✅ cache | `RankedFallback` |

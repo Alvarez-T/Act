@@ -3,7 +3,7 @@
 > **Origin:** user, 2026-11-11: "prioritise fiscal over other functionalities by group or category; in high traffic one kind of
 > processing is prioritised, through any cluster, a specific cluster, or a cluster that does only one kind of work. **The domain
 > project defines the work; the cluster only allows grouping and controlling.** It must be configurable **at runtime**, so my own
-> vendor API/orchestrator can handle it." Decisions ⚑CL27–⚑CL33 (README §6), all pending.
+> vendor API/orchestrator can handle it." Decisions ⚑CL27–⚑CL33 ([decisions.md](decisions.md)).
 > Names here are proposals; code blocks are `// (sketch)`.
 
 ## 1. Concepts in plain words

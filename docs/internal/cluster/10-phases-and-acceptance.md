@@ -2,7 +2,7 @@
 
 ## 1. Working rules (every phase)
 
-- **No code before the user confirms ⚑CL1–⚑CL26** (README §6). Each phase starts by re-reading the current source of the libraries it
+- **No code before the user confirms ⚑CL1–⚑CL26** ([decisions.md](decisions.md)). Each phase starts by re-reading the current source of the libraries it
   touches (rule: current source wins).
 - `C:\Dev\YFex` is **not a git repository** at the root; each `YFex.*` sibling is its own Git root. Commit on `main` of the repo you
   changed, only when the user asks. Before touching an existing file in another repository, copy it to
@@ -13,7 +13,7 @@
 - No new NuGet package without asking (none is planned: Npgsql comes through YFex.Data.Postgres).
 - Build with `--artifacts-path C:/Temp/cluster-artifacts`; AOT smoke at 0 IL warnings for every new package; tests on Windows **and**
   Linux (`linuxKit`); the Postgres suite in Docker through `linuxKit`.
-- Record test counts before/after in §5 and keep the memory file (`yfex-cluster.md`) current.
+- Record test counts before/after in [log.md](log.md) and keep the memory file (`yfex-cluster.md`) current.
 
 ## 2. Requests to other libraries (what each should adopt later, and why; owners decide the shape)
 
@@ -120,47 +120,21 @@ concurrency token) is cheaper and finer than a lease per job key, scales with th
 | LO1 | `NodeIdentity` gains `InstallationId? Installation = null` (core); the `.ylog` header writes it under the format's version rule | ⚑CL4 |
 | LO2 | Guidance: libraries publish their own BCL `Meter`s (as `MeterExport` does); per-tenant data never as a metric dimension | 07 §2–§3 |
 
-### 2.12 YFex.Offline + YFex.Installations — the site engine (last phases)
-
-| # | Request | Why |
-|---|---|---|
-| OF1 | `SiteClusterEngine : IClusterEngine` (`BestEffort`) with the Active broker as coordinator, its table in the durable broker store (4c), tokens with a coordinator epoch | same app contracts at the store (09) |
-| OF2 | `WhenCoordinatorAway.Pause` / `RankedFallback` using the signed ranking (4e/4f) | broker off at night |
-| OF3 | Overlap detection at central from reported tokens (review queue) | detection of split duplicates |
-| OF4 | Depends on: Offline 4f (broker choice), Hosting H0, Installations I5 where relevant | ordering |
-
-### 2.13 YFex.Hosting — host integration
-
-| # | Request | Why |
-|---|---|---|
-| HO1 | The host runs `IClusterHealth.DrainAsync` on stop and shows node state, leases held and workers in module status, tray and CLI | one host per machine (⚑H1) |
-| HO2 | Windows service: request additional stop time while draining; systemd: `Type=notify`, `TimeoutStopSec`; launchd: `ExitTimeOut` (08 §1) | drains that finish |
-| HO3 | Join/leave per module generation: a generation change drains the modules being removed (their workers hand over) | profile changes without abandoned leases |
-| HO4 | Node roles from the module profile (11 §3.3); the profile may also carry the vendor-signed work policy for on-premises centrals (⚑CL32 open point) | roles and runtime policy on premises |
-
-### 2.14 YFex.Web — health endpoints and maintenance
-
-| # | Request | Why |
-|---|---|---|
-| WE1 | `app.MapYFexHealth()` in `YFex.Web.AspNetCore` over `IClusterHealth` (startup, live, ready; 06 §1) | balancers and Kubernetes |
-| WE2 | Drain participant for HTTP requests (stop accepting, wait in-flight) | 06 §2 step 3 |
-| WE3 | Per-scope maintenance middleware: 503 + `Retry-After` for scopes in maintenance (06 §4) | tenant data repair |
-| WE4 | Per-tenant request counting into the load history (07 §3) and per-tenant rate limits through Resilience at the entry | busy hours, noisy neighbour |
-| WE5 | `WithWorkClass("…")` on endpoints; the admission gate (RE4) answers 503 + `Retry-After` for shed classes | load shedding for HTTP (⚑CL29) |
+Offline + Installations, Hosting and Web: §6.
 
 ## 3. Dependencies
 
 | Needs | From | Status | Phase here |
 |---|---|---|---|
-| ⚑CL1–⚑CL26 | user | **pending** | all |
-| core `NodeIdentity`, `TenancyPath`, `ITrustedClock` | core | ✅ built | P1 |
+| ⚑CL1–⚑CL33 | user | state in [decisions.md](decisions.md); each phase's Needs in the README | all |
+| core `NodeIdentity`, `TenancyPath`, `ITrustedClock` | core | built (checked 2026-11-10) | P1 |
 | `NodeIdentity.Installation` (LO1) | core/Logging | not requested yet | P2 (optional field; P1 works without) |
-| YFex.Data dialects, `SchemaInstaller`, `YFexConnection` | Data | ✅ built | P2 |
+| YFex.Data dialects, `SchemaInstaller`, `YFexConnection` | Data | built (checked 2026-11-10) | P2 |
 | DA3, DA4 | Data | not requested yet | P2 |
 | DA1 (transaction lock) | Data | not requested yet | not needed by Cluster itself; needed by Installations IN1 now |
-| Resilience bulkhead `PerScope` (RE2) | Resilience | ✅ built (checked 2026-11-11) | P4 |
+| Resilience bulkhead `PerScope` (RE2) | Resilience | built (checked 2026-11-11) | P4 |
 | Runtime limits (RE3), admission gate (RE4) | Resilience | not requested yet | P6 |
-| `FakeTimeProvider`, `FakeDeviceClock` | YFex.Time.Testing | ✅ built | P1 |
+| `FakeTimeProvider`, `FakeDeviceClock` | YFex.Time.Testing | built (checked 2026-11-10) | P1 |
 | Web.AspNetCore endpoints (WE1, WE2) | Web | not requested yet | P3 |
 | YFex.Hosting H0+ (HO1–HO3) | Hosting | plan only | P3 (Hosting part waits for the repo) |
 | Offline 4f, Hosting H0 | Offline, Hosting | open | P8 |
@@ -169,7 +143,7 @@ concurrency token) is cheaper and finer than a lease per job key, scales with th
 
 ### CL-P0 — Decisions and small requests
 
-- The user answers ⚑CL1–⚑CL26. Ask Data for DA1 now (it unblocks Installations' durable registry independently of Cluster).
+- The user answers the open ⚑CL rows. Ask Data for DA1 now (it unblocks Installations' durable registry independently of Cluster).
 
 ### CL-P1 — Repo, contracts, in-memory engine, runner, drain, harness
 
@@ -259,6 +233,36 @@ concurrency token) is cheaper and finer than a lease per job key, scales with th
   terminal, night shutdown of the broker, overlap detection at central (OF3).
 - **Acceptance:** every scenario of 09 §4 as a test; overlaps during a split are reported to central with both tokens.
 
-## 5. Implementation log
+## 5. (removed, see log.md)
 
-(empty — no phase started)
+The implementation log moved to [log.md](log.md) on 2026-12-04.
+
+## 6. Requests to other libraries (continued)
+
+### 6.1 YFex.Offline + YFex.Installations — the site engine (last phases)
+
+| # | Request | Why |
+|---|---|---|
+| OF1 | `SiteClusterEngine : IClusterEngine` (`BestEffort`) with the Active broker as coordinator, its table in the durable broker store (4c), tokens with a coordinator epoch | same app contracts at the store (09) |
+| OF2 | `WhenCoordinatorAway.Pause` / `RankedFallback` using the signed ranking (4e/4f) | broker off at night |
+| OF3 | Overlap detection at central from reported tokens (review queue) | detection of split duplicates |
+| OF4 | Depends on: Offline 4f (broker choice), Hosting H0, Installations I5 where relevant | ordering |
+
+### 6.2 YFex.Hosting — host integration
+
+| # | Request | Why |
+|---|---|---|
+| HO1 | The host runs `IClusterHealth.DrainAsync` on stop and shows node state, leases held and workers in module status, tray and CLI | one host per machine (⚑H1) |
+| HO2 | Windows service: request additional stop time while draining; systemd: `Type=notify`, `TimeoutStopSec`; launchd: `ExitTimeOut` (08 §1) | drains that finish |
+| HO3 | Join/leave per module generation: a generation change drains the modules being removed (their workers hand over) | profile changes without abandoned leases |
+| HO4 | Node roles from the module profile (11 §3.3); the profile may also carry the vendor-signed work policy for on-premises centrals (⚑CL32 open point) | roles and runtime policy on premises |
+
+### 6.3 YFex.Web — health endpoints and maintenance
+
+| # | Request | Why |
+|---|---|---|
+| WE1 | `app.MapYFexHealth()` in `YFex.Web.AspNetCore` over `IClusterHealth` (startup, live, ready; 06 §1) | balancers and Kubernetes |
+| WE2 | Drain participant for HTTP requests (stop accepting, wait in-flight) | 06 §2 step 3 |
+| WE3 | Per-scope maintenance middleware: 503 + `Retry-After` for scopes in maintenance (06 §4) | tenant data repair |
+| WE4 | Per-tenant request counting into the load history (07 §3) and per-tenant rate limits through Resilience at the entry | busy hours, noisy neighbour |
+| WE5 | `WithWorkClass("…")` on endpoints; the admission gate (RE4) answers 503 + `Retry-After` for shed classes | load shedding for HTTP (⚑CL29) |

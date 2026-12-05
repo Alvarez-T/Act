@@ -56,7 +56,7 @@ public sealed record NodeIdentity(string App, string Version, string Environment
   the method has no consumer. Finding F2.
 - `SchedulerHost` reads `SupportsClustering` (logging only).
 - Dead letters: `JobRunStatus.DeadLettered`, `JobHistoryKind.JobDeadLettered`, `IJobObserver.OnDeadLettered` in `JobDispatcher`.
-  They stay with Jobs (README §2).
+  They stay with Jobs (12 §2).
 
 ### 2.4 YFex.Notifications — dispatcher (N0 built)
 
