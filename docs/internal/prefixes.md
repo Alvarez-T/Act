@@ -97,6 +97,8 @@ prefixes below predate that rule and keep their owner.
 | SK | decision, phase | YFex/docs/internal/search-capabilities | 2026-11-18 |
 | ST | decision, phase | YFex/docs/internal/state | 2026-11-19 |
 | T | decision | YFex/docs/internal/time | 2026-10-04 |
+| TC | decision, phase | YFex.UI/docs/plans/tabs-and-choices-review | 2026-12-04 |
+| TCR | item | YFex.UI/docs/plans/tabs-and-choices-review | 2026-12-04 |
 | TE | decision | YFex/docs/internal/databases-and-backups | 2026-11-11 |
 | TN | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | UI | decision | YFex.UI/docs/plans/avalonia-components-plan.md | 2026-11-14 |
