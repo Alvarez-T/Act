@@ -43,7 +43,8 @@ prefixes below predate that rule and keep their owner.
 | EG | decision | YFex/docs/agent/ecosystem-fit-review-2026-11-12.md | 2026-11-12 |
 | F | decision | YFex/docs/internal/files | 2026-10-29 |
 | FD | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
-| FI | decision | YFex.UI/docs/plans/gallery-review-forms-indent.md | 2026-11-27 |
+| FI | decision, phase | YFex.UI/docs/plans/gallery-review-forms-indent | 2026-11-27 |
+| FIR | item | YFex.UI/docs/plans/gallery-review-forms-indent | 2026-12-05 |
 | FL | decision, phase | YFex/docs/internal/filters | 2026-12-01 |
 | FM | decision, phase | YFex/docs/internal/forms | 2026-11-18 |
 | FY | decision | YFex.UI/docs/plans/pop-out-review-plan.md | 2026-11-24 |
