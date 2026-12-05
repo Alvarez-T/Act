@@ -16,7 +16,7 @@ written by **YFex.Audit** (`../audit/`), which consumes the privacy primitives (
 > C, E, F, G, H are **Tier 2** (built with the feature that needs them). For examples grounded in real pharmacy features and their legal
 > sources, see [13-pharmacy-usage-examples.md](13-pharmacy-usage-examples.md).
 
-## Index
+## 1. Index
 
 | # | Scenario | Who | Parts used |
 |---|---|---|---|
@@ -92,7 +92,7 @@ written by **YFex.Audit** (`../audit/`), which consumes the privacy primitives (
 
 ---
 
-## A. Development time
+## 2. A. Development time
 
 ### A1. Classify a new value object
 
@@ -249,7 +249,7 @@ answers "where is CPF stored, displayed, logged, sent to AI" without reading cod
 
 ---
 
-## B. Seeing data on screen
+## 3. B. Seeing data on screen
 
 ### B1. Cashier sees a masked CPF; manager reveals it
 
@@ -305,7 +305,7 @@ support a reveal permission explicitly, reveals are audited with the **real** ac
 
 ---
 
-## C. Consent
+## 4. C. Consent
 
 ### C1. Customer joins the loyalty program at the counter, offline
 
@@ -376,13 +376,13 @@ policy.Purpose(FarmaPurposes.Values.LoyaltyProgram).ConsentValidity(TimeSpan.Fro
 ### C7. A minor joins the program
 
 **👁 Result**: the customer's birth date shows 10 years and the purpose is consent-based, so `ConsentRules.RequiresGuardian` is true
-(art. 14 §1, children under 12). The prompt asks for the parent's CPF and confirmation, and the entry stores
+(art. 14, § 1, children under 12). The prompt asks for the parent's CPF and confirmation, and the entry stores
 `Guardian = DataSubjectReference(Person, "customer", <guardian id>)`. For a 15-year-old the tenant policy decides (04 §12,
 Enunciado CD/ANPD 1/2023).
 
 ### C8. Customer objects to a legitimate-interest purpose
 
-**Situation:** `security.fraud` (legitimate interest) analyses purchase patterns. The customer objects (art. 18 §2).
+**Situation:** `security.fraud` (legitimate interest) analyses purchase patterns. The customer objects (art. 18, § 2).
 
 **👁 Result**: a `Denied` entry for `security.fraud`. The fraud module checks `snapshot.Allows(FraudPrevention)` and skips the
 customer's purchases. The DPO can still refuse the objection with a reasoned record when the interest prevails. The request desk records
@@ -418,7 +418,7 @@ basis change with who made it and when.
 
 ---
 
-## D. Logs, audit, telemetry
+## 5. D. Logs, audit, telemetry
 
 ### D1. A command with a CPF is logged
 
@@ -479,7 +479,7 @@ and URL queries never ship.
 
 ---
 
-## E. Storage and keys
+## 6. E. Storage and keys
 
 ### E1. Encrypt a column and still search by CPF
 
@@ -580,7 +580,7 @@ yfex-privacy data migrate --entity ClienteEntity --tenant all
 
 ---
 
-## F. AI
+## 7. F. AI
 
 ### F1. Assistant answers about a customer (cloud model)
 
@@ -624,7 +624,7 @@ No customer value leaves the machine. The answer `BrCnpjOrCpf` maps to `Personal
 
 ---
 
-## G. Data subject rights (LGPD art. 18)
+## 8. G. Data subject rights (LGPD art. 18)
 
 ### G1. "Do you have my data?" (confirmation)
 
@@ -696,7 +696,7 @@ for the same subject from different addresses raise a security alert.
 
 ---
 
-## H. Retention, holds, operations
+## 9. H. Retention, holds, operations
 
 ### H1. Inactive loyalty members are purged
 
@@ -749,7 +749,7 @@ YFex startup: database "farma" last erasure replayed = 2026-09-20; erasure log h
 
 **Situation:** the `cliente` table of one tenant leaked through a misconfigured backup bucket between two dates.
 
-**👁 Result** (suggestion, 10 §2.1): the inventory says `cliente` holds identification + contact, with `cpf_cnpj`/`email` encrypted (E1). The
+**👁 Result** (suggestion, 10 §2 item 1): the inventory says `cliente` holds identification + contact, with `cpf_cnpj`/`email` encrypted (E1). The
 report: "1 284 112 subjects; exposed in clear: names, phones, addresses; encrypted: CPF, e-mail (keys not exposed)". That is the
 input for the ANPD notification and the subject notices.
 
@@ -760,7 +760,7 @@ Farmácia Centro does not touch Farmácia Norte. Each pharmacy is the controller
 
 ---
 
-## I. Tests
+## 10. I. Tests
 
 ```csharp
 // I1 — the reviewed snapshot (one per assembly)
@@ -783,7 +783,7 @@ ScrubberCorpus.Verify(scrubber, "Scrubbing/Corpus");
 
 ---
 
-## Note: one alignment item with YFex.Audit
+## 11. Note: one alignment item with YFex.Audit
 
 The audit design (`../audit/08-privacy-retention-and-access.md` §3) proposes **subject keys scoped by retention class** (Option A).
 Erasure then shreds the keys of the classes not on hold right away, and the fiscal-class key later. This design currently uses **one subject key

@@ -195,7 +195,7 @@ public sealed record ConsentEntry(
     string NoticeId, int NoticeVersion, ReadOnlyMemory<byte> NoticeHash,
     ConsentChannel Channel,
     string? CollectedBy,                     // operator principal when an employee recorded it (POS, phone, paper)
-    DataSubjectReference? Guardian,          // parent/guardian for children (art. 14 §1)
+    DataSubjectReference? Guardian,          // parent/guardian for children (art. 14, § 1)
     DateTimeOffset RecordedAt,               // device clock
     DateTimeOffset? ReceivedAt,              // server clock, set on ingest
     string DeviceId,
@@ -407,7 +407,7 @@ immutable `PrivacyPolicy` per scope, swapped atomically on change (same pattern 
 ## 12. Children and adolescents (art. 14, Enunciado CD/ANPD 1/2023)
 
 - Art. 14 caput: data of children **and** adolescents is processed in their **best interest**.
-- Art. 14 §1: when the basis is **consent** and the subject is a **child** (under 12, ECA), consent must be specific and highlighted,
+- Art. 14, § 1: when the basis is **consent** and the subject is a **child** (under 12, ECA), consent must be specific and highlighted,
   given by at least one parent or legal guardian.
 - **Enunciado CD/ANPD 1/2023** (binding on the ANPD): data of children and adolescents may be processed under **any** basis of art. 7 or
   art. 11, provided the best interest prevails in the concrete case. A pediatric prescription dispensed under a legal obligation needs
@@ -416,4 +416,4 @@ immutable `PrivacyPolicy` per scope, swapped atomically on change (same pattern 
 The library provides the rule (`ConsentRules.RequiresGuardian(birthDate, asOf)`: true for consent-based purposes when the subject is
 under 12) and the `Guardian` field on ledger entries. For adolescents (12–17), the tenant policy decides whether a guardian is also
 required for each consent purpose (conservative default: yes for health purposes). Games, contests and apps must not condition
-participation on more data than necessary (art. 14 §4). That is a review item, not code.
+participation on more data than necessary (art. 14, § 4). That is a review item, not code.

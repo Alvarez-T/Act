@@ -48,7 +48,7 @@ manual tasks). Window-level protection for sensitive screens (`SetWindowDisplayA
 suggestion (10 §3).
 
 **State.History:** undo stacks of `UserInput` properties hold personal values in memory. `YFex.State.History.Persistence` snapshots are
-device data: same rule as §2. Logging already records only pseudonyms in the edit timeline (logging 12 §6).
+device data: same rule as §2. Logging already records only pseudonyms in the edit timeline (logging design 12, section 6).
 
 ## 2. YFex.Persistence (+ Encryption)
 
@@ -157,11 +157,11 @@ joins two stores and every device needs both, which hurts offline sync.
 
 | Logging design | Becomes |
 |---|---|
-| `DataSensitivity` / `[Sensitive]` in "YFex core `YFex.Privacy`" (02 §5.2) | as proposed, with 7 values (⚑P3) and the full contract of 02 here |
-| `ILogValue<T>.Sensitivity` (02 §5.1) | removed; the logging generator reads `IClassifiedData<T>` |
-| redaction policies `Keep/Mask/Hash/Encrypt/Erase` (07 §3.2) | `RedactionPolicy` row `DiagnosticLog`/`AuditLog` (05 §1), `Hash` → `Pseudonymize` (domain `log`) |
-| scrubber "PrivacyScrubber patterns, moved/shared" (07 §3.3) | `TextScrubber` (06). Those patterns did not exist; they are specified now |
-| crypto-shredding key vault (07 §4) | `IKeyVault` subject keys (05 §5) |
+| `DataSensitivity` / `[Sensitive]` in "YFex core `YFex.Privacy`" (logging 02 section 5.2) | as proposed, with 7 values (⚑P3) and the full contract of 02 here |
+| `ILogValue<T>.Sensitivity` (logging 02 section 5.1) | removed; the logging generator reads `IClassifiedData<T>` |
+| redaction policies `Keep/Mask/Hash/Encrypt/Erase` (logging 07 section 3.2) | `RedactionPolicy` row `DiagnosticLog`/`AuditLog` (05 §1), `Hash` → `Pseudonymize` (domain `log`) |
+| scrubber "PrivacyScrubber patterns, moved/shared" (logging 07 section 3.3) | `TextScrubber` (06). Those patterns did not exist; they are specified now |
+| crypto-shredding key vault (logging 07 section 4) | `IKeyVault` subject keys (05 §5) |
 | consent join by `session.id` (07 §6) | purpose `telemetry.behaviour` in the session's `PurposeSet` (04 §9) |
 | name heuristics YFL0031/YFL0032 | YFP0001/YFP0002 (one implementation; logging keeps its IDs as aliases or drops them) |
 

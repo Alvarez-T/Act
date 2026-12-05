@@ -13,8 +13,8 @@
 | art. 18 VII | information on sharing | `SharedWith` declarations (03 §5.5) filtered by the subject's categories | with the access response |
 | art. 18 VIII | information on not consenting and consequences | purpose descriptors + notices (04) | at collection |
 | art. 18 IX | revocation of consent | ledger `Withdrawn` entry (04 §6) | immediate |
-| art. 18 §2 | objection to processing based on legitimate interest | ledger `Denied` entry for a `LegitimateInterest` purpose → treated like a withdrawal for that purpose | — |
-| art. 18 §6 | inform processors/recipients of correction/deletion | manual tasks generated per `SharedWith` recipient (§4.3) | — |
+| art. 18, § 2 | objection to processing based on legitimate interest | ledger `Denied` entry for a `LegitimateInterest` purpose → treated like a withdrawal for that purpose | — |
+| art. 18, § 6 | inform processors/recipients of correction/deletion | manual tasks generated per `SharedWith` recipient (§4.3) | — |
 | art. 20 | review of automated decisions | `AutomatedDecisionReview` request: attaches the decision trace (YFex.Rules `Trace`, validation 06) and routes to a human reviewer | — |
 
 ## 2. Who is the subject? (⚑P10)
@@ -121,7 +121,7 @@ public sealed record SubjectFootprint(string Store, ImmutableArray<FootprintEntr
 ### 4.3 Manual tasks
 
 Recipients declared with `SharedWith` (03 §5.5) become manual tasks: "Inform payment provider X of the deletion of subject Y" (art.
-18 §6). The task closes with a note or an attachment hash. SEFAZ (NF-e) is listed as **not erasable** (legal obligation), and the
+18, § 6). The task closes with a note or an attachment hash. SEFAZ (NF-e) is listed as **not erasable** (legal obligation), and the
 report says so.
 
 ## 5. Export (access and portability)
@@ -239,7 +239,7 @@ readable, so the shred is **scheduled**, and the vault keeps a `ScheduledDestruc
 
 `Anonymize` sets personal members to `default`/null and keeps non-personal facts (amounts, products, dates) for statistics. For
 analytics exports that need some personal dimensions, generalization helpers produce coarse values: birth date → year band, CEP → first
-5 digits, city kept, address dropped. Re-identification by combination is the main risk (10 §1.14). Exports through `Analytics`
+5 digits, city kept, address dropped. Re-identification by combination is the main risk (10 §1 item 1.14). Exports through `Analytics`
 pseudonyms rotate yearly.
 
 ### 7.5 The sweeper

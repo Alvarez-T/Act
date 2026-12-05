@@ -11,7 +11,7 @@ APIs follow 02–08 (privacy), the implemented logging API (`ILog<T>`, `log.Info
 (`[PermissionCatalog]`, `[RequirePermission]`, `.RequirePermission(...)`) and YFex.Audit. Names marked **(new proposal)** are not yet in
 02–08 and should be folded in when approved.
 
-## Index
+**Index**
 
 | # | Example | Legal driver | Tier |
 |---|---|---|---|
@@ -94,7 +94,7 @@ screens **without any change in handlers or view models**. That is the whole Tie
 ## 2. Customer registration at the counter (Tier 1 + notice in Tier 2)
 
 **Situation:** the cashier registers a customer (name, CPF, phone, e-mail, address) to sell on credit (*fiado*) or to issue invoices.
-CDC art. 43 §2 says opening a consumer record must be communicated in writing when the consumer did not ask for it (R9, the basis of
+CDC art. 43, § 2 says opening a consumer record must be communicated in writing when the consumer did not ask for it (R9, the basis of
 the Drogaria Araujo fine). LGPD art. 46 + ANPD least-privilege guidance (R2): not every employee needs to browse every customer's CPF.
 
 **✍ Dev writes**
@@ -125,7 +125,7 @@ async Task SalvarAsync(CancellationToken ct)
 | Cashier, while typing | everything they type (they entered it) |
 | Cashier, customer list | `João da Silva · ***.456.789-** · ****4321 · j***@acme.com.br`; search **by CPF works** (exact match), browsing does not expose documents |
 | Manager (`privacy.reveal.identifier`) | 👁 reveals the CPF; the reveal is audited |
-| Customer | a printed/on-screen notice: who the controller is, why the record exists, how long it is kept, how to contact the pharmacy (art. 9, CDC art. 43 §2) |
+| Customer | a printed/on-screen notice: who the controller is, why the record exists, how long it is kept, how to contact the pharmacy (art. 9, CDC art. 43, § 2) |
 | Log | `Clientes.Cadastrar completed nome=J. S. documento=***.456.789-** telefone=****4321 email=j***@acme.com.br endereco=<free text, scrubbed>` |
 
 ---
@@ -499,5 +499,5 @@ The DPO decides whether the risk is relevant. Either way the register keeps the 
 | Case | Basis | Guardian consent? |
 |---|---|---|
 | Amoxicillin for a 6-year-old (Example 5) | legal obligation (RDC 471/2021) | **no**: Enunciado CD/ANPD 1/2023 allows any art. 7/11 basis if the child's best interest prevails |
-| "Clubinho" loyalty account for a 10-year-old | consent | **yes**: art. 14 §1, at least one parent, specific and highlighted (`Guardian` on the ledger entry) |
+| "Clubinho" loyalty account for a 10-year-old | consent | **yes**: art. 14, § 1, at least one parent, specific and highlighted (`Guardian` on the ledger entry) |
 | Loyalty account for a 15-year-old | consent | tenant policy (04 §12). Conservative default: yes for health purposes |

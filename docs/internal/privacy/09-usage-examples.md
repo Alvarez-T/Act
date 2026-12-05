@@ -9,7 +9,7 @@ Every example has up to three parts:
 **📦 Framework** marks code written once inside YFex.Privacy. API not yet defined in 02–08 is marked **(new proposal)**: the setup
 builder names in §1 (`AddYFexPrivacy`, `AddYFexPrivacyRights` and their sub-builders) are proposals to fold into 04/05/07 once approved.
 
-## 0. What the developer decides
+**What the developer decides**
 
 | Decision | Where | If you do nothing |
 |---|---|---|

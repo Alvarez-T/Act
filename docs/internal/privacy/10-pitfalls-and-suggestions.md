@@ -60,7 +60,7 @@
    `IncidentRegister` (aggregate + report) in YFex.Privacy.Rights, phase 6.
 2. **Data protection impact report (RIPD, art. 38).** A draft can be generated from the ROPA (purposes, categories, safeguards, sharing,
    retention) for the tenant's DPO to complete.
-3. **DPO (encarregado) contact** must be public (art. 41 §1): part of `ControllerIdentity`/notices and the portal footer.
+3. **DPO (encarregado) contact** must be public (art. 41, § 1): part of `ControllerIdentity`/notices and the portal footer.
 4. **Processors and sub-processors** (art. 39): `SharedWith` declarations are the start. Contracts live outside the code, but the list
    should be exportable for the tenant.
 5. **Security measures (art. 46)**: the inventory already shows encryption, masking, pseudonymization and access audit per field.
