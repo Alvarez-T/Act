@@ -1,6 +1,6 @@
 # 04 — Labels, printer languages, printing and barcodes
 
-> Part of the [documents family](README.md). Decisions **⚑LP1–LP15** (§14) and **⚑BC1–BC4** (§8), all pending.
+> Part of the [documents family](README.md). Decisions **⚑LP1–LP15** and **⚑BC1–BC4** ([decisions.md](decisions.md)).
 > Origin: the user, 2026-11-29: labels for Zebra and other thermal printers "that print labels and have their own code";
 > convert their files; maybe YFex.Expressions helps.
 
@@ -149,12 +149,7 @@ public static class Barcode
 // quiet zone, human-readable text
 ```
 
-| ⚑ | Topic | Proposal (recommended) | Rejected alternatives |
-|---|---|---|---|
-| BC1 | Owner of encoders | new small library **`YFex.Barcodes`** (QR moved from YFex.UI, plus Code 128/GS1-128, EAN-13/8, UPC-A/E, ITF/ITF-14, Code 39, DataMatrix ECC 200 and GS1 DataMatrix, PDF417; Aztec later); YFex.UI, Documents, Devices (image fallback) and Fiscal reference it | encoders inside YFex.Documents (UI and Devices would reference Documents for barcodes); left in YFex.UI core (Documents and Devices cannot use it) |
-| BC2 | Shared vocabulary | `BarcodeSymbology` and one `QrErrorCorrection` move to **YFex core** (types several libraries name); Devices scanners and ESC/POS and YFex.UI switch to them | each library keeps its own enum (three copies drift) |
-| BC3 | Expressions functions | Barcodes ships `gs1(...)`, `ean13(...)`, `checkDigitMod10(...)` as `ExprFunction`s that Reports registers in its function catalog | functions written inside Reports |
-| BC4 | `YQrCode` | `YBarcode` (`Symbology`, `Value`, `Options`) draws any `BarcodeResult`; `YQrCode` stays as a preset (UI plan ⚑DE19) | a control per symbology |
+The rows ⚑BC1–BC4 are in [decisions.md](decisions.md).
 
 ## 9. Preview at printer dots (⚑LP9)
 
@@ -219,20 +214,4 @@ vendors' dimensions) lay labels N × M per page and print on office printers or 
 
 ## 14. Decisions ⚑LP
 
-| ⚑ | Topic | Proposal (recommended) | Rejected alternatives | Where |
-|---|---|---|---|---|
-| LP1 | Where printer languages live | YFex.Devices namespaces (builders, readers, status), next to ESC/POS; the mapping from a page to commands in the `YFex.Documents.Printing` bridge | languages in YFex.Documents (Devices already owns printer protocols); everything in Devices (it would reference the document model) | §13 |
-| LP2 | Languages and order | ZPL first; EPL2/PPLB, DPL/PPLA, TSPL next; ESC/POS raster with the first; CPCL, SBPL, EZPL, IPL/Fingerprint, Brother on demand | every language at once; ZPL only | §3 |
-| LP3 | Label model | the Documents fixed model with `LabelMedia`; no second label model | a label-only object model | §2 |
-| LP4 | Text on printers | per item `TextOutput = PrinterFont \| DownloadedFont \| Image`; default printer font when the profile has a fitting one, else image | always images (slow, large jobs); always resident fonts (no accents on some, preview mismatch) | §4 |
-| LP5 | Barcodes on printers | native commands when the language supports the symbology and parameters, else whole-dot images from YFex.Barcodes | always images; always native (some printers lack GS1 DataMatrix) | §5 |
-| LP6 | Import | readers for ZPL (then EPL, TSPL, DPL) → label layout + `ImportReport`; graphics decoded (hex, ACS, Z64, B64); stored formats and `^FN` become holes | no import; a black-box "print the file as is" only | §7 |
-| LP7 | Raw templates | the customer's printer text with template holes, escaped per language; same language only; convertible later | requiring every label to be redrawn in the designer | §6.2 |
-| LP8 | Profiles and detection | Devices device profiles; detection by USB ids, `~HI`/`~HS`, SNMP (Networking), driver names; manual override always | a hard-coded model list; detection without override | §10 |
-| LP9 | Preview | rasterized at the printer's dots, 1-bit, dithered as printed, resident fonts marked approximate | a smooth preview that hides what the head prints | §9 |
-| LP10 | Office printing | per OS: Windows GDI, CUPS over IPP (PDF), Android `PrintManager`, iOS `UIPrintInteractionController`; our own print dialog | printing through a browser or a PDF viewer; the OS dialog only (no preview, no Avalonia API) | §12 |
-| LP11 | Label sheets | Pimaco/Avery sheet codes as media profiles, N × M per page | label sheets laid out by hand per report | §12 |
-| LP12 | Batches and status | chunked jobs with status between chunks, pause/resume, last printed label reported | fire and forget | §11 |
-| LP13 | Handhelds | Bluetooth/TCP mobile printers through Devices endpoints, same definitions | a separate mobile label path | §11 |
-| LP14 | Queue and retries | Resilience policies; a site print-queue module in YFex.Hosting later | a private retry loop | §11 |
-| LP15 | Vendor fonts | never shipped; OFL approximations marked in previews | bundling vendor fonts | §4 |
+The rows ⚑LP1–LP15 are in [decisions.md](decisions.md).

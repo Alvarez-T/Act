@@ -1,6 +1,6 @@
 # 01 — Document model, units, fonts, layout and the page scene
 
-> Part of the [documents family](README.md). Decisions ⚑DO4–DO12, DO24, DO26–DO29 (README §8). Code below is the
+> Part of the [documents family](README.md). Decisions ⚑DO4–DO12, DO24, DO26–DO29 ([decisions.md](decisions.md)). Code below is the
 > proposed API shape, not existing code.
 
 ## 1. The pipeline
@@ -44,7 +44,7 @@ public abstract record Inline;                                        // closed 
 - `CodeBlock` keeps its `LanguageId`; the layout colors it with the same tokenizer the code editor uses (UI plan 01), so a
   code sample in a PDF is highlighted like the editor.
 - `Span(SpanRole, …)` carries meanings the model does not own (a mention, a glossary term); styles map roles to looks.
-- **No data in the model** (README boundary 1): a report produces `Text` and `Frame`s; it never puts a binding here.
+- **No data in the model** (06 §4 boundary 1): a report produces `Text` and `Frame`s; it never puts a binding here.
 
 Edits are records of one closed family, like `DesignEdit`:
 
@@ -107,7 +107,7 @@ physical sizes in business data (product dimensions) and converts implicitly at 
 | `Frame` | absolute bounds relative to the page, margin box or a band; fixed items; can grow (height follows content) or clip |
 | `ImageBlock` | fit: none, contain, cover, width; DPI from the image or set; alternative text required for tagged output |
 | `BarcodeBlock` | symbology + data + module size (in `PageLength` or dots); human-readable text on/off; quiet zone; drawn from YFex.Barcodes matrices (04 §8) |
-| `ChartBlock` | a chart spec drawn by the core chart layout through an `IChartRenderer<SceneBuilder>` (03 §6.4) |
+| `ChartBlock` | a chart spec drawn by the core chart layout through an `IChartRenderer<SceneBuilder>` (03 §6, ⚑RP21) |
 
 ### 4.2 Fields (⚑DO26)
 
@@ -135,7 +135,7 @@ only if a print shop case appears).
 
 `ImageRef(ImageKey)` resolved through `IImageSource.OpenAsync(key)` → bytes + media type. JPEG is passed to PDF as is
 (only its header is read); PNG is decoded with `ZLibStream` and unfiltered (alpha becomes a soft mask in PDF); SVG later as
-a path subset. The model never holds a file path or a URL (README boundary 6); the app's image store (Files,
+a path subset. The model never holds a file path or a URL (06 §4 boundary 6); the app's image store (Files,
 Persistence, resources) implements the source.
 
 ## 5. Fonts (⚑DO6, DO7)

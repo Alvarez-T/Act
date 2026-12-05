@@ -18,7 +18,7 @@ prefixes below predate that rule and keep their owner.
 | AX | decision, phase | YFex/docs/internal/axaml-designer | 2026-07-27 |
 | AZ | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | B | decision | YFex/docs/internal/state | 2026-11-19 |
-| BC | decision | YFex/docs/internal/documents | 2026-11-29 |
+| BC | decision, phase | YFex/docs/internal/documents | 2026-11-29 |
 | BK | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | BL | decision, phase | YFex.UI/docs/plans/posts | 2026-11-29 |
 | C | decision, phase | YFex/docs/internal/studio | 2026-09-30 |
@@ -34,7 +34,7 @@ prefixes below predate that rule and keep their owner.
 | DE | decision, phase | YFex.UI/docs/plans/documents-and-reports | 2026-11-29 |
 | DF | decision | YFex/docs/internal/agent-orchestration | 2026-12-03 |
 | DG | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
-| DO | decision | YFex/docs/internal/documents | 2026-11-29 |
+| DO | decision, phase | YFex/docs/internal/documents | 2026-11-29 |
 | DS | decision, phase | YFex/docs/internal/data-schema | 2026-10-22 |
 | DT | decision | YFex/docs/internal/datasets | 2026-12-01 |
 | DV | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
@@ -68,7 +68,7 @@ prefixes below predate that rule and keep their owner.
 | LC | decision | YFex/docs/internal/licensing | 2026-10-07 |
 | LI | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | LO | decision | YFex/docs/internal/cluster | 2026-11-10 |
-| LP | decision | YFex/docs/internal/documents | 2026-11-29 |
+| LP | decision, phase | YFex/docs/internal/documents | 2026-11-29 |
 | LZ | decision, phase | YFex/docs/internal/localization | 2026-11-20 |
 | M | decision | YFex/docs/internal/cryptography | 2026-10-03 |
 | MB | decision, phase | YFex.UI/docs/plans/mobile-adaptation-plan.md | 2026-11-27 |
@@ -93,7 +93,7 @@ prefixes below predate that rule and keep their owner.
 | R | decision | YFex/docs/internal/privacy | 2026-10-02 |
 | RA | decision | YFex/docs/internal/authorization-consolidation | 2026-10-02 |
 | RE | decision | YFex/docs/internal/cluster | 2026-11-10 |
-| RP | decision | YFex/docs/internal/documents | 2026-11-29 |
+| RP | decision, phase | YFex/docs/internal/documents | 2026-11-29 |
 | RV | decision | YFex.UI/docs/plans/avalonia-components-plan.md | 2026-11-14 |
 | RX | decision, phase | YFex/docs/internal/validation | 2026-09-29 |
 | S | decision | YFex/docs/internal/forms | 2026-11-18 |

@@ -1,6 +1,6 @@
 # 03 — YFex.Reports: data → documents, labels and screens
 
-> Part of the [documents family](README.md). Decisions **⚑RP1–RP23** (§12), all pending. Placement: its own repository
+> Part of the [documents family](README.md). Decisions **⚑RP1–RP23** ([decisions.md](decisions.md)). Placement: its own repository
 > (⚑DO2). The designer controls are in the UI plan ([04-designers](../../../../YFex.UI/docs/plans/documents-and-reports/04-designers.md)).
 
 ## 1. What a report is
@@ -269,28 +269,4 @@ design session (`YFex.Reports.Designer`, UI plan ⚑DE28).
 
 ## 12. Decisions ⚑RP
 
-| ⚑ | Topic | Proposal (recommended) | Rejected alternatives | Where |
-|---|---|---|---|---|
-| RP1 | Definition shape | one `ReportDefinition` = `DataPart` + several layouts (Print, Form, Template, Label, Screen) | a definition per output (data defined twice, drift) | §1–2 |
-| RP2 | Data sources | closed kinds `Query` (as the caller), `CurrentView`, `Record`, `Sample`, `File`, `Sql` (developers only) + an app extension point; **one data-source shape shared with Studio's `DataSourceSet`** (Studio request) | free SQL for users; a report-only source list next to Studio's | §3.2 |
-| RP3 | Bindings | `Expr` bound once per run by field id (`RecordFieldReader<T>`, Studio ⚑C44) and compiled; no reflection, no per-row allocation | path lookups per row; reflection | §3.4 |
-| RP4 | Grouping and totals | server grouping when the query supports it, else one-pass grouping of a sorted stream; aggregates incl. running, page and carried totals; group results in core `GroupSummary` (⚑DG20) | buffering every row; totals as expressions over the whole set | §3.5–3.6 |
-| RP5 | Print layout | banded (report/page/group headers and footers, detail, background) with grow/shrink, keep together, new page, repeat header, print when, columns | a free canvas without bands (no repeating structure) | §4.1 |
-| RP6 | Fixed forms | `FormLayout`: fixed regions + one detail region + continuation page template + last-page regions | forcing forms into bands (DANFE's continuation pages do not fit) | §4.2 |
-| RP7 | Document templates | Markdown and DOCX with the template dialect; DOCX holes as text, `MERGEFIELD` or tagged content controls; runs joined before matching | a separate mail-merge engine | §4.3, §5 |
-| RP8 | Screen layout | a Studio screen bound to the report's data part, designed in Studio's page design mode; the report designer links to it | an interactive mode inside the report designer | §4.5 |
-| RP9 | Developer reports | C# builder over typed rows **and** `.report.json` compiled by a Reports generator to the same typed code | JSON loaded at run time only (no build-time checks, reflection risk); C# only (no designer for developers) | §7 |
-| RP10 | User reports | a Studio level (overlay, copy, eject, new) over catalog queries opened to `UserBuilt`; Reports supplies definition, checks and the design session | user reports outside Studio (a second revision and catalog system) | §9 |
-| RP11 | Run-as | interactive as the caller; scheduled as the author through Studio's run-as (⚑C11) | a service account for all report runs | §11 |
-| RP12 | Schedules and delivery | Jobs `reports.run`; delivery by Notifications (attachments: request), Files, printers, in-app link; bridges `YFex.Reports.Jobs`, `.Notifications`, `.Files` | a report scheduler inside Reports | §10 |
-| RP13 | Snapshots | optional `ReportSnapshot` with retention per report and Privacy erasure; device cache for offline reprint (Persistence) | always keep everything; never keep | §10 |
-| RP14 | Audit | run, export, print, reprint facts | logs only | §11 |
-| RP15 | Discovery | each report is a capability with its parameter shape (search, palette, AI) | a report menu per app | §11 |
-| RP16 | Culture | per run (`ReportRun.Culture`: the recipient's), texts from message keys or the dynamic layer | the server's culture | §2 |
-| RP17 | Preview | progressive pages; sample mode in the designer; explain-a-value later | wait for the whole run | §8 |
-| RP18 | Streaming | rows → blocks → pages → writer, bounded memory, cancellable | in-memory build | §8 |
-| RP19 | Outputs per layout | Print/Form → PDF, print, raster; Template → DOCX, Markdown, HTML, chat text, PDF; Label → printer languages, PDF; Screen → interactive only | DOCX from banded layouts | 02 §5 |
-| RP20 | Sub-reports | a band item over a related source | none (nested data only through tables) | §6 |
-| RP21 | Charts | chart items drawn by the core chart layout through `IChartRenderer<SceneBuilder>` (same charts as `YChart`) | a second chart engine for paper | §6 |
-| RP22 | New report wizard | data → fields → groups → totals → layout → style, on `YWizard` (UI plan) | an empty canvas only | UI 04 |
-| RP23 | Revisions | report definitions as a `YFex.Revisions` kind (draft → check → enact → revert) | a report-only version store | §9 |
+The rows ⚑RP1–RP23 are in [decisions.md](decisions.md).

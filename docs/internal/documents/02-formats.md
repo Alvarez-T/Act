@@ -1,7 +1,7 @@
 # 02 — Formats: Markdown, HTML and chat text, DOCX, PDF
 
-> Part of the [documents family](README.md). Decisions ⚑DO13–DO23 (README §8). Every format is a reader into the model,
-> a writer out of it, or both (README boundary 2).
+> Part of the [documents family](README.md). Decisions ⚑DO13–DO23 ([decisions.md](decisions.md)). Every format is a reader into the model,
+> a writer out of it, or both (06 §4 boundary 2).
 
 | Format | Reader | Writer | Editable in our controls | Package |
 |---|---|---|---|---|
@@ -48,7 +48,7 @@
 - **Semantic profile:** `<h1>`…, `<p>`, `<ul>`/`<ol>`, `<table>` with `<thead>`, `<figure>`, `<pre><code class="language-x">`,
   classes per style key; an optional style sheet from the `StyleSheet`. Used for Blazor flow previews and export.
 - **E-mail profile:** inline `style` attributes, table-based layout, images by `cid:` references or absolute URLs the
-  caller gives, a plain-text alternative from §2.2. This is what Notifications puts in `HtmlBody` (README §6).
+  caller gives, a plain-text alternative from §2.2. This is what Notifications puts in `HtmlBody` (README#ecosystem-fit).
 
 ### 2.2 Chat and plain text
 
@@ -78,7 +78,7 @@ One Markdown template written once becomes the e-mail, the WhatsApp text and the
 | content controls (SDT) | yes (template slots by tag) | yes |
 | footnotes, endnotes | later | later |
 | comments, tracked changes | tracked changes read as accepted (import report says so); comments skipped | no |
-| macros (`.docm`), OLE objects, ActiveX | refused / skipped (README boundary 6) | never |
+| macros (`.docm`), OLE objects, ActiveX | refused / skipped (06 §4 boundary 6) | never |
 
 Parts the reader does not understand are kept and written back unchanged when a DOCX template is filled, so a company's
 letterhead with shapes we do not model survives a mail merge.
