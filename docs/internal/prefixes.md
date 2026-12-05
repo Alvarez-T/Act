@@ -105,7 +105,7 @@ prefixes below predate that rule and keep their owner.
 | TN | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | UI | decision | YFex.UI/docs/plans/avalonia-components-plan.md | 2026-11-14 |
 | UN | decision, phase | YFex/docs/internal/unions | 2026-12-04 |
-| VI | decision | YFex.UI/docs/plans/value-inputs-plan.md | 2026-11-27 |
+| VI | decision, phase | YFex.UI/docs/plans/value-inputs | 2026-11-27 |
 | VT | decision | YFex.Domain/docs/value-types-plan.md | 2026-11-18 |
 | VX | decision, phase | YFex/docs/internal/axaml-vsix | 2026-07-27 |
 | WE | decision | YFex/docs/internal/cluster | 2026-11-10 |
