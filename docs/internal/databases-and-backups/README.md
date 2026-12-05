@@ -51,9 +51,9 @@ Cryptography, Installations, Offline, Audit and Privacy.
 | DB-P0 | pushed 2026-12-03 | — | decisions ⚑DB1–DB30; repo `YFex.Backup` from the YFex.Time template; owners acknowledge requests | 11 §4.1 |
 | DB-P1 | pushed 2026-12-03 | — | smallest useful backup (on-prem / site, local folder): contracts, runner, sealing, signed manifest, GFS retention, `index.json` catalog, SQLite online and SQL Server native sources, restore | 11 §4.2 acceptance |
 | DB-P2 | planned | — | off-site (`YFex.Backup.Files`), `YFex.Backup.Jobs`, two-destination rule, immutability, restore drills, `PlatformOwned` checks, `backup.sets`, gauges, permissions | 11 §4.3 acceptance |
-| DB-P3 | planned | TN-P1 | `YFex.Data.Placement`: static catalog, router, scoped factory, `ITenantDatabase`, `data.placement` step | 11 §4.4 acceptance |
-| DB-P4 | planned | ⚑EG4 | per-tenant export and restore, tenant-data declarations, scratch and in-place restore, `DataRestored`, portability export | 11 §4.5 acceptance |
-| DB-P5 | planned | TN-P3 | several databases: `SqlPlacementCatalog`, `IPlacementPolicy`, residency checks, notices | 11 §4.6 acceptance |
+| DB-P3 | planned | [TN-P1](../tenancy/README.md) | `YFex.Data.Placement`: static catalog, router, scoped factory, `ITenantDatabase`, `data.placement` step | 11 §4.4 acceptance |
+| DB-P4 | planned | [⚑EG4](../../agent/ecosystem-fit-review-2026-11-12.md) | per-tenant export and restore, tenant-data declarations, scratch and in-place restore, `DataRestored`, portability export | 11 §4.5 acceptance |
+| DB-P5 | planned | [TN-P3](../tenancy/README.md) | several databases: `SqlPlacementCatalog`, `IPlacementPolicy`, residency checks, notices | 11 §4.6 acceptance |
 | DB-P6 | planned | — | tenant move | 11 §4.7 acceptance |
 | DB-P7 | planned | — | read replicas | 11 §4.8 acceptance |
 | DB-P8 | planned | — | region failover support: command, runbook, epoch bump | 11 §4.9 acceptance |
