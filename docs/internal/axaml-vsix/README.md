@@ -25,11 +25,11 @@ Not: what the extension does, which is in [axaml-designer](../axaml-designer/REA
 
 ## Phases
 
-| Phase | State | Builds | Done when |
-|---|---|---|---|
-| VX-P1 | pushed 2026-07-28 | headless MEF-only VSIX build with VS's MSBuild; engine and dnlib packed through `ProjectReference` | `MSBuild.exe … -restore` makes `bin\Debug\YFex.Vsix.vsix`; completion loads in VS |
-| VX-P2 | pushed 2026-10-17 | real VS package (`YFexDesignerPackage`): pkgdef with `CodeBase`, `VSPackage.resx`, `VsPackage` asset, protocol assembly packed | the package loads in VS and opens `.axaml` in the YFex editor |
-| VX-P3 | planned | release build: symbols in the VSIX per ⚑VX6 | release `.vsix` installs and loads in VS |
+| Phase | State | Needs | Builds | Done when |
+|---|---|---|---|---|
+| VX-P1 | pushed 2026-07-28 | — | headless MEF-only VSIX build with VS's MSBuild; engine and dnlib packed through `ProjectReference` | `MSBuild.exe … -restore` makes `bin\Debug\YFex.Vsix.vsix`; completion loads in VS |
+| VX-P2 | pushed 2026-10-17 | — | real VS package (`YFexDesignerPackage`): pkgdef with `CodeBase`, `VSPackage.resx`, `VsPackage` asset, protocol assembly packed | the package loads in VS and opens `.axaml` in the YFex editor |
+| VX-P3 | planned | — | release build: symbols in the VSIX per ⚑VX6 | release `.vsix` installs and loads in VS |
 
 ## Ecosystem fit
 

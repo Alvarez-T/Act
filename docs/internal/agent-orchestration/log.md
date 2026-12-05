@@ -1,5 +1,61 @@
 # Agent orchestration — Log
 
+## 2026-12-04 · docs · decided
+
+- Decisions: user decided ⚑AO136
+
+## 2026-12-04 · AO-P1n · built
+
+- Built: YFex.AgentKit src/YDoc: Inbox (questions.md and answers.md per design and in YFex/docs/internal for the workspace, prefix YF; ask --write, question, inbox with done and reply; a decision answered by any command moves its open entry), L-QA-1–5, JsonIndex (ydoc index: designs, phases, decisions, requests, questions, log entries as JSON Lines), open <date> on new rows, queue counts the inbox; skill yfex-doc-format: SKILL.md Questions for the user, templates §3 and §11, indexer spec §5, §8.1, §12; YF registered in prefixes.md; ydoc.exe republished
+- Decisions: user decided ⚑AO131–AO133; taken ⚑AO134, ⚑AO135
+- Tests: YDoc.Tests 108/108 (18 new in InboxTests; the golden check now lints templates §11); on a copy of every design: three filters questions and one workspace question written, answered in the files with ok, words, a follow-up and an option number; ydoc inbox applied the ok (FL-P2 now blocked by ⚑T17), handed over the rest, reply and done closed them; index 545 records; lint L-QA clean; AOT publish without warnings
+- Not verified: no question written in the real designs yet; the app side (reading index or YDoc.Core) not built
+- Next: AO-P1j, AO-P1i
+
+## 2026-12-04 · docs · decided
+
+- Decisions: user decided ⚑AO131–AO133
+
+## 2026-12-04 · AO-P1m · built
+
+- Built: YFex.AgentKit src/YDoc: Review (ask, --detail, queue with impact ranking, answer), Authoring (add, request, new), PhaseLog (entry with Commits and Branch from git, then the row), Atlas (components whose first docs entry is a design in the format), lint L-RS-1; skill yfex-doc-format: SKILL.md Asking the user and Writing rows, entries and designs, templates §3, §5, §9, indexer spec §12; ydoc.exe republished to plugin/bin
+- Decisions: taken ⚑AO122–AO128; user decided ⚑AO129 (hooks as helpers, with AO-P2), rejected ⚑AO130 (brief generation); ⚑AO131–AO133 (questions inbox, asked date, app reading designs) open
+- Gotchas: the atlas Time and Backup next fields held curated roadmap text that the derived value replaces at their next write; the infrastructure map has 13 L-RS-1 lines, reported only
+- Tests: YDoc.Tests 90/90 (11 new in ReviewTests); on a copy of every design: answer with ok, change, reject and defer in one call, add, request time ← filters, new, all lint clean on written lines; atlas write changes only the 6 derived fields; AOT publish without warnings
+- Not verified: ydoc log against real git repositories (tests stub git); atlas not yet written in the workspace
+- Next: the user answers ⚑AO131–AO133; AO-P1j, AO-P1i
+
+## 2026-12-04 · docs · decided
+
+- Decisions: user decided ⚑AO129; rejected ⚑AO130
+
+## 2026-12-04 · docs · built
+
+- Built: `ydoc migrate needs` on the seven other designs in the format (axaml-designer, axaml-vsix,
+  databases-and-backups, filters, inference, time, unions): Needs column filled from "after X", blocked states and Now;
+  time T-P5's Builds keeps only "after offline Phases 1–4" (no ids in the format)
+- Decisions: user decided the migration (2026-12-04, "Yes, migrate them")
+- Gotchas: AX-P10 and FL-P2, FL-P4–FL-P9 now `blocked` (by ⚑AX9 and filters' open requests); DB-P3–DB-P5 lint as L-ND-1
+  until tenancy and the ecosystem-fit review (⚑EG4) have rows in the format
+- Tests: `ydoc sync --check` nothing to change; `ydoc lint --new` L-ND, L-NOW, L-TB, L-ST: only those 3 L-ND-1
+- Next: AO-P1j, AO-P1i
+
+## 2026-12-04 · AO-P1l · built
+
+- Built: YFex.AgentKit `src/YDoc`: `MdFile`/`DocSet` (line edits that keep CRLF and BOM), `DocGraph` (rows of every design,
+  needs, when met), `Sync` (Needs links, blocked/planned, Status open/next, Now lines), `Actions` (ok, change, reject, defer,
+  phase), `Migrate` (Needs column from "after X", blocked states and Now), lints L-ND-1–5 and L-NOW-5; skill
+  `yfex-doc-format`: SKILL.md, templates §1, §3, §5, §10, indexer spec §3, §5, §5.1, §11, §12, migration, the example's
+  Phases; `docs/agent/rules/ecosystem-fit.md` §4 names the Needs column; `ydoc.exe` republished to `plugin/bin`
+- Decisions: taken ⚑AO115–AO121 (user asked for fewer round trips on "OK" and linked dependencies across plans)
+- Gotchas: a request's owner decision blocks the phases its `Needed by` names, so a design whose open requests name
+  phases shows them `blocked` after migration (filters: FL-P2, FL-P4–FL-P9); TN-P1, TN-P3 and ⚑EG4 have no row in the
+  format, so DB-P3–DB-P5 keep their state and lint as L-ND-1
+- Tests: YDoc.Tests 79/79 (20 new in WriteTests); on a copy of all designs: `migrate needs` on 8 designs, then `sync --check`
+  nothing to change, `ok ⚑FL26` moved FL-P2 to `blocked by ⚑T17 (time)`, `lint --new --rule L-ND` only the 3 above
+- Not verified: `migrate needs` not run on the real designs other than this one (user's call); no commit
+- Next: the user decides whether to migrate the other seven designs in the format
+
 ## 2026-12-03 · docs · decided
 
 - Built: README (design approved, open 0, next AO-P1j; AO-P1k dropped; AO-P2 scope), 01 §3–§5 (no verifier, rule line

@@ -108,6 +108,7 @@ prefixes below predate that rule and keep their owner.
 | WH | decision | YFex.UI/docs/plans/why-component-plan.md | 2026-11-19 |
 | WZ | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
 | XS | decision, phase | YFex/docs/internal/expressions | 2026-11-27 |
+| YF | question | YFex/docs/internal (workspace inbox: questions.md, answers.md) | 2026-12-04 |
 | YFA | decision | YFex/docs/internal/audit | 2026-10-01 |
 | YFEX | decision | YFex/docs/internal/state | 2026-11-19 |
 | YFP | decision | YFex/docs/internal/privacy | 2026-10-02 |

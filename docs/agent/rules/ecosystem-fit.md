@@ -160,6 +160,9 @@ A design folder's `README.md` holds:
 - a status line naming its decision prefix and range. Search `docs/` for `⚑<prefix>` first, so the prefix is unused;
 - an **ecosystem fit** table covering every library in the map: library, outcome (§1), role or reason, decision ([hosting 05](../../internal/hosting/05-ecosystem-integration.md) is the model);
 - a **requests to other libraries** table: library, change, breaking or not, decision, phase that needs it;
-- the decision table: ⚑ id, topic, proposal, rejected alternatives, where it is explained. Each decision is pending until the user answers.
+- the decision table: ⚑ id, topic, proposal, rejected alternatives, where it is explained. Each decision is pending until the user answers;
+- a **phases** table whose Needs column names, as ids, every decision and phase each phase waits for, with a link to the other design's file when the id is not this design's. No dependency is written as prose.
+
+The exact format, and the `ydoc` commands that record the user's answers (`ydoc ok ⚑…`) and re-derive what they unblock, are in the `yfex-doc-format` skill.
 
 When a design is proposed, the summary to the user lists the pending integration and placement decisions first.

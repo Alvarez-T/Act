@@ -31,12 +31,12 @@ Not: text generation or agents (YFex.Automation, ⚑IF23); verdicts (YFex.Rules,
 
 ## Phases
 
-| Phase | State | Builds | Done when |
-|---|---|---|---|
-| IF-P0 | planned | Spike: ONNX Runtime + tokenizer in a Native AOT app (Windows, Linux via `linuxKit`); one decision model and one span model (GLiNER-class multi) on a PT-BR set of 300 items; latency and RAM on the reference desktop | numbers recorded; ⚑IF25, ⚑IF29, ⚑IF30 confirmed or changed |
-| IF-P1 | planned | Contracts + engine: `.Public`, router, abstain, deadlines, cache, probes, rules-only judges, `.Http` (`state + questions`), guard seam | a consumer works with rules only and with a fake remote; zero AOT warnings |
-| IF-P2 | planned | Local: `.Onnx` (judgments, spans, embeddings), verified model files | a local judgment within the purpose deadline on the reference desktop |
-| IF-P3 | planned | Bridges: `YFex.Privacy.Inference`, DataMining worm, Automation trigger, `.ChatModels`; Search in SK-P8 | [search 05](../search-capabilities/05-decision-models.md) §5.1, §5.2, §5.4 run end to end with and without a model |
+| Phase | State | Needs | Builds | Done when |
+|---|---|---|---|---|
+| IF-P0 | planned | — | Spike: ONNX Runtime + tokenizer in a Native AOT app (Windows, Linux via `linuxKit`); one decision model and one span model (GLiNER-class multi) on a PT-BR set of 300 items; latency and RAM on the reference desktop | numbers recorded; ⚑IF25, ⚑IF29, ⚑IF30 confirmed or changed |
+| IF-P1 | planned | — | Contracts + engine: `.Public`, router, abstain, deadlines, cache, probes, rules-only judges, `.Http` (`state + questions`), guard seam | a consumer works with rules only and with a fake remote; zero AOT warnings |
+| IF-P2 | planned | — | Local: `.Onnx` (judgments, spans, embeddings), verified model files | a local judgment within the purpose deadline on the reference desktop |
+| IF-P3 | planned | — | Bridges: `YFex.Privacy.Inference`, DataMining worm, Automation trigger, `.ChatModels`; Search in SK-P8 | [search 05](../search-capabilities/05-decision-models.md) §5.1, §5.2, §5.4 run end to end with and without a model |
 
 ## Ecosystem fit
 

@@ -31,14 +31,14 @@ YFex.Offline's, the site and peer sources YFex.Installations' (03).
 
 ## Phases
 
-| Phase | State | Builds | Done when |
-|---|---|---|---|
-| T-P0 | built 2026-10-05 | core types (01 §3) + tests in YFex.Tests; after ⚑T1, ⚑T2, ⚑T6, ⚑T8 | value semantics; `GetTrustedNow()` on System/Fake providers flags `Unanchored` |
-| T-P1 | built 2026-10-05 | repo `YFex.Time` (01 §4): provider, synchronizer, selection, slew, drift, device-clock check, high-water (`IHighWaterStore` + `.Persistence` over `IKeyValueStore`), events, SNTP, HTTPS Date, server-side `CreateReply` (used by central and the broker), `AddYFexTime`, `.Testing`, AOT smoke, benchmarks (`GetUtcNow` ≤ 50 ns, no allocation); after T-P0 | 02 §4 |
-| T-P2 | built 2026-10-05 | `UseCentralAnchor()` in Messaging.Rpc (`TimeReply` in a health call); YFex.Offline adopts the library; logging uses the offset for skew reports; after T-P1 | anchor over a real RPC round trip in `Messaging.Rpc.Tests`; the [offline 05 §4](../offline/05-protecting-offline-data.md) example passes |
-| T-P3 | built 2026-10-14 | domain providers: `SefazTimeSource` (Fiscal), `GnssTimeSource` (Devices), W32Time quality (Windows); after T-P1 | each with a recorded-response test |
-| T-P4 | built 2026-10-14 | authenticated sources: signed central anchor (built), RFC 3161 TSA (built) (Roughtime, NTS: ⚑T15); high-water: keyed tag (built) + TPM clock binding (built) (instead of a monotonic counter, ⚑T16); signed beacons: covered by YFex.Installations (signed `yfex.installation` beacons ⚑I12, mutual-TLS `time` channel); after **YFex.Cryptography Phase 2** (user rule: crypto waits, log 2026-10-04) | signed-reply verification; tampered reply rejected |
-| T-P5 | planned | site time server, `UseSiteAnchor()`, site time table, peer comparison (03), built by YFex.Offline (anchor and peer sources went to YFex.Installations, 03 §1); after T-P1 and offline Phases 1–4 | [offline 11](../offline/11-phases-and-acceptance.md) |
+| Phase | State | Needs | Builds | Done when |
+|---|---|---|---|---|
+| T-P0 | built 2026-10-05 | ⚑T1, ⚑T2, ⚑T6, ⚑T8 | core types (01 §3) + tests in YFex.Tests | value semantics; `GetTrustedNow()` on System/Fake providers flags `Unanchored` |
+| T-P1 | built 2026-10-05 | T-P0 | repo `YFex.Time` (01 §4): provider, synchronizer, selection, slew, drift, device-clock check, high-water (`IHighWaterStore` + `.Persistence` over `IKeyValueStore`), events, SNTP, HTTPS Date, server-side `CreateReply` (used by central and the broker), `AddYFexTime`, `.Testing`, AOT smoke, benchmarks (`GetUtcNow` ≤ 50 ns, no allocation) | 02 §4 |
+| T-P2 | built 2026-10-05 | T-P1 | `UseCentralAnchor()` in Messaging.Rpc (`TimeReply` in a health call); YFex.Offline adopts the library; logging uses the offset for skew reports | anchor over a real RPC round trip in `Messaging.Rpc.Tests`; the [offline 05 §4](../offline/05-protecting-offline-data.md) example passes |
+| T-P3 | built 2026-10-14 | T-P1 | domain providers: `SefazTimeSource` (Fiscal), `GnssTimeSource` (Devices), W32Time quality (Windows) | each with a recorded-response test |
+| T-P4 | built 2026-10-14 | — | authenticated sources: signed central anchor (built), RFC 3161 TSA (built) (Roughtime, NTS: ⚑T15); high-water: keyed tag (built) + TPM clock binding (built) (instead of a monotonic counter, ⚑T16); signed beacons: covered by YFex.Installations (signed `yfex.installation` beacons ⚑I12, mutual-TLS `time` channel); after **YFex.Cryptography Phase 2** (user rule: crypto waits, log 2026-10-04) | signed-reply verification; tampered reply rejected |
+| T-P5 | planned | T-P1 | site time server, `UseSiteAnchor()`, site time table, peer comparison (03), built by YFex.Offline (anchor and peer sources went to YFex.Installations, 03 §1); after offline Phases 1–4 | [offline 11](../offline/11-phases-and-acceptance.md) |
 
 ## Ecosystem fit
 
