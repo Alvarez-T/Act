@@ -1,10 +1,10 @@
 # 04 — Reactions: when something happens, do something
 
 > Part of the [Studio design family](README.md). Status: **proposal** (2026-11-25). Decisions ⚑C8–⚑C14 **decided by
-> the user on 2026-11-26**; ⚑C27, C29–C31 pending (README §8). Replaces the one-row "P6 Automations" of [02 §15](02-new-screens.md).
+> the user on 2026-11-26**; ⚑C27, C29–C31 pending ([decisions.md](decisions.md)). Replaces the one-row "P6 Automations" of [09 §7](09-new-screens-delivery.md).
 > Origin: the user, 2026-11-25: "notify me on WhatsApp when ACME orders more than 5k" is exactly the target.
 
-## 1. What a reaction is (⚑C8, decided 2026-11-26)
+## 1. What a reaction is (⚑C8)
 
 A **reaction** is a flow (01 §3) with an event or schedule trigger, a condition, and steps, enacted for a scope and run
 on the server. It needs no screen renderer, so it can come before composed screens (⚑C25).
@@ -88,7 +88,7 @@ opt-out list, consent for marketing and quiet hours; a typed text on WhatsApp is
 window, otherwise the send is refused and a template is needed. Typed addresses are personal data stored in the reaction
 revision, so Privacy classifies them and erasure finds them (⚑C31).
 
-## 5. Who it runs as (⚑C11, decided 2026-11-26)
+## 5. Who it runs as (⚑C11)
 
 A reaction uses the run-as pattern Authorization already decided for user jobs (⚑RA2): **actor = the author** (their
 permissions, re-checked at every run, inside the reaction's scope), **real actor = `reaction:{key}`** with the existing
@@ -98,7 +98,7 @@ and the scope's admins are told. Audit records both: "reaction big-acme-orders (
 Authoring rights: `studio.reaction.enact` for the scope; the catalog offered to the author is already filtered by their
 permissions, so a reaction can never do what its author could not do by hand.
 
-## 6. Limits and safety (⚑C12 decided; ⚑C30, ⚑C31 pending)
+## 6. Limits and safety (⚑C12, ⚑C30, ⚑C31)
 
 - **Loops:** origin reaction id and cascade depth on the call context (01 §7).
 - **Quotas:** runs per reaction and per scope per day, and messages per channel per scope, through the Resilience quota
@@ -122,7 +122,7 @@ By default on central, where events from every site arrive. A reaction marked **
 when central returns, the inbox filter keeps a run from repeating. With several central nodes, one worker per (event
 partition, tenant) comes from YFex.Cluster (design).
 
-## 9. Packages (⚑C9, decided 2026-11-26)
+## 9. Packages (⚑C9)
 
 | Package | Holds | References |
 |---|---|---|

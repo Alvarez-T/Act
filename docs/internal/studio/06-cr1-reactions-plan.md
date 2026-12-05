@@ -1,8 +1,8 @@
-# 06 — CR1 Reactions: phase plan
+# 06 — C-P1 Reactions: phase plan
 
-> Part of the [Studio design family](README.md). Status: **plan** (2026-11-27), asked by the user ("Reactions CR1"). Design:
-> [04-reactions](04-reactions.md), [01-catalog-and-flows](01-catalog-and-flows.md). Decisions ⚑C51–⚑C55 (README §8), pending; requests to other
-> libraries in §4 (**CR1 is blocked on four of them**). Built so far (CP0, all uncommitted on 2026-11-27): record access (`[Readable]`/`[Buildable]`), the Cqrs invoker
+> Part of the [Studio design family](README.md). Status: **plan** (2026-11-27), asked by the user ("Reactions CR1"; C-P1 was CR1). Design:
+> [04-reactions](04-reactions.md), [01-catalog-and-flows](01-catalog-and-flows.md). Decisions ⚑C51–⚑C55 ([decisions.md](decisions.md)); requests to other
+> libraries in §4 (**C-P1 is blocked on four of them**). Built so far (C-P0, all uncommitted on 2026-11-27): record access (`[Readable]`/`[Buildable]`), the Cqrs invoker
 > table, `CapabilityUse`, event payloads (`o.Event<T>()`, `EventPayloads`), `CapabilityGate` + `CqrsCapabilityInvoker`, the
 > `UserBuilt` table, the `YFex.Studio` skeleton.
 
@@ -55,7 +55,7 @@ recent-events test run.
 > (it may already have its own phases), and keep the Studio step **pending, blocked on that project**. Studio does not
 > build a stop-gap in its place.
 
-| CR1 step | Needs | Owner and where it is recorded | State |
+| C-P1 step | Needs | Owner and where it is recorded | State |
 |---|---|---|---|
 | R2 condition over a payload | `ExprSchema.FromShape(TypeShape)` + a reader over `IRecordReader<T>` | YFex.Expressions, [expressions/README](../expressions/README.md) requests (Studio ⚑C53) | ⛔ blocked |
 | R3 store | `YFex.Revisions` (extracted from Rules.Admin, C4/C5) | Rules.Admin, [validation/13](../validation/13-phases-and-acceptance.md) "Requests from YFex.Studio"; timing ⚑C25 | ⛔ blocked unless ⚑C25 picks the copy-shaped store |
@@ -63,14 +63,12 @@ recent-events test run.
 | R6 run-as | the run-as resolver (author's roles in the scope, at every run) | YFex.Authorization ⚑RA12 ([10](../authorization-consolidation/10-run-as-context.md) §7, [09 Phase 7](../authorization-consolidation/09-phases-and-acceptance.md)) | ⛔ blocked |
 | CR1b quotas | the Resilience quota | YFex.Resilience ([resilience-internals](../resilience-internals.md) "Pending requests"), already asked by Notifications ⚑N9 | ⛔ blocked |
 | CR1b WhatsApp | `.Meta` / `.Twilio` providers | YFex.Notifications N1 (planned, needs the Resilience quota first) | ⛔ blocked |
-| R1, R4 (router, once-only, loop guard), R5 command steps, R7, R8 | only CP0 pieces (built) and Studio itself | YFex.Studio | can start |
+| R1, R4 (router, once-only, loop guard), R5 command steps, R7, R8 | only C-P0 pieces (built) and Studio itself | YFex.Studio | can start |
 
 ## 5. Studio-own decisions this plan needs
 
-| ⚑ | Topic | Proposal | Alternatives |
-|---|---|---|---|
-| C25 | `YFex.Revisions` timing (touches Rules.Admin) | extract after CR1a; CR1a uses a store whose contracts copy the planned Revisions shapes (02 §11.1 allows it until a second consumer exists) | extract now, before CR1a |
-| C54 | Where the router hooks events | a typed handler per event registered by `o.Event<T>()` on the bus apps publish through (inspect Cqrs `IDispatcher.PublishAsync` vs Messaging `IEventBus`) | a Cqrs pipeline behavior over every event |
-| C55 | CR1 split | CR1a as in §3, CR1b with schedules, Orchestration, quotas, privacy, WhatsApp, recent-events test | one phase |
+⚑C25 (`YFex.Revisions` timing: extract after CR1a, which uses a store whose contracts copy the planned Revisions shapes,
+as 09 §3.1 allows until a second consumer exists), ⚑C54 (where the router hooks events), ⚑C55 (the CR1a / CR1b split);
+the rows are in [decisions.md](decisions.md).
 
-⚑C27 (where reactions run): CR1 runs on central only, as proposed; the site option comes later.
+⚑C27 (where reactions run): C-P1 runs on central only, as proposed; the site option comes later.

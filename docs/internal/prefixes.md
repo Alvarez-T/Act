@@ -21,7 +21,7 @@ prefixes below predate that rule and keep their owner.
 | BC | decision | YFex/docs/internal/documents | 2026-11-29 |
 | BK | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | BL | decision, phase | YFex.UI/docs/plans/posts | 2026-11-29 |
-| C | decision | YFex/docs/internal/studio | 2026-09-30 |
+| C | decision, phase | YFex/docs/internal/studio | 2026-09-30 |
 | CE | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
 | CH | decision, phase | YFex.UI/docs/plans/chat | 2026-11-29 |
 | CL | decision | YFex/docs/internal/cluster | 2026-11-10 |

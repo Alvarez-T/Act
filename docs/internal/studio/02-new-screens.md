@@ -2,7 +2,7 @@
 
 > Part of the [Studio design family](README.md). **Moved 2026-11-25** from `docs/internal/composer-design.md`
 > (⚑C7); section numbers are unchanged, so older references such as "composer-design §8.5" point here. Decisions
-> C1–C6 stay in §0.2; ⚑C7 onward are in the [README](README.md) §8. Shared pieces now have their own documents:
+> ⚑C1 onward are in [decisions.md](decisions.md). Shared pieces now have their own documents:
 > catalog and flows [01](01-catalog-and-flows.md), changing existing pages [03](03-page-design-mode.md), event-triggered
 > flows [04](04-reactions.md), copying a page and eject [05](05-copy-and-eject.md).
 >
@@ -10,69 +10,11 @@
 > Sibling docs: `../capabilities-design.md`, `../custom-logic-design.md`, `../authorization-design.md`,
 > **`../validation/README.md`** (YFex.Validation + YFex.Rules, Phases 0–4 + 6B/C implemented).
 > Rev 1 (2026-09-29) was written before YFex.Validation/YFex.Rules existed. Rev 2 re-bases Studio on them;
-> see §0.1 for the delta.
+> see [07 §6.1](07-overview.md) for the delta.
 
 ---
 
-## 0. TL;DR — verdict
-
-The idea is good, and now even cheaper to build. The parts that rev 1 planned to write from scratch
-already exist and are tested:
-
-| Rev 1 planned to build | Now reuse (implemented) |
-|---|---|
-| `IFieldValue<TSelf>`, `ValueKind`, `Value` union | **YFex core** `IRawValue<TSelf>` + `RawType` + `RawValue` (32 B, typed, non-boxing) — D35 |
-| `FieldFacets` | **`FieldConstraints`** (required, lengths, min/max/step as `RawValue`, `OptionSet`, format) + `Limits<T>`/`OptionSet` in core |
-| Own Excel-like formula language | **`YFex.Rules.Dynamic` expression core**: `Expr` AST (JsonLogic-like JSON), type binder with JSON-path diagnostics, `FunctionCatalog` (+ `[RuleFunctions]` generator, contracts), postfix `DynProgram`, totality, size limits, `ExprText` |
-| Validation of composed inputs | **`YFex.Validation`**: `Violation` (code + `FieldPath` + `RawValue` args), `IValidatable<T>` static constraints, `IValidationSource` (the UI constraint channel), `ValidationBag` |
-| Message/label localization | **`YFex.Localization`** message catalog layers (dynamic → tenant → app → module → built-in) |
-| Business logic in screens | **`YFex.Rules`** (situations, directives, decisions, tiers, guardrails, approvals, trace) + **`Rules.Admin`** (enact, versions, audit diff, what-if, device sync) |
-| Parameter schemas for AI | `IValidatable<T>.Shape` → **`JsonSchemaWriter`**, `JsonSchemas` registry, Capabilities **`ParametersSchema`**, `SituationJsonSchema`, `SpecJsonSchema` |
-| Server-side enforcement & identity | CQRS stages 1–4 (`IValidatedCommandHandler`, `IRuledCommandHandler`), **`CallContext`** over RPC (auth + `ScopeIdentity`) — D24/D29/D33 |
-
-The three rev-1 recommendations stand, with sharper wording:
-
-1. **The product is the IR, not the DLL.** Interpreter first, compiled DLL as an optional,
-   benchmark-gated tier. Dynamic rules measure about 0.4–10 µs per rule evaluation and about 60 µs
-   per compile, which weakens the case for Tier 2 even further.
-2. **The end user composes catalog items; they don't code.** One **expression language** serves
-   both screen formulas *and* business rules, so the user and the AI learn one dialect.
-3. **Every designer action is an edit op on the IR.** That gives one validator, one diff, one audit
-   log, and the same `generate → check → simulate → a person enacts` loop that Rules.Dynamic
-   already uses.
-
-And one new principle that Validation/Rules makes possible:
-
-4. **A screen can make things stricter or friendlier, never more permissive.** Anything that *must*
-   hold (limits, discounts, approvals) is a **Rule** (server-enforced, tiered, audited). Screens hold
-   UI behavior and extra input checks only. The designer can *author* rules, but they are enacted
-   into YFex.Rules, not into the screen.
-
-### 0.1 Revision 2 delta
-
-| § | Change |
-|---|---|
-| 5–6 | Value system = core `RawType`/`RawValue`/`IRawValue<T>`; field type = `RawType` + `FieldConstraints` + UI-only `DisplayHints`. `IFieldValue`/`Value` removed. |
-| 6.4 | Unions follow the ecosystem rule from validation/README "Hard constraints" #2: **`[Union]` tagged struct everywhere**, no native `union` keyword (also on cold paths, for consistency). |
-| 7 | Generated shapes: the *descriptive* half exists (`TypeShape`, `TryGetConstraints`, JSON Schema). Studio's generator now only adds **field access + construction + invokers**. |
-| 8 | Logic split into **three kinds** (behavior / input checks / business rules). Formula language = extracted **`YFex.Expressions`** (from Rules.Dynamic), not a new language. |
-| 8.1 | Slot store simplified to `RawValue[]` (the engine's currency) instead of typed SoA columns. |
-| 8.6 | New: live **Decisions** in composed screens (limits/options/approvals from rule sets). |
-| 9 | Renderers bind constraints/violations through **`IValidationSource`** (same projection as validation/08 Avalonia). |
-| 11 | Store/lifecycle mirrors **Rules.Admin** (`RulePublisher`, `IRuleStore`, audit diff, device cache), extracted into a shared **`YFex.Revisions`** (verb **Enact**) at Studio P3 (C4/C5). |
-| 12 | AI loop aligned with Rules.Dynamic (`CatalogJson`, `SpecJsonSchema`, `Check`, `Simulate`). |
-| 15–16 | Roadmap re-sequenced. Gap table: two gaps closed, several new ones (expression extraction, runtime situations, record field access, grid). |
-
-### 0.2 Decisions log
-
-| # | Decision | Date |
-|---|---|---|
-| C1 | **Phase X approved:** extract `YFex.Expressions` from `YFex.Rules.Dynamic`. Rules.Dynamic keeps the rule envelope (`RuleSpec`, directives, group policies, caps, tiers, codec) and depends on Expressions; Studio uses Expressions directly. Function catalogs are layered (deterministic shared core → rule layer → screen-only layer such as `today()`, rejected by the binder inside rules). Plan: [`expressions/phase-x-extraction.md`](../expressions/phase-x-extraction.md). **Status:** X.0–X.4 implemented 2026-10-01 (uncommitted); function attributes were hard-renamed to `[ExprFunctions]` with **no alias** (XD2 supersedes the alias wording above). | 2026-10-01 |
-| C2 | **Promote-to-rule is explicit, never automatic.** The designer offers "enforce everywhere?" only when the preconditions hold (open `RuleGroup.Dynamic` group allowing `deny`, all referenced fields exposed in the situation, user holds the rule permission), shows a what-if first, then enacts through Rules.Admin. Users without rule permission never see the action; their screen checks stay UX-only ("never" fallback). | 2026-10-01 |
-| C3 | **Record read/construct lives in YFex.Validation**, opted in with a **separate attribute** (`[RecordAccess]`, renamed 2026-11-26 to `[Readable]` / `[Buildable]`) (not a property on `[Validatable]`, not automatic). The Validation generator emits `IBuildableRecord<T>` with the same `FieldIds`/`TypeShape` as validation. A type can have it without any validation rules (query rows). `[Readable]` = read-only. Dispatch-by-key invokers come from the CQRS generator, not Studio (§7.2). | 2026-10-01 |
-| C4 | The generic runtime-configuration lifecycle library is **`YFex.Revisions`**, and the verb for "put a version in force" is **Enact**. "Publish" is avoided: it clashes with `dotnet publish` and `IDispatcher.PublishAsync`. Vocabulary in §11.1. Extracted from Rules.Admin when Studio reaches P3 (two consumers by then). | 2026-10-01 |
-| C5 | **Rules.Admin adopts the Enact vocabulary** during the extraction (hard rename, all in-repo, same reasoning as D28): `PublishTable/PublishParameters/PublishRule` → `EnactTable/EnactParameters/EnactRule`, `RulePublisher` → built on `Enactor`, `RulesetPublished` → `RevisionEnacted` (or `RulesetEnacted` if a rules-specific event is kept), permission `rules.dynamic.publish` → `rules.dynamic.enact`, option `RulePublishPermission` → `RuleEnactPermission`. | 2026-10-01 |
-| C6 | **Pending (2026-11-18):** a composed step may ask a **user-defined question** (yes/no, choice over a data list, score) through [YFex.Inference](../inference/README.md) (⚑IF22) and show the answer as a suggestion; the rules-only path must exist; the result can feed a rule as a fact (validation D39), never decide alone | — |
+The verdict, the revision 2 delta and the old decisions log of this document are [07 §6](07-overview.md).
 
 ---
 
@@ -180,7 +122,7 @@ YFex.Studio/                        studio.slnx
 │   │                                 (decision tables, parameters, dynamic rules) over Rules.Admin commands.
 │   ├── YFex.Studio.Store           The screen revision kind for YFex.Revisions (validate = plan compile, canonical IR
 │   │                                 JSON, ScreenDiff, preview) + scoped resolution. Until P3: a file store with the
-│   │                                 same contract shapes (§11).
+│   │                                 same contract shapes (09 §3).
 │   ├── YFex.Studio.Extensions      Extension fields: ExtensionBag, IExtensionStore, CQRS behavior.
 │   ├── YFex.Studio.Rendering       WidgetKind, IWidgetFactory, ISlotBinding contracts (UI-free).
 │   ├── YFex.Studio.Avalonia        Renderer + designer views over YFex.Avalonia (+ its IValidationSource projection).
@@ -211,7 +153,7 @@ The JSON Forms / Dynamics separation is unchanged: *data shape* ≠ *layout* ≠
 ```csharp
 public sealed record ScreenDefinition(
     ScreenKey Key, DefinitionVersion Version, IrSchemaVersion Schema,
-    ScopeIdentity Scope,              // YFex.Tenancy (ambient audience), see §10 on tiers
+    ScopeIdentity Scope,              // YFex.Tenancy (ambient audience), see 09 §2 on tiers
     ScreenTemplate Template,          // Form | List | MasterDetail | Dashboard | Wizard
     DataShape Data,                   // fields: Bound(catalog member) | Extension | Transient
     LayoutNode Layout,                // Section, Columns, Tabs, Stack, Widget(fieldId, kind), Grid(collection)
@@ -396,7 +338,7 @@ on failure, and calls the positional constructor or object initializer.
   same access implicitly; YFV0044 when the type is not partial or not in the configuration's project. The YFex.Cqrs
   verbs are built too (uncommitted): `.Readable()` / `.Buildable()` on the command and query builders, `.Readable()` on
   `b.Event<T>()`.
-- ⚑C43 YFex.Rules builds on it: the planned `ISituation.Build<TReader>(ref TReader)` (§16) uses `IMemberSource` /
+- ⚑C43 YFex.Rules builds on it: the planned `ISituation.Build<TReader>(ref TReader)` (09 §8) uses `IMemberSource` /
   `IBuildableRecord<T>` instead of a second reader; optionally the generated `ISituation.Read` / `TryGetFieldId` delegate to
   `IReadableRecord<T>` (same meaning: read a field by id, non-boxing).
 - ⚑C44 YFex.Expressions gets `RecordFieldReader<T> : IFieldReader` over `IReadableRecord<T>`, so Reaction conditions run as
@@ -569,243 +511,38 @@ Unchanged from rev 1. Rows are read through `IBuildableRecord<TRow>.Read`, and
 
 ---
 
-## 9. Rendering — cross-framework
+## 9. (removed, see 09 §1)
 
-Unchanged: semantic layout tree, YFex.UI tokens, widget kinds + `IWidgetFactory`, renderer-driven
-slot binding. New:
+Rendering — cross-framework: moved to [09 §1](09-new-screens-delivery.md).
 
-- **`RuntimeScreen` implements `IValidationSource`** (constraints = contract ⊕ screen checks ⊕ live
-  decision; visible violations; status; `Touch`). The renderer adapters reuse the **constraint
-  projection** that validation/08 defines for YFex.Avalonia (attached properties, error presenter).
-  So a composed screen and a hand-written VM get identical validation UX, and the adapter writes no
-  validation code.
-- Built-in widgets gain `DecisionPanel`/`RuleBreakdown` and `ApprovalPrompt`.
-- **Shared prerequisite:** the reusable **table/grid design** in YFex.UI. Rules Phase 5 (Avalonia
-  table editor) is blocked on it, and Studio's `Grid` widget and the designer's Rules panel need
-  it too. Build it once, before Studio P2.
+## 10. (removed, see 09 §2)
 
----
+Security — auth, tenancy, policies: moved to [09 §2](09-new-screens-delivery.md).
 
-## 10. Security — auth, tenancy, policies
+## 11. (removed, see 09 §3)
 
-Rev 1's table stands (palette filtered by auth; enact-time audience checks; load-time
-`Audience`; server CQRS auth + `YFex.Data` RLS authoritative; total expressions; signed Tier-2
-artifacts). Additions:
+Persistence, revisions & distribution: moved to [09 §3](09-new-screens-delivery.md).
 
-- **Server pipeline is now complete.** Commands dispatched from composed screens pass stage 1
-  (shape validation), 2 (auth), 3–4 (rules) like any other caller, so a malicious or broken screen
-  can't skip contract validation or business rules.
-- **Identity over RPC:** the `CallContext` (D29) carries `IAuthContext` + `ScopeIdentity`
-  implicitly, so Studio server handlers (enact, extension store) need no identity parameters.
-- **Rule authoring permissions** reuse Rules.Admin's (`rules.dynamic.enact`, per-table enact
-  permissions after C5, `IRuleTierGuard`), and **guardrails/caps** (`DynamicRulePolicy` max percent/amount,
-  sealed rules) still bound what an end user can author through Studio.
-- **Two kinds of scope, kept distinct on purpose:**
-  - *Screen audience/override* is **ambient**: Tenancy `ScopeIdentity` resolved most-specific-first
-    (user → company → tenant → global) via `ScopeChain`.
-  - *Rule data* is **situation-driven**: `RuleTierPath` from app-declared `[RuleTier]` fields (D37).
-    A screen enacted for tenant T only *references* rule sets. The rule data in force is chosen by
-    the situation's tier path, not by the screen.
-  The designer shows both explicitly ("screen visible to: Store 12" vs "rule enacted at:
-  Store 12").
+## 12. (removed, see 09 §4)
 
----
+AI integration (P4): moved to [09 §4](09-new-screens-delivery.md).
 
-## 11. Persistence, revisions & distribution
+## 13. (removed, see 09 §5)
 
-Whenever end users change configuration at runtime, a safe path from "edited" to "in force
-everywhere" is needed: draft → validate → immutable numbered revision → in force (from a date, at a
-scope) → on every device (offline cache + catch-up) → audited → revertible. Rules.Admin has already
-built and tested this for rule data, and Studio screens need exactly the same lifecycle:
+Tier 2 — compiled screens (P5, benchmark-gated): moved to [09 §5](09-new-screens-delivery.md).
 
-| Concern | Rules.Admin (implemented today) | Studio |
-|---|---|---|
-| Versioned immutable store, optimistic concurrency per stream | `IRuleStore` (`RuleDataKey(Set, Kind, Code, TierPath)`), `InMemoryRuleStore`, `SqlRuleStore` (YFex.Data, 4 dialects) | stream `(ScreenKey, Scope)` |
-| Pipeline | `RulePublisher`: authorize → validate → canonicalize → append → apply → notify | same; validate = plan compile against the catalog |
-| Canonical form | `Canonicalize` (stable ids, key order) | canonical JSON of the IR (stable `NodeId`s) |
-| Audit | `RuleDataDiff` (rows by id, LIS-minimal moves), `IRuleAuditSink` | `ScreenDiff` (nodes by `NodeId`) |
-| What-if | `Simulate` over `ISituationSamples` → `SimulationReport` | **Preview**: run the plan over sample records |
-| Device cache + incremental sync | `KeyValueRuleDataCache` (`IKeyValueStore`, MemoryPack), `RuleSetSync` (cache first → fetch after last version → apply; on event/reconnect) | same |
-| Effective dating | `EffectiveFrom` | `EffectiveFrom` (schedule a screen change) |
+## 14. (removed, see 09 §6)
 
-### 11.1 `YFex.Revisions` (C4, C5)
+Library shortlist (updated): moved to [09 §6](09-new-screens-delivery.md).
 
-**When:** extracted from Rules.Admin when Studio reaches **P3**. Rules.Admin becomes its first
-consumer and Studio its second. Until then, Studio P0–P2 uses a file store whose contracts copy
-these shapes, so the merge is mechanical.
+## 15. (removed, see 09 §7)
 
-**Vocabulary** ("publish" avoided: it clashes with `dotnet publish` and `IDispatcher.PublishAsync`):
+Phased roadmap (re-sequenced): moved to [09 §7](09-new-screens-delivery.md).
 
-| Concept | Name |
-|---|---|
-| Immutable numbered version of an artifact | `Revision` (`Version`, `Key`, `EffectiveFrom`, `Payload`, `Actor`, `Note`, `EnactedAt`) |
-| Stream key (scope is opaque text: Rules stores its tier path, Studio a `ScopeIdentity`) | `RevisionKey(Area, Kind, Code, Scope)` |
-| Store (append with base version, load after N, get by version) | `IRevisionStore`, `InMemoryRevisionStore`; SQL in `YFex.Revisions.Data` (today's `SqlRuleStore`) |
-| Per-kind plug-in implemented by each library | `IRevisionKind`: `Validate`, `Canonicalize`, `Diff`, `Apply` (hot swap), optional `Simulate` |
-| Pipeline: authorize → validate → canonicalize → append → apply → notify | `Enactor.EnactAsync(...)` |
-| Event | `RevisionEnacted` |
-| Rollback (old content enacted again as a new revision) | `Revert` |
-| Audit | `RevisionDiff`, `IRevisionAuditSink` (enacted + rejected attempts) |
-| Device side | `IRevisionCache` (over `IKeyValueStore`), `RevisionSync`, in `YFex.Revisions.Sync` |
-| Permission suffix | `*.enact` (`rules.dynamic.enact`, `studio.screen.enact`) |
+## 16. (removed, see 09 §8)
 
-**What stays in each library:** Rules.Admin keeps the rule kinds (tables, parameters, overrides,
-dynamic rules), tier guards, approvals (`ApproveDecision` — unrelated to enacting) and
-rule-definition queries. Studio.Store keeps the screen kind, plan-compile validation and preview.
+Required changes in existing libraries (gap table, updated): moved to [09 §8](09-new-screens-delivery.md).
 
-**Rules.Admin rename (C5)**, done in the same change (hard replace, all in-repo):
+## 17. (removed, see 09 §9)
 
-| Today | After |
-|---|---|
-| `RuleAdmin.Commands.PublishTable / PublishParameters / PublishRule` | `EnactTable / EnactParameters / EnactRule` |
-| `RulePublisher` | rule kinds plugged into `Enactor` |
-| `RulesetPublished` | `RevisionEnacted` (filtered by area `rules`), or `RulesetEnacted` if a rules-specific event is kept |
-| permission `rules.dynamic.publish`, per-table `….publish` | `rules.dynamic.enact`, `….enact` |
-| `RuleAdminOptions.RulePublishPermission` | `RuleEnactPermission` |
-| `IRuleStore` / `InMemoryRuleStore` / `SqlRuleStore` (`yfex_rule_data`) | `IRevisionStore` / `InMemoryRevisionStore` / `SqlRevisionStore` (`yfex_revisions`). Rules data is days old; provide a one-shot copy script rather than a compatibility layer |
-| `KeyValueRuleDataCache`, `RuleSetSync` | `IRevisionCache` impl, `RevisionSync` (device keys `yfex.rev/{area}/{…}`; old `yfex.rules/…` keys dropped and refetched) |
-| validation docs 05/09/13 | wording updated to Enact |
-
-Acceptance for the extraction: all Rules.Admin (22), Rules.Data (15, contract suite now against
-`IRevisionStore`) and Rules.Dynamic tests green after the rename; the offline-restart and
-missed-versions sync tests unchanged in behavior.
-
-**Formats.** The IR is stored as canonical JSON (diff/review/AI, same style as `RuleSpecJson`), and
-the device cache holds MemoryPack payloads. Plans aren't persisted; they're recompiled per version
-(Rules.Dynamic made the same call: ≈ 30 ms for 500 rules isn't worth a second binary format), with
-an in-memory compile cache keyed by *(definition hash, catalog fingerprint, function catalog
-`Version`)*, like `DynamicRules`' cache.
-
-### 11.2 Extension fields
-
-Unchanged recommendation: one extension-bag column per aggregate, with optional "promote to
-indexed" later. Updates:
-- `ExtensionBag` entries are `(FieldId, RawValue)` with `RawType` ids, using the same wire encoding
-  rules as `SituationWriter` v2 (type id per value).
-- Extension field definitions carry `FieldConstraints`, so the CQRS behavior validates the bag with
-  the **same violation model** (code + `FieldPath` `Extensions.<key>`) and the server error maps
-  back to the screen like any field.
-- Extension fields can be **exposed to rule sets** as situation fields (`Exposed`) only through a
-  generated situation member that reads the bag. This is a dev decision per rule set, never
-  automatic (situations are static by design).
-
----
-
-## 12. AI integration (P4)
-
-The Rules work has already established the loop and most schemas. Studio copies the pattern:
-
-| Step | Rules (implemented) | Studio |
-|---|---|---|
-| Discover | `CatalogJson(set)` (fields, functions, open groups, caps) | `studio.catalog` (objects, commands + `ParametersSchema`, rule sets, functions, widgets) |
-| Output schema for structured generation | `SpecJsonSchema(set)` specialized to the rule set | `ScreenSpecJsonSchema(catalog subset)` specialized to the chosen object/command (field-name enums, allowed widgets/steps) |
-| Check | `dynamic.Check` → violations with JSON paths | `ScreenEditor.Apply` / plan compile → violations with IR paths |
-| Simulate | `Simulate` over samples | `Preview` over sample records |
-| Enact | a person enacts (`EnactRule`, C5) | a person enacts the screen revision; embedded rules go through `EnactRule` |
-
-Because screen expressions and rule expressions share `YFex.Expressions`, a single prompt like
-"VIP customers get 10% off above R$1000, and show the discount on the order screen" produces **one
-dynamic rule + one screen edit**, both validated by their own checkers, both previewed, and both
-approved by the user. Exposed via MCP + `Microsoft.Extensions.AI` as in rev 1. The AI always acts
-with the user's `IAuthContext`.
-
----
-
-## 13. Tier 2 — compiled screens (P5, benchmark-gated)
-
-Unchanged from rev 1 (C# emitter → eject → server build job with the real YFex generators → signed
-artifact → collectible ALC with fallback → differential tests). Two refinements:
-- The emitter works from the **bound expression tree** of `YFex.Expressions`, so the same emitter
-  can later compile hot *dynamic rules* to C# too, if ever needed.
-- The **differential test** compares `ViolationList`s, slot traces and decision fingerprints
-  (`StableHash64`) between tiers, reusing the fingerprint machinery instead of writing a new
-  comparer.
-
----
-
-## 14. Library shortlist (updated)
-
-| Need | Choice |
-|---|---|
-| Values, paths, hashing, option sets, bounds | **YFex core** (`RawValue`/`RawType`/`IRawValue`, `FieldPath`, `StableHash64`, `OptionSet`, `Limits<T>`) |
-| Constraints, violations, contract shapes, JSON Schema | **YFex.Validation** |
-| Expressions & functions | **YFex.Expressions** (extracted from YFex.Rules.Dynamic) |
-| Business rules, decisions, approvals, trace | **YFex.Rules**, **Rules.Dynamic**, **Rules.Admin**, **Rules.Data** |
-| Messages | **YFex.Localization** catalogs (dynamic layer for screen texts) |
-| Binary cache format | MemoryPack (via YFex.Persistence, as Rules' device cache) |
-| JSON | `Utf8JsonWriter`/reader, hand-written canonical codecs (as `RuleSpecJson`) |
-| Tier 2 | Microsoft.CodeAnalysis.CSharp (server project only) |
-| AI | Microsoft.Extensions.AI, ModelContextProtocol C# SDK |
-| Benchmarks | BenchmarkDotNet |
-| Rejected | NCalc, DynamicExpresso, RulesEngine, Jint, Power Fx as a dependency (semantic reference only), FluentValidation (only via the `YFex.Cqrs.FluentValidation` adapter, as decided in D18) |
-
-Prior art is as in rev 1 (JSON Forms, Dynamics/Power Apps model-driven, Power Fx, Odoo view
-inheritance, Appsmith/ToolJet, Lightning App Builder), plus DMN (decision tables), which Rules
-already follows.
-
----
-
-## 15. Phased roadmap (re-sequenced)
-
-| Phase | Deliverable | Depends on | Exit criterion |
-|---|---|---|---|
-| **X — Expression extraction** | `YFex.Expressions` (+ generator) out of Rules.Dynamic: `ExprSchema`, `IFieldReader` generic program, pluggable specials, named collections; Rules.Dynamic re-pointed | — | All Rules/Rules.Dynamic/generator tests green, unchanged traces; benchmark parity |
-| **P0 — Catalog & access** | `[Readable]` / `[Buildable]` + `IBuildableRecord<T>` in YFex.Validation (+ generator tests, AOT smoke), invoker table in YFex.Cqrs.SourceGenerator (C3); `Studio.Public` (IR as `[Union]`s, `ScreenEdit`, `DisplayHints`), `Studio.Catalog` over Capabilities + JsonSchemas + rule sets, `.Composable()` opt-in | X (for function catalog) | Catalog lists commands with constraints + `ParametersSchema`; a command is built from a `RawValue` source and dispatched with no reflection; AOT smoke clean |
-| **P1 — Forms MVP** | Plan compiler, `ScreenState`, `RuntimeScreen : StateObject, IValidationSource`, flows (Validate/Confirm/Command/Toast/Navigate), scaffold-from-command, Avalonia renderer reusing the validation/08 projection, file store | P0; validation/08 projection (part of Rules Phase 5) | Scaffold → run a form whose required/length/range UX comes from the contract; server violations map back to fields |
-| **P2 — Behavior, data, grids** | Behavior + input checks (`YFex.Expressions` text syntax), data sources, **grids** (shared YFex.UI table design), Blazor renderer, headless designer + Avalonia views | **YFex.UI table/grid design** | Master-detail with computed totals + multiple collections, identical on Avalonia + Blazor |
-| **P3 — Rules & governance** | Live decisions (§8.6, needs `ISituation.Build<TReader>` + non-generic `Evaluate`), Approval/Explain steps, **Rules panel** (dynamic rules, tables, parameters via Rules.Admin; promote-to-rule), scoped definitions, **`YFex.Revisions` extraction + Rules.Admin Enact rename** (C4/C5, §11.1), screen revision kind, extension fields, IR upgraders, device sync, composed screens as capabilities, WPF renderer | P2; Rules.Admin | A tenant authors a screen *and* a dynamic discount rule. The rule is enforced server-side, previewed client-side, and audited; tenant B is unaffected |
-| **P4 — AI** | `ScreenSpecJsonSchema`, MCP tools, generate → check → preview → approve; combined rule + screen proposals | P3 | Natural-language request → validated, previewed, user-approved screen + rule |
-| **P5 — Compiled tier** | Emitter, eject, server build, signing, ALC loader, differential tests (fingerprints) | Benchmarks | Justified by measurements; differential tests green |
-| **P6 — Automations** | Event/schedule-triggered flows (a `studio.flow.run` Jobs template, YFex.Jobs Plan D), compensation via Orchestration | P3 | Scheduled flow runs under tenant scope with audit. **2026-11-25:** designed in [04-reactions](04-reactions.md) and moved before P1 by the proposed order (⚑C25) |
-
-Rules' remaining Phase 5 (Avalonia) and Studio P1/P2 share their UI prerequisites. Schedule them
-together so the projection and grid are built once.
-
----
-
-## 16. Required changes in existing libraries (gap table, updated)
-
-| Library | Gap | Status / suggested change |
-|---|---|---|
-| ~~YFex.State~~ | ~~Validation coupled to MVVM~~ | ✅ **Closed** by YFex.Validation (D2/D4) |
-| ~~YFex.Capabilities~~ | ~~`ParameterDoc.Type` not serializable~~ | ✅ **Closed**: `ParametersSchema` + shape-based `ParameterDoc` (Phase 6 C4) |
-| **YFex.Rules.Dynamic** | Expression engine bound to `ISituation<TS>`; one lines collection; no text syntax | Extract **`YFex.Expressions`** (Phase X, §8.2) |
-| **YFex.Rules** | No runtime construction of a situation; no non-generic evaluation | `static abstract TS Build<TReader>(ref TReader)` on `ISituation<TS>` (generated); `IRuleSetHost.Evaluate(bytes)` → `DecisionSummary` |
-| | Dynamic messages: latest version wins (open deviation) | Versioned texts per decision. Studio texts have the same need, so solve it once |
-| **YFex.Validation** | No generated member *access/construction* by id | `[Readable]` / `[Buildable]` → `IReadableRecord<T>` / `IBuildableRecord<T>` (Read/TryCreate, shared `FieldIds`) (C3) |
-| **YFex.Cqrs** | No dispatch by capability key | Invoker table emitted by YFex.Cqrs.SourceGenerator (C3) |
-| **YFex.UI** | No reusable table/grid design (blocks Rules Phase 5) | Design it once; Studio grid + Rules table editor + designer use it. **Designed 2026-11-23** (all ⚑DG decided): [YFex.UI data-and-logic plans](../../../../YFex.UI/docs/plans/data-and-logic/README.md). Per ⚑LB4 ✅ (user, 2026-11-23) Studio reuses `YDataGrid`, `YConditionBuilder`, `YExpressionEditor` and `YFlowDiagram`, and its stored description names these controls instead of its own editors. **2026-11-25, ⚑LB31–LB40 (LB31, LB32, LB34, LB36 decided by the user; LB33, LB35, LB37–LB40 pending) in [07-logic-flows](../../../../YFex.UI/docs/plans/data-and-logic/07-logic-flows.md)):** action flows (§8.5) are edited by `YFlowBuilder` over a neutral `FlowModel`; Studio would own the `ActionSet` ↔ `FlowModel` adapter, an `ILogicCatalog` built over Capabilities (commands, queries, events, jobs, routes), the locked `Confirm`/`Approval` steps and flow test runs |
-| **YFex.Capabilities** | Registry built once at startup | Overlay registry (`IDynamicCapabilitySource` + atomic swap) so enacted screens appear in search/AI |
-| | No composition opt-in | `CapabilityFlags.Composable`, `.Composable()`; kinds `ComposedScreen`, `ComposedFlow` |
-| **YFex.Authorization** | Compile-time permission catalog | Runtime-registered permissions in a reserved namespace (`studio.screen.<key>.open`). Rules.Admin's configurable `RuleEnactPermission` (C5) shows the minimal version |
-| **YFex.Tenancy** | Scoped most-specific lookup still lives in `CustomLogicRegistry` (Rules doc 04 §9 also asked for `ScopedTable<TKey,TEntry>`; not found in source; the `ScopedTableBuilder` in YFex.Data.Tenancy is RLS, a different concern) | Extract the generic scoped lookup into Tenancy; CustomLogic + Studio use it |
-| **Rules.Admin / Rules.Data** (+ Studio) | Revision lifecycle is rules-specific; "publish" naming clashes | Extract **`YFex.Revisions`** (+ `.Data`, `.Sync`) at Studio P3 and rename Publish → Enact (C4/C5, §11.1) |
-| **YFex.Cqrs** | Extension-field carrier | `IExtensible` + pipeline behavior hook (validated with the Validation violation model) |
-| **YFex.Jobs** | ~~Static, generator-registered jobs~~ Plan D templates exist (built 2026-11-03) | Studio registers one template `studio.flow.run` (parameters: flow key + args from the flow's input schema; permission `studio.flow.<key>.run`); admins schedule instances. No one-off `ComposedFlowJob`; AI access via `YFex.Jobs.Capabilities` |
-
----
-
-## 17. Risks & open questions
-
-**Risks**
-1. **Scope creep into a full low-code platform.** Mitigated by the non-goals and principle 4.
-2. **Extraction churn.** `YFex.Expressions` touches freshly built Rules.Dynamic code. Mitigate with
-   the regression guard (§8.2) and by doing it before more consumers appear.
-3. **Catalog drift.** Stable keys, IR upgraders, and CI that compiles every enacted definition
-   against the new catalog (Rules.Dynamic's compile cache keyed by schema hash + catalog version
-   already detects staleness).
-4. **Two scope models** (ambient tenancy vs situation tiers) confusing admins. Mitigated by explicit
-   designer UX (§10).
-5. **.NET 11 preview union lowering** is still moving. The `[Union]` struct pattern isolates us.
-
-**Open questions**
-1. Which platforms must run composed screens? (NativeAOT/iOS → Tier 2 never applies there.)
-2. Is there always a server for enacting/extension fields, or must offline desktop apps author too?
-3. Who are the end users: admins/power users (Rules panel, text formulas) or operators (templates only)?
-4. Should tenant screens override developer screens (Odoo-style seams) in P3, or only add new screens? **2026-11-25:** proposed yes, through extension points the developer declares (overlays) and per-tenant copies: [03](03-page-design-mode.md), [05](05-copy-and-eject.md), ⚑C15.
-5. ~~Approve Phase X?~~ → **C1: approved.**
-6. ~~Where is record access generated?~~ → **C3: YFex.Validation generator, `[Readable]` / `[Buildable]` opt-in.**
-7. ~~Shared lifecycle library and its name?~~ → **C4: `YFex.Revisions` + Enact, extracted at P3;
-   C5: Rules.Admin renamed to match.**
-8. ~~Promote-to-rule automatic or explicit?~~ → **C2: explicit, with "never" for users without rule
-   permission.**
+Risks & open questions: moved to [09 §9](09-new-screens-delivery.md).

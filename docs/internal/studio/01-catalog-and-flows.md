@@ -1,6 +1,6 @@
 # 01 — Catalog and flows
 
-> Part of the [Studio design family](README.md). Status: **proposal** (2026-11-25). Decisions in README §8 (⚑C10, C12,
+> Part of the [Studio design family](README.md). Status: **proposal** (2026-11-25). Decisions in decisions.md (⚑C10, C12,
 > C13) and in YFex.UI [07-logic-flows](../../../../YFex.UI/docs/plans/data-and-logic/07-logic-flows.md) (⚑LB31–LB40).
 > The editors (`YConditionBuilder`, `YFlowBuilder`) and the neutral `FlowModel` are designed there; this file holds what
 > Studio owns: what the catalog contains, how a flow runs, and where.
@@ -34,7 +34,7 @@ the caller's permissions; permissions then still decide inside the audience. (`.
 |---|---|---|
 | developer | capability profile (code) | open or close per audience; set parameter value policies (below) |
 | developer, per scope | existing `CapabilityScope` override descriptors (code) | narrow for one tenant or level |
-| tenant admin | run-time setting through the dynamic overlay registry (02 §16) | **narrow only**: close an audience, forbid typed values |
+| tenant admin | run-time setting through the dynamic overlay registry (09 §8) | **narrow only**: close an audience, forbid typed values |
 
 **Parameter value policies (⚑C14, decided 2026-11-26).** A step's parameter takes either a reference (a field, a user, a
 role, a list, a contact) or, where allowed, a **typed value** (a phone number, an e-mail, a custom text). The capability
@@ -117,13 +117,13 @@ a reaction differ only in their trigger and in where they run.**
 Both runners share the step catalog entries, the invoker (C3), the outcome kinds (`Ok`, `Error`, `Queued`, `Denied`,
 `NeedsApproval`, ⚑LB38) and the expression evaluator. A step means the same thing wherever it runs.
 
-## 5. Durable server flows (⚑C10, decided 2026-11-26)
+## 5. Durable server flows (⚑C10)
 
 | Shape | Runs as | Why |
 |---|---|---|
 | one step (the common case: notify, call one command) | a Messaging handler for the event, with Messaging's idempotency key (event id, reaction id, revision) | cheapest; at-least-once delivery becomes once per reaction |
 | several steps, waits ("if not paid in 2 days, remind") | a YFex.Orchestration process (step ledger, resume after crash, durable waits, compensation) | the ecosystem owner of multi-step runs; no private ledger |
-| schedule | the Jobs template `studio.flow.run` (02 §16) starting the same flow | Jobs owns cron, history and retries |
+| schedule | the Jobs template `studio.flow.run` (09 §8) starting the same flow | Jobs owns cron, history and retries |
 
 Retries per step come from YFex.Resilience with the step's `RetrySafety` from its side effect: `ReadOnly` retries freely,
 `Mutating` only with an idempotency key, `Irreversible` never automatically.
@@ -136,7 +136,7 @@ Retries per step come from YFex.Resilience with the step's `RetrySafety` from it
 - **Test run** (⚑LB40): the runner dry-runs the flow on a sample (queries run, commands are simulated) and returns a
   step trace that the builder shows ✓ / ✗ / skipped. For reactions, the sample can be recent events (04 §7).
 
-## 7. Loop guard (⚑C12, decided 2026-11-26)
+## 7. Loop guard (⚑C12)
 
 A reaction's step can raise an event that fires another reaction. The call context (the same `CallContext` that carries
 auth and scope over RPC) gains two values: the **origin reaction id** and the **cascade depth**. A reaction does not fire

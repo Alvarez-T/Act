@@ -1,7 +1,7 @@
 # 03 — Page design mode: changing existing developer pages
 
-> Part of the [Studio design family](README.md). Status: **proposal** (2026-11-25), level 1 of README §2. Decisions
-> ⚑C15–⚑C21, C26, C28 (README §8), all pending. Answers 02 open question 4 (⚑C15).
+> Part of the [Studio design family](README.md). Status: **proposal** (2026-11-25), level 1 of 07 §2. Decisions
+> ⚑C15–⚑C21, C26, C28 ([decisions.md](decisions.md)), all pending. Answers 02 open question 4 (⚑C15).
 > Origin: the user, 2026-11-25: an admin presses a button only admins see, the page enters design mode, and the admin
 > shows or hides fields, moves them, adds new ones, and uses a shield icon to set who may change them.
 
@@ -142,7 +142,7 @@ controls already understand from XAML:
 | slots (`YPage` command bars, row menu) | developer items | extra items with a command that runs a flow |
 
 Extension fields render with the editor registered for their value type (`YFormEditors`), read and write the record's
-`ExtensionBag`, and are validated on the server with the same violation model (02 §11.2).
+`ExtensionBag`, and are validated on the server with the same violation model (09 §3.2).
 
 Applying happens once when the page builds, keyed by (page, scope chain, overlay revisions); a new revision rebuilds
 the page on next open, or live when the admin enacts in design mode.
@@ -157,7 +157,7 @@ can make a command valid that the server rejects.
 ## 9. Cons and risks
 
 - **Developer pages change under overlays.** A renamed field breaks an overlay edit; the edit is then skipped and
-  reported to the admin (catalog drift, 02 §17 risk 3), and CI compiles every enacted overlay against the new shapes.
+  reported to the admin (catalog drift, 09 §9 risk 3), and CI compiles every enacted overlay against the new shapes.
 - **Hand-written areas** are not editable: design mode only offers what came from a shape, a declared slot or a field.
 - **Support cost:** "why does my screen look different" — the page header shows "customized by ACME, store 12" and the
   inspector lists which layer set each change.

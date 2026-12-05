@@ -1,7 +1,7 @@
 # 05 — Copying a page and ejecting it to CustomLogic
 
-> Part of the [Studio design family](README.md). Status: **proposal** (2026-11-25), levels 2 and 3 of README §2.
-> Decisions ⚑C22–⚑C24 (README §8), pending.
+> Part of the [Studio design family](README.md). Status: **proposal** (2026-11-25), levels 2 and 3 of 07 §2.
+> Decisions ⚑C22–⚑C24 ([decisions.md](decisions.md)), pending.
 > Origin: the user, 2026-11-25: besides changes on top of a developer page, a tenant may need a version of the page
 > "copied" and restructured for it, which could later become CustomLogic; not everything allowed, but the possibility
 > should already be in the package.
@@ -59,8 +59,8 @@ composer eject acme/order-editor --to src/Acme.Customizations
 ```
 
 The developer finishes it, builds it into the tenant assembly and ships it; the copy is then retired (or kept as the
-fallback for platforms that do not get the assembly). Expressions become C# through the bound expression tree (02 §13);
-the 02 §13 differential test compares the copy and the ejected page on sample records.
+fallback for platforms that do not get the assembly). Expressions become C# through the bound expression tree (09 §5);
+the 09 §5 differential test compares the copy and the ejected page on sample records.
 
 **Never at run time by default.** Compiling a DLL on a device does not work on Native AOT, iOS or Android AOT, and loading
 code a user produced is a security risk (02 §3, option C stays benchmark-gated). Eject is a developer tool.
@@ -73,8 +73,8 @@ only asks that no shortcut breaks them.
 
 | Piece | Cost | Value | Proposal |
 |---|---|---|---|
-| copy (§2) | converter shape → IR, `Rest` node, base tracking, route target | tenants with a different way of working stay on the product without a fork | build after design mode (CK1) |
-| eject (§4) | C# emitter over the IR | the escape hatch when data is not enough, without starting from zero | design now, build on the first real case (CE1) |
+| copy (§2) | converter shape → IR, `Rest` node, base tracking, route target | tenants with a different way of working stay on the product without a fork | build after design mode (C-P6) |
+| eject (§4) | C# emitter over the IR | the escape hatch when data is not enough, without starting from zero | design now, build on the first real case (C-P7) |
 
 ## 6. Compiled tier from Studio drafts (future, ⚑C36)
 
@@ -92,7 +92,7 @@ user designs page (revision R) ──► runs interpreted everywhere, at once
                ▼
           developer or a future generator turns it into CustomLogic code (⚑C24 eject output as the start)
                ▼
-          tests (base suite + the tenant's + differential: compiled vs interpreted on samples, 02 §13)
+          tests (base suite + the tenant's + differential: compiled vs interpreted on samples, 09 §5)
                ▼
           signed per-tenant update (§7) ──► on install, the compiled page replaces the interpreted one for revision R
 ```
@@ -104,10 +104,10 @@ Rules to keep in mind when this is designed:
 | The **description stays the source of truth**; the compiled page is a faster copy of revision R | the interpreted version is always the fallback, on every platform and while an update is pending |
 | A compiled page serves **only the revision it was built from**. If the admin enacts R+1 later, devices run R+1 interpreted until the next compile | an older build must never hide a newer design |
 | Only pages a developer marks eligible get a compile draft | build cost grows with tenants × platforms |
-| What makes it worth it is **performance** (large grids, many formulas, weak handhelds) and real typed members other generators need (extension fields in Rules situations, SQL columns) | compiling adds no power the description does not have (README §2) |
+| What makes it worth it is **performance** (large grids, many formulas, weak handhelds) and real typed members other generators need (extension fields in Rules situations, SQL columns) | compiling adds no power the description does not have (07 §2) |
 | The generator, when it exists, emits small C# inputs for the **existing** generators (Forms, State, Validation, CustomLogic) | the output matches hand-written code; no second code model |
 
-## 7. How per-tenant code reaches devices (⚑C39, decided 2026-11-26)
+## 7. How per-tenant code reaches devices (⚑C39)
 
 Any per-tenant CustomLogic, written by hand or compiled from a draft, is compiled code. A Native AOT, iOS or Android app
 cannot load an assembly later, so the code must be **in the build**. Two ways:
