@@ -215,7 +215,7 @@ public readonly record struct PublicKeyRecord(KeyId Id, SignatureAlgorithm Algor
 > **As built (2026-10-18, C1/C5):** the verifier also checks `RsaPkcs1Sha256` (RS256) and `RsaPssSha256` (PS256) — verify-only, for
 > keys published by someone else, accepted only when in `allowedAlgorithms`; `ExternalPublicKeys.TryCreateRsa/TryCreateEcdsaP256/TryCreate`
 > turn JWK components or DER into checked records (RSA 2 048–8 192 bits). `ImportedSigningKey.FromPkcs8/FromPem` is a fixed P-256 signer
-> issued elsewhere (Apple `.p8`), kept sealed with `ISecretStore.ImportSigningKeyAsync`/`GetSigningKeyAsync`. Log: 12 §5.
+> issued elsewhere (Apple `.p8`), kept sealed with `ISecretStore.ImportSigningKeyAsync`/`GetSigningKeyAsync`. Log: the log.
 
 > **As built (2026-10-04):** `SignedPayload.Sign(key, domain, payload)` returns a `DetachedSignature` (new 64-byte array) and
 > `int Sign(key, domain, payload, Span<byte>)` writes into a caller buffer (a span cannot become the `ReadOnlyMemory` inside
@@ -224,11 +224,11 @@ public readonly record struct PublicKeyRecord(KeyId Id, SignatureAlgorithm Algor
 > non-exportable keys (`CngSigningKeyStore`). `PublicKeyRecord.KeyIdOf(spki)` numbers keys a store did not number itself.
 
 `KeyNotValidAt` checks `signedAt` (a **trusted** time from the payload, e.g. an envelope's `TrustedInstant`) against the record's
-`ValidityPeriod` and revocation. "Valid if signed before the revocation" (offline 03 §5) is then one comparison, not per-feature code.
+`ValidityPeriod` and revocation. "Valid if signed before the revocation" ([offline 03 §5](../offline/03-trust-enrollment-pairing.md)) is then one comparison, not per-feature code.
 
 ## 6. Sealing to a recipient (key agreement): `RecipientSealing`
 
-Used by Privacy's offline intake (05 §5.5): a terminal seals a customer's CPF for the **server** with the tenant's public intake key, so
+Used by Privacy's offline intake ([privacy 05 §5.5](../privacy/05-redaction-and-cryptography.md)): a terminal seals a customer's CPF for the **server** with the tenant's public intake key, so
 the terminal can never read it back.
 
 ```
@@ -295,7 +295,7 @@ risk.
 
 ## 7. Password verifiers: `PasswordHashing`
 
-Offline login (offline 05 §5) and site verifier bundles.
+Offline login ([offline 05 §5](../offline/05-protecting-offline-data.md)) and site verifier bundles.
 
 ```csharp
 public static class PasswordHashing
@@ -428,7 +428,7 @@ public static class MerkleTree                                               // 
 > "verifies" for size 4 against the 3-leaf root. Audit's day seal must therefore sign the entry count with the Merkle root.
 > No consistency proofs (no consumer needs one yet).
 
-Audit 06 §2 had `HashChain.Next(domain, previous, index, timestampTicks, payload)`. Here the timestamp is part of the canonical entry
+[Audit 06 §2](../audit/06-tamper-evidence.md) had `HashChain.Next(domain, previous, index, timestampTicks, payload)`. Here the timestamp is part of the canonical entry
 bytes, because the generic chain should not know about time. Offline's installation sequence and the Privacy consent ledger use the same
 two calls.
 

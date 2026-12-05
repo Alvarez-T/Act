@@ -1,17 +1,6 @@
 # 14 — Persisted signing-key stores on Linux and macOS (`FileSigningKeyStore`, Apple, Linux TPM)
 
-> **Linux run 2026-10-27** (WSL `yfex-linux` through the `linuxKit` script; log in 12 §5): L1, L5, L7 and the AOT publish pass; the TPM
-> steps L2–L4 and the L6 smoke fail in library code (key encoder, `object:` URI). Not fixed yet; macOS still not run.
-> **Status 2026-10-18:** §2 `FileSigningKeyStore` and §3 F-P1 **BUILT** (user go 2026-10-18; log in 12 §5). Linux run then still pending
-> (no Linux environment until 2026-10-27). **Later the same day (user: "create it and keep the testing pending on those platforms"):** §6 Linux TPM route A
-> and a Secret Service root key **WRITTEN** in `YFex.Cryptography.Linux`, §5 Apple Secure Enclave/Keychain store and Keychain root key
-> **WRITTEN** in `YFex.Cryptography.Apple` — compiled and AOT-analysed on Windows, **NOT RUN on Linux/macOS**, opt-in only. The
-> verification checklist and scripts are §8.
-> **Original status:** DESIGNED 2026-10-07, nothing coded (user: "for all this plan, I just want it designed, do not change anything in code
-> yet"). The user approved the `FileSigningKeyStore` design as proposed (§2, including the `FileKeyRingStore` permission fix §3), the
-> Apple store as a **later spike in `YFex.Cryptography.Apple`** (§5), and tests on Windows now with the Linux run later (§4).
-> The Linux TPM 2.0 store is only noted (§6): a native dependency that needs the user's approval.
-> **Requested by:** installations 09 §5 (YFex.Installations must run on Windows, Linux and macOS, user requirement 2026-10-07; it
+> **Requested by:** [installations 09 §5](../installations/09-platforms.md) (YFex.Installations must run on Windows, Linux and macOS, user requirement 2026-10-07; it
 > needs the named keys `"installation/transport"` and `"installation/evidence"`, ECDsa P-256, `KeyId = SHA-256(SPKI)[0..16)` on each OS).
 > **Normative vs sketch:** names in code blocks are normative unless marked `// (sketch)`. §5 and §6 are sketches.
 
@@ -36,7 +25,7 @@ After this design:
 | macOS, signed app | `AppleSigningKeyStore` (§5, spike first): Secure Enclave → data-protection Keychain | `FileSigningKeyStore` | `Hardware` / `OperatingSystem` |
 | macOS, unsigned build / launchd daemon | `FileSigningKeyStore` | — | `File` |
 
-Which store an app gets is Installations' `UsePlatformKeyStore()` (installations 09 §1). This library only provides the stores.
+Which store an app gets is Installations' `UsePlatformKeyStore()` ([installations 09 §1](../installations/09-platforms.md)). This library only provides the stores.
 
 ## 2. `FileSigningKeyStore` (main library, BCL only, every OS)
 
@@ -145,7 +134,7 @@ plaintext          = PKCS#8 PrivateKeyInfo (RFC 5208) as ECDsa.ExportPkcs8Privat
   file systems. The next start then creates a new key, and enrollment notices the different key id. Accepted; installations 09 R5 also
   requires a local (not network) state directory.
 - **Permissions:** Unix: directory 0700, files 0600 (owner = the process user). Windows: the files inherit the directory ACL (the user
-  profile or `%PROGRAMDATA%\…` with Installations' ACL, installations 09 §2). The store never widens permissions.
+  profile or `%PROGRAMDATA%\…` with Installations' ACL, [installations 09 §2](../installations/09-platforms.md)). The store never widens permissions.
 
 ### 2.5 Protection and TLS
 
@@ -186,7 +175,7 @@ development machines and tests.
 While reading the code for §2: `FileKeyRingStore` (`Keys/KeyRingStores.cs`) writes `store.key` with `File.WriteAllBytesAsync` and the
 `.keyring` files with a `FileStream` **without `UnixCreateMode`**, and creates its directory without a mode. Under the default umask
 they are 0644/0755, so any local user can read them. The contents are sealed (no key leaks without the root key), but this breaks the
-platform rule (Unix 0600/0700, installations 09 §2) and lets other users see ring names, revisions and statuses.
+platform rule (Unix 0600/0700, [installations 09 §2](../installations/09-platforms.md)) and lets other users see ring names, revisions and statuses.
 
 Fix (with §2, same pass, approved): an internal helper shared by `FileRootKeyProvider`, `FileKeyRingStore` and `FileSigningKeyStore`:
 
@@ -215,7 +204,7 @@ Existing files are tightened when the store opens them (`store.key`) or rewrites
 ### 5.1 Package
 
 **`YFex.Cryptography.Apple`** in this repo (user 2026-10-07: "spike later in .Apple"):
-- Security.framework is the same API on macOS and iOS (mobile is planned, installations README §9), so one package with
+- Security.framework is the same API on macOS and iOS (mobile is planned, [installations](../installations/README.md)), so one package with
   `[SupportedOSPlatform("macos")]` (later also `"ios"`) instead of `.MacOS` + `.iOS`.
 - Inside this repo the architecture test needs no allow-list entry (the scan skips `YFex.Cryptography/`); hosting it in
   `YFex.Installations.MacOS` would need one.
@@ -280,7 +269,7 @@ public sealed class AppleSigningKeyStore : ISigningKeyStore     // (sketch)
 4. Secure Enclave identity in `SslStream` (both paths) → decides whether 09 R2 can relax.
 5. AOT publish of the test host: 0 warnings, runs.
 
-## 6. Linux TPM 2.0 — route A approved 2026-10-18 (native dependency, optional at run time; spike not started)
+## 6. Linux TPM 2.0 — route A (native dependency, optional at run time; ⚑K28)
 
 | Route | What we would write | Native dependency | TLS with the key | Verdict |
 |---|---|---|---|---|
@@ -290,9 +279,9 @@ public sealed class AppleSigningKeyStore : ISigningKeyStore     // (sketch)
 
 Spike when approved: swtpm in a container (or a Linux PC with a TPM), route A, sign + verify + mutual TLS 1.3, AOT publish.
 
-## 7. What Installations gets (installations 09 §2, §4, §5)
+## 7. What Installations gets ([installations 09 §2](../installations/09-platforms.md), §4, §5)
 
-| Request (installations 09 §5) | Answer |
+| Request ([installations 09 §5](../installations/09-platforms.md)) | Answer |
 |---|---|
 | 1. `FileSigningKeyStore` | designed (§2), approved, not built; `KeyProtection.File`; `CopyWithPrivateKeyAsync` for `SslStream` on all three OSes |
 | 2. macOS Keychain / Secure Enclave store | `YFex.Cryptography.Apple`, spike when a Mac is available (§5); v1 macOS = transport `File`, evidence Secure Enclave in signed apps, else `File` |
@@ -302,12 +291,12 @@ Spike when approved: swtpm in a container (or a Linux PC with a TPM), route A, s
 | R2 (Keychain key in `SslStream`) | unverified (§5.3); spike step 4 |
 | R3 (Linux TPM key in TLS) | probably yes through route A (§6); to verify |
 
-## 8. Pending platform verification (written 2026-10-18 without Linux or macOS)
+## 8. Pending platform verification
 
 Everything below compiles on Windows with the AOT/trim analyzers (0 warnings) and its OS-independent parts are tested there; **none of it
 has run on its target OS**. Until a run passes, the stores stay **opt-in** (explicit builder calls; nothing picks them automatically) and
 their XML docs say "not yet run". Run the script, send the log (`scripts/verify-*.log`) to the cryptography session, which fixes what fails
-and then updates this section, 12 §5 and the memory file. Make the scripts executable first if needed (`chmod +x scripts/*.sh`) or run
+and then updates this section, the log and the memory file. Make the scripts executable first if needed (`chmod +x scripts/*.sh`) or run
 them with `bash scripts/verify-linux.sh`.
 
 ### 8.1 Linux — `bash scripts/verify-linux.sh [--require-tpm] [--require-secret-service]`
@@ -351,11 +340,11 @@ It proves the code path, not the protection of a real chip.
 
 ### 8.4 After a pass
 
-The session that receives the log updates 12 §5, this section and the memory file, and removes "not yet run" from the XML docs. Whether
+The session that receives the log updates the log, this section and the memory file, and removes "not yet run" from the XML docs. Whether
 the automatic per-host choice should then include these stores (e.g. `UsePlatformKeyStore()` picking the TPM on Linux) is a decision for
 the user (12 §4 question 1 style: automatic with manual overrides).
 
-## 9. Android Keystore — `YFex.Cryptography.Android` (⚑K19, decided 2026-10-20; BUILT 2026-10-27, emulator-verified, real device pending)
+## 9. Android Keystore — `YFex.Cryptography.Android` (⚑K19)
 
 **Requested by:** installations 11 (Android handhelds that work offline, ⚑I26, ⚑I32). The user chose a **variant package of this
 library** ("a variant of the Crypto"), like `.Windows`, `.Apple` and `.Linux`.
@@ -400,7 +389,7 @@ public static class AndroidKeyAttestation                                 // (sk
   ⚑I32, `IEnrollmentPolicy`).
 - Attestation chains are returned as bytes. Parsing and checking them against Google's roots is the policy's job (later; it needs a
   maintained root list).
-- **Spike (installations 09 §4 R7), on a real device:** sign + verify, StrongBox and TEE signature time, Keystore key as `SslStream`
+- **Spike ([installations 09 §4](../installations/09-platforms.md) R7), on a real device:** sign + verify, StrongBox and TEE signature time, Keystore key as `SslStream`
   client credential (fallback: software transport key under this root key), AOT/trim warnings, behaviour after a factory reset and after
   adding a screen lock (keys must not require user authentication, or background signing breaks).
   *Emulator results (2026-10-21, `C:\Dev\YFex\_ignore\androidKit-runs\`, Android 15 and 16, software KeyMint):* a Keystore P-256 key
@@ -437,7 +426,7 @@ not list these folders in their `dataExtractionRules`/`fullBackupContent`.
 does not apply. They disappear on uninstall, "clear data", factory reset, or a restore onto another device. The root provider then
 throws `AndroidKeystoreKeyLostException` (a `CryptographicException`), whose message says "the Keystore key is gone; re-enroll", when
 blobs exist but its key does not, or when the key cannot open them. A missing signing key is simply absent (`TryGetAsync` → null).
-Recovery is the app's and Installations' job: wipe local state and enroll again with a new QR (installations 11 §4.3).
+Recovery is the app's and Installations' job: wipe local state and enroll again with a new QR ([installations 11 §4.3](../installations/11-mobile-handhelds.md)).
 
 **Gap 3: runtime.** The package makes no runtime assumption. It is trim-clean (`IsTrimmable`, analyzers on, 0 warnings) and uses only
 the generated `Mono.Android` bindings, no reflection. v1 tests run on the default .NET for Android runtime. NativeAOT for Android is
@@ -474,55 +463,4 @@ the store already falls back to the TEE (`StrongBoxUnavailableException`). A ref
 a fix, so the first handheld run decides it.
 
 
-## 10. Named recipient (key-agreement) keys — `IRecipientKeyStore` (BUILT 2026-10-27)
-
-**Requested by:** installations I5 (08 §2 dependency table) and crypto 13 §6: each installation needs a third key, an ECDH P-256
-**key-agreement key** next to its signing keys, so central can seal a secret (an A1 certificate) to that installation alone. Ring
-recipient keys (`RecipientKeyRing`) are server-side and rotate; an installation's key is a single named key, like its signing keys.
-
-```csharp
-public interface IRecipientKeyStore                         // main library
-{
-    ValueTask<IRecipientKey> GetOrCreateAsync(string keyName, CancellationToken cancellationToken = default);
-    ValueTask<IRecipientKey?> TryGetAsync(string keyName, CancellationToken cancellationToken = default);
-    ValueTask DeleteAsync(string keyName, CancellationToken cancellationToken = default);
-}
-// IRecipientKey gained KeyProtection Protection => KeyProtection.Memory (default member; stores override it).
-
-services.AddYFexCryptography(cryptography => cryptography
-    .UseCngRootKey()
-    .StoreSigningKeysInCng()
-    .StoreRecipientKeysInCng());                            // Windows: TPM first, else the software KSP
-//  .StoreRecipientKeysInFiles(AppPaths.Data("recipient-keys"))   // every OS: sealed secrets under the root key
-//  .StoreRecipientKeysIn(sp => …)                                 // custom store
-
-IRecipientKey agreement = await recipientKeys.GetOrCreateAsync("installation/key-agreement");
-// enrollment publishes agreement.PublicKey; central: RecipientSealing.Seal(publicKey, pfx, context)
-OpenResult opened = RecipientSealing.Open(agreement, sealedA1, context, plaintext);
-```
-
-| Store | Where | Protection | Algorithm |
-|---|---|---|---|
-| `SealedRecipientKeyStore(ISecretStore, KeyProtection, PostQuantumKeys)` (main library) | any `ISecretStore`; `StoreRecipientKeysInFiles` builds it over a `FileSecretStore` | as given (`File` from the builder) | **hybrid `0x11`** when the host runs ML-KEM (`PostQuantumKeys.Automatic`), else classic |
-| `CngRecipientKeyStore` (`.Windows`) | CNG key `YFex.KeyAgreement.{name}`, `ExportPolicy None`, user or machine scope | `Hardware` (TPM) / `OperatingSystem` (software KSP) | classic `0x01` (a TPM has no ML-KEM) |
-
-- **Key id:** `PublicKeyRecord.KeyIdOf(SPKI of the P-256 public key)` in every store, as for signing keys.
-- **Stored record** (`SealedRecipientKeyStore`, secret `recipient-key/{name}`, 05 §7): `0x01 ‖ P-256 scalar (32) [‖ ML-KEM-768 seed (64)]`.
-- **TPM finding (probe 2026-10-27, `C:\Dev\YFex\_ignore\cng-ecdh-probe`):** the Platform Crypto Provider creates ECDH P-256 keys only
-  without `NCRYPT_ALLOW_KEY_AGREEMENT_FLAG` (the default usage works), and `ECDiffieHellmanCng.DeriveRawSecretAgreement` cannot
-  use the key: it imports the peer key with flags the PCP refuses ("Invalid flags" / "handle invalid"). `NCryptImportKey(flags 0)` →
-  `NCryptSecretAgreement` → `NCryptDeriveKey("TRUNCATE")` works on the TPM and the software KSP. The secret comes back little-endian
-  and is reversed. So `.Windows` calls NCrypt through `LibraryImport` (AOT-safe, `AllowUnsafeBlocks`). One TPM agreement takes about 47 ms;
-  the first use of a reopened key takes about 1 s (key load).
-- **Same rules as ring keys:** an off-curve or malformed ephemeral point → `false` (the library's `RecipientSealing.IsOnCurve`, shared
-  with `.Windows` through `InternalsVisibleTo`), never an exception. Creation proves an agreement against a software peer before the
-  key is trusted; a TPM that fails falls back to the software KSP.
-- **Across processes:** CNG creation is by name (first creator wins). `SealedRecipientKeyStore` serializes creation within a process;
-  across processes the last writer wins, so the installation's own setup creates the key.
-- **Not yet:** Android (Keystore `PURPOSE_AGREE_KEY`, API 31+), Linux TPM and Apple stores. Until then those OSes use
-  `StoreRecipientKeysInFiles`.
-
-**Tests (2026-10-27):** cryptography 241 (+6 `RecipientKeyStoreTests`: classic and hybrid round trip after reopen, id from the
-public key, concurrent creation, record version check, builder + restart with files); Windows 20 (+5 `CngRecipientKeyStoreTests`: software
-KSP **and TPM** seal → reopen → open, tamper refused, id + no export, shared secret = software ECDH, off-curve/compressed point
-refused, no ML-KEM half, builder); AOT smoke (win-x64) 0 IL warnings with both stores.
+## 10. (removed, see 16 §1)

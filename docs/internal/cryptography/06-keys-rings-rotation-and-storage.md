@@ -30,7 +30,7 @@ public readonly struct KeyLease : IDisposable { public SecretKey Key { get; } pu
   leave stray copies, so zeroing actually removes the key from memory.
 - **Zeroed:** `CryptographicOperations.ZeroMemory` when the key is disposed and the lease count reaches zero. Crypto-shredding (Privacy) can
   destroy a key while another thread is opening a value with it: the open completes, then the bytes are wiped.
-- **Not exportable:** the material is `internal`. It leaves the library only **wrapped** (§4). Privacy's `KeyLease` (privacy 05 §5.2)
+- **Not exportable:** the material is `internal`. It leaves the library only **wrapped** (§4). Privacy's `KeyLease` ([privacy 05 §5.2](../privacy/05-redaction-and-cryptography.md))
   becomes this type.
 - **Purpose is enforced:** `SealedValue.Seal` refuses a `MessageAuthentication` key, and `KeyDerivation` refuses anything but
   `Derivation`. Using one key for two jobs is a classic mistake. Here it is an `ArgumentException` at the first call (a programmer error,
@@ -101,7 +101,7 @@ family is created on first use.
 ## 3. Root keys: the ladder (⚑K7)
 
 ```csharp
-public interface IRootKeyProvider                    // moved from privacy 05 §5.2; same two methods + identity
+public interface IRootKeyProvider                    // moved from [privacy 05 §5.2](../privacy/05-redaction-and-cryptography.md); same two methods + identity
 {
     byte ProviderId { get; }                          // 05 §7 (RootKeyFormat); first byte of every wrapped blob
     KeyProtection Protection { get; }
@@ -122,7 +122,7 @@ public enum KeyProtection : byte { Memory = 0, File = 1, OperatingSystem = 2, Ha
 | DPAPI | — | — | — | **not needed**: CNG covers Windows without the `System.Security.Cryptography.ProtectedData` package. If ever wanted, `[LibraryImport("crypt32.dll")] CryptProtectData` in `.Windows` is package-free and AOT-safe |
 | Cloud KMS (AWS KMS, Azure Key Vault, GCP KMS) | — | `Hardware` | servers | seam only. Each SDK is a NuGet package (approval) |
 
-What each level protects against (same as offline 05 §1): a TPM or CNG root stops a **stolen disk** and **another Windows user**. Nothing
+What each level protects against (same as [offline 05 §1](../offline/05-protecting-offline-data.md)): a TPM or CNG root stops a **stolen disk** and **another Windows user**. Nothing
 stops an administrator running code as the app on the running machine. That is why offline data is also signed and re-validated
 centrally.
 
@@ -157,7 +157,7 @@ Private signing keys are **not** `SecretKey`s: the best ones cannot be exported 
 | `InMemorySigningKeyStore` | `.Testing` | tests |
 | **`SigningKeyRing`** (as built 2026-10-04; replaces `FileSigningKeyStore` **for rotating server keys only**) | library | rotating **software** keys of servers (snapshots, bundles, anchors): a key ring `For(KeyPurpose.Signing)`, so rotation, propagation, root wrapping and retirement are the ring's; it is its own `IPublicKeyDirectory`. Not for named installation keys (one key per name, never shared) |
 
-**Offline's installation keys** (offline 03 §2) become two names in this store: `"installation/transport"` (rotated with its 90-day
+**Offline's installation keys** ([offline 03 §2](../offline/03-trust-enrollment-pairing.md)) become two names in this store: `"installation/transport"` (rotated with its 90-day
 certificate) and `"installation/evidence"` (rotated on re-enrollment). `IInstallationKeyStore` stays in YFex.Offline as a thin, typed
 wrapper. Rules' `DeviceOverrideTokenIssuer(deviceId, ECDsa privateKey, …)` stops taking a raw `ECDsa` (⚑Z12 move) and takes the evidence
 `ISigningKey`, so **one device identity** serves approvals, envelopes, audit heads and consent (offline F11).
@@ -183,8 +183,8 @@ signed before revocation" is one rule in `SignatureVerifier`.
 | `tenant/{scope}/secrets` (Web.Data) | Derivation | yearly (derived keys follow) | while rows reference it | per-tenant keys are **derived** (C2 fix), no per-tenant storage |
 | approval HMAC (`approvals/server`) | MessageAuthentication | 90 days | 1 day (tokens live 15 min) | |
 | event audiences (`messaging/event-audience`) | MessageAuthentication | 30 days | the token lifetime (default 12 h) | shared by all nodes through the SQL or file store (C4) |
-| Privacy pseudonym secret | Derivation | per domain (`analytics` yearly; `log`/`identifier:*` never) | per privacy 05 §5.4 | |
-| Privacy field / subject keys | Sealing | privacy 05 §5.4 | until re-encrypted / destroyed | |
+| Privacy pseudonym secret | Derivation | per domain (`analytics` yearly; `log`/`identifier:*` never) | per [privacy 05 §5.4](../privacy/05-redaction-and-cryptography.md) | |
+| Privacy field / subject keys | Sealing | [privacy 05 §5.4](../privacy/05-redaction-and-cryptography.md) | until re-encrypted / destroyed | |
 | bundle signing, audit anchors | signature | yearly | **public keys forever** (old bundles/anchors verify for years) | |
 | installation transport / evidence | signature | 90 days / re-enrollment | public keys forever in the registry | |
 
@@ -218,7 +218,7 @@ OpenResult result = lookup switch
 ```
 
 `DestroyAsync` on a ring disposes the `SecretKey` (zeroed once the last lease ends), marks the entry `Destroyed` and saves. The Privacy
-vault does the same for subject keys and adds the tombstone and cross-node signal (privacy 05 §8).
+vault does the same for subject keys and adds the tombstone and cross-node signal ([privacy 05 §8](../privacy/05-redaction-and-cryptography.md)).
 
 ## 8. Large streams and key-ring escrow (CR1 for databases-and-backups ⚑DB18, built 2026-11-11)
 

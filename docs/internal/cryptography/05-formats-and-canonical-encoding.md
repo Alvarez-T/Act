@@ -12,7 +12,7 @@ Rules shared by all formats:
 4. **Everything in the header is authenticated** (AAD or signed bytes). Nobody can swap the algorithm or key id without detection.
 5. **Where a value belongs is authenticated, not stored**: the caller passes the same `SealContext`/`MessageDomain` to seal and open.
 
-## 1. Sealed value v3 (⚑K4) — replaces privacy 05 §6.1 and both live layouts
+## 1. Sealed value v3 (⚑K4) — replaces [privacy 05 §6.1](../privacy/05-redaction-and-cryptography.md) and both live layouts
 
 ```
 offset  size  field
@@ -38,7 +38,7 @@ AAD  =  bytes[0..19)  ‖  SealContext.Bytes
 
 | Id | Layout | Key | Reader | Then |
 |---|---|---|---|---|
-| **L1** Persistence `0x01` | `0x01 ‖ nonce(12) ‖ ct ‖ tag(16)`, **no AAD** (`AesGcmValueProtector.cs:8-14`) | the device storage key, which F1 made unstable | `LegacyFormats.OpenPersistenceVersion1(SecretKey, …)` → `Opened(NeedsReseal: true)` | re-sealed as v2 on the next write. Values written under F1 by an earlier process fail as `AuthenticationFailed`. They are counted, logged **once** as `StorageKeyMismatch` (offline 05 §3) and left in place for support, never silently returned as missing |
+| **L1** Persistence `0x01` | `0x01 ‖ nonce(12) ‖ ct ‖ tag(16)`, **no AAD** (`AesGcmValueProtector.cs:8-14`) | the device storage key, which F1 made unstable | `LegacyFormats.OpenPersistenceVersion1(SecretKey, …)` → `Opened(NeedsReseal: true)` | re-sealed as v2 on the next write. Values written under F1 by an earlier process fail as `AuthenticationFailed`. They are counted, logged **once** as `StorageKeyMismatch` ([offline 05 §3](../offline/05-protecting-offline-data.md)) and left in place for support, never silently returned as missing |
 | **L1b** Persistence `0x02` (offline Phase 0, 2026-10-03) | `0x02 ‖ nonce(12) ‖ ct ‖ tag(16)`, AAD = UTF-8 `"yfex.store|" + store + "|" + key` | the wrapped storage key (`WrappedKeyProvider` + `CngKeyWrapper`/`DataProtectionKeyWrapper`) | `LegacyFormats.OpenPersistenceVersion2` (rebuilds the `'|'` AAD) → `Opened(NeedsReseal: true)` | re-sealed as `0x03` on the next write. The CNG key name and the stored wrapped key are kept, so terminals keep their storage key |
 | **L2** Web.Data | `base64(nonce(12) ‖ ct ‖ tag(16))`, no version byte (`AesSecretProtector.cs:46-52`) | the one configured key (C2) | `LegacyFormats.OpenWebSecretVersion1(SecretKey, …)` | new values are text `"y3." + base64url(sealed value v3)`. The `y3.` prefix tells the formats apart **without a schema change** (privacy 05 proposed a `secret_format` column instead) |
 | **L3** Approval token v1 | `kind(1) ‖ i32LE len ‖ approver ‖ i32LE len ‖ permission ‖ u64LE fingerprint ‖ i64LE issuedAt UTC ticks ‖ i64LE expiresAt ticks ‖ i32LE len ‖ keyId` (UTF-8 strings, `OverrideTokens.cs:29-44`); server = raw HMAC-SHA256 32 bytes with a string-named key; device = ECDsa P-256 SHA-256 P1363 64 bytes | Rules keys | `ApprovalTokenVersion1Codec` (Authorization, built on `MessageDomain.Raw` and `SignatureVerifier`). Golden: `YFex.Rules.Tests/Golden/approval-token-v1.tsv` (2026-10-04, generated before the move) | accepted only within one `MaxAge` after v2 ships (⚑K12), then refused |
@@ -130,7 +130,7 @@ text  = base64url(all)
 
 ## 7. Wrapped keys and key-ring files
 
-Two levels, as offline 05 §3 already designed for the storage key:
+Two levels, as [offline 05 §3](../offline/05-protecting-offline-data.md) already designed for the storage key:
 
 ```
 root key provider (TPM/CNG RSA-OAEP, environment, file…)  ──wraps once──►  store key (32 random bytes, one per key-ring store)
@@ -179,7 +179,7 @@ ids (`RootKeyFormat`, as implemented in Phase 0): `0x01` CNG Platform (TPM) RSA-
 `0x08` Android Keystore AES-256-GCM key (`.Android`, 2026-10-27): the key never leaves the Keystore and wraps each blob itself, as
 `0x08 ‖ nonce (12, chosen by the Keystore) ‖ ciphertext ‖ tag (16)`, AAD = UTF-8 `yfex.root-wrap.android.v1` ‖ `0x08` (14 §9.4).
 
-Named recipient keys in an `ISecretStore` (`SealedRecipientKeyStore`, 14 §10): secret `recipient-key/{name}` holds
+Named recipient keys in an `ISecretStore` (`SealedRecipientKeyStore`, 16 §1): secret `recipient-key/{name}` holds
 `0x01 ‖ P-256 scalar (32) [‖ ML-KEM-768 seed (64)]`; the secret store seals it (`FileSecretStore`: under the root key).
 
 ## 8. Algorithm id registry
@@ -216,11 +216,11 @@ and has a uniqueness test. This table is the cross-library view:
 | `yfex.envelope.v1`, `yfex.receipt.v1`, `yfex.session.v1`, `yfex.bundle.v1`, `yfex.installation-assertion.v1`, `yfex.slice.v1` | Offline | offline 03–08 |
 | `yfex.audit.node.v1`, `yfex.audit.chain.v1`, `yfex.audit.anchor.v1`, `yfex.audit.tombstone.v1` | Audit | audit 06 (was `"YFEX-AUDIT-NODE-v1"` etc.; nothing written yet, so the spelling aligns now) |
 | `yfex.pseudonym.v1`, `yfex.consent-ledger.v1`, `yfex.subject-data.v1` | Privacy | privacy 03–05 |
-| `yfex.backup.manifest.v1`, `yfex.backup.part.v1` | YFex.Backup | manifest signature; seal context of each part of a backup set (parts: set id, part name) — databases-and-backups 08 §6 (DB-P1, 2026-11-12) |
+| `yfex.backup.manifest.v1`, `yfex.backup.part.v1` | YFex.Backup | manifest signature; seal context of each part of a backup set (parts: set id, part name) — [databases-and-backups 08 §6](../databases-and-backups/08-backup-and-restore.md) (DB-P1, 2026-11-12) |
 
 ## 10. Canonical encoding (what is signed or hashed)
 
-The writer lives in YFex.Cryptography (namespace `YFex.Canonical`); core holds only the `ICanonicalValue<TSelf>` contract (⚑K2, 03 §2). The specification is Audit 02 §9 (⚑A31). Summary of the rules every format above
+The writer lives in YFex.Cryptography (namespace `YFex.Canonical`); core holds only the `ICanonicalValue<TSelf>` contract (⚑K2, 03 §2). The specification is [Audit 02 §9](../audit/02-entry-model.md) (⚑A31). Summary of the rules every format above
 relies on:
 
 - **Never JSON** for anything signed or hashed: property order, number formatting and escaping vary by serializer version.

@@ -42,7 +42,7 @@ change:
 | Threat | Affects | Urgency |
 |---|---|---|
 | "harvest now, decrypt later": a recorded ciphertext decrypted by a future quantum computer | **recipient sealing** (CPF and customer data sealed for central travel over networks and sit in outboxes and backups); TLS sessions | real for data with long confidentiality needs (personal data: LGPD retention, health data in pharmacies) |
-| forging a signature **in the future** | audit anchors and bundles verified years later | lower: audit chains plus external witnesses (audit 06 §9) detect rewrites even if a signature is later forgeable; bundles live hours or days |
+| forging a signature **in the future** | audit anchors and bundles verified years later | lower: audit chains plus external witnesses ([audit 06 §9](../audit/06-tamper-evidence.md)) detect rewrites even if a signature is later forgeable; bundles live hours or days |
 | forging a signature **today** | everything signed | none (no quantum computer exists that breaks P-256) |
 
 Symmetric cryptography (AES-256, HMAC-SHA256, HKDF-SHA256) is already fine against quantum attacks (Grover halves the security level,

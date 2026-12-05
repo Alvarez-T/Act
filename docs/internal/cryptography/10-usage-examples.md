@@ -51,7 +51,7 @@ replays the queued sales. A support technician who copies `farma.db` to a laptop
 ## 2. Signing an offline sale envelope
 
 Real case: during the outage Ana finalizes a sale of dipirona and vitamin C under agreement credit on `CAIXA-02`. The offline handler
-`FinalizarVendaOffline` runs on the terminal, and YFex.Offline wraps the result in a signed `OfflineEnvelope` (offline 08 §2).
+`FinalizarVendaOffline` runs on the terminal, and YFex.Offline wraps the result in a signed `OfflineEnvelope` ([offline 08 §2](../offline/08-sync-reconciliation-conflicts.md)).
 
 ```csharp
 // Before (offline design draft) — each library would hold its own ECDsa and its own byte layout
@@ -70,7 +70,7 @@ DetachedSignature signature = SignedPayload.Sign(evidenceKey, OfflineDomains.Env
 ```
 
 ```csharp
-// (sketch) Central, at replay — "as of the moment it happened" (offline 08 §3)
+// (sketch) Central, at replay — "as of the moment it happened" ([offline 08 §3](../offline/08-sync-reconciliation-conflicts.md))
 var check = SignedPayload.Verify(installationKeys, OfflineDomains.Envelope, payloadBytes, envelope.Signature,
                                  signedAt: envelope.Provenance.DecidedAt.Value);
 switch (check)
@@ -84,7 +84,7 @@ switch (check)
 
 `installationKeys` is the `SignatureVerifier` over Offline's installation registry (`IPublicKeyDirectory`). The public key is imported
 once (111 µs per verify instead of 513 µs). A signature from a key revoked **before** the sale fails, and one made **before** the
-revocation still verifies (offline 03 §5).
+revocation still verifies ([offline 03 §5](../offline/03-trust-enrollment-pairing.md)).
 
 ## 3. Issuing and verifying a supervisor approval token
 
@@ -138,7 +138,7 @@ during the upgrade window still verify through `ApprovalTokenVersion1Codec` (gol
 ## 4. Sealing a customer's CPF for the server while offline
 
 Real case: a new customer, Maria, registers at the counter during the outage to join the loyalty program. Her CPF must reach central,
-but the checkout must not be able to read it back from its outbox (privacy 05 §5.5).
+but the checkout must not be able to read it back from its outbox ([privacy 05 §5.5](../privacy/05-redaction-and-cryptography.md)).
 
 ```csharp
 // Before — the CPF travels in the queued command in clear text (protected only by storage encryption, which F1 broke)
@@ -173,7 +173,7 @@ hybrid ML-KEM algorithm when `intakeKey.Algorithm` says so, with no app change (
 
 ## 5. Hashing an audit chain
 
-Real case: the server sequencer seals the `fiscal` retention class chain of tenant farmaviva for 2026-10-03 (audit 06 §4–§5).
+Real case: the server sequencer seals the `fiscal` retention class chain of tenant farmaviva for 2026-10-03 ([audit 06 §4](../audit/06-tamper-evidence.md)–§5).
 
 ```csharp
 // Before (audit design draft) — HashChain in core with a timestamp parameter and an uppercase domain;
@@ -226,7 +226,7 @@ version. Old rows keep opening during the re-seal, and other tenants are untouch
 ## 7. Offline login verifier (bonus: the PBKDF2 one-shot)
 
 ```csharp
-// (sketch) YFex.Offline — after Ana's online login on CAIXA-02, cache a verifier for offline use (≤ 7 days, offline 05 §5)
+// (sketch) YFex.Offline — after Ana's online login on CAIXA-02, cache a verifier for offline use (≤ 7 days, [offline 05 §5](../offline/05-protecting-offline-data.md))
 Span<byte> verifier = stackalloc byte[PasswordHashing.VerifierLength];
 PasswordHashing.CreateVerifier(password, verifier);                                   // PBKDF2-SHA256 600 000: ~55 ms
 await verifierStore.SaveAsync(ana.Subject, verifier, ct);                             // sealed at rest, context [user]

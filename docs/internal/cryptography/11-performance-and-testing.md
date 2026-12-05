@@ -24,7 +24,7 @@ gap with the measured number (the YFex.Logging practice), not silently relaxed.
 | `KeyRingProvider.TryGetCached` | — | ≤ 20 ns | 0 B |
 | first `GetAsync` of a ring with a TPM root | 75 ms unwrap | ≤ 100 ms, once per process | — |
 
-Privacy 05 §9 budgets (`Pseudonymize` ≤ 1.2 µs, envelope seal ≤ 1.5 µs) remain valid and are met by these primitives.
+[Privacy 05 §9](../privacy/05-redaction-and-cryptography.md) budgets (`Pseudonymize` ≤ 1.2 µs, envelope seal ≤ 1.5 µs) remain valid and are met by these primitives.
 
 ## 2. Benchmark plan (`YFex.Cryptography.Benchmarks`, BenchmarkDotNet)
 
@@ -53,7 +53,7 @@ Privacy 05 §9 budgets (`Pseudonymize` ≤ 1.2 µs, envelope seal ≤ 1.5 µs) r
 | **Fuzzing of parsers** | `TryReadHeader`, legacy readers, `MessageToken.Read`, key-ring file reader, `CanonicalReader` | seeded random mutations of golden inputs in a long-running test category (no package); must never throw anything but documented results |
 | **Consumer contract suites** | `IKeyRingStore`, `IRootKeyProvider`, `ISigningKeyStore`, `IPublicKeyDirectory` | abstract test classes in `.Testing`. Privacy.Data (SQL vault), Offline (registry) and Persistence (key-value ring store) inherit them |
 
-**Wycheproof and NIST ACVP** (approved and added 2026-10-27, 12 §5): adversarial Wycheproof vectors (Apache-2.0) for ECDSA P-256,
+**Wycheproof and NIST ACVP** (approved and added 2026-10-27, the log): adversarial Wycheproof vectors (Apache-2.0) for ECDSA P-256,
 RSA PKCS#1/PSS verify, ECDH P-256 points, AES-256-GCM and ML-KEM-768, and NIST ACVP ML-KEM-768 vectors, copied as data into
 `tests/YFex.Cryptography.Tests/Vectors/` (provenance and hashes in its README). They run through the library's entry points
 (`WycheproofTests`, `AcvpMLKemTests`); HKDF/HMAC/PBKDF2 vectors are not copied because they would reach only the BCL.

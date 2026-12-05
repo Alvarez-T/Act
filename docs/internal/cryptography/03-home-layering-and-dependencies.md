@@ -32,7 +32,7 @@ No `.Generator` project: nothing needs generated code. Canonical encoding of val
 namespace YFex.Cryptography;
 
 /// SHA-256 digest as a value: 32 bytes inline ([InlineArray]), no allocation, safe to persist and compare. TYPE ONLY (⚑K2): it does
-/// not hash. Implemented 2026-10-04 in YFex/src/YFex/Cryptography/Hash256.cs. Moved here from Audit 06 §2 (⚑A31 → ⚑K11).
+/// not hash. Implemented 2026-10-04 in YFex/src/YFex/Cryptography/Hash256.cs. Moved here from [Audit 06 §2](../audit/06-tamper-evidence.md) (⚑A31 → ⚑K11).
 public readonly struct Hash256 : IEquatable<Hash256>, ISpanFormattable, IUtf8SpanFormattable, ISpanParsable<Hash256>,
                                  ILogValue<Hash256>
 {
@@ -74,7 +74,7 @@ public readonly record struct DetachedSignature(SignatureAlgorithm Algorithm, Ke
 namespace YFex.Canonical;
 
 /// Deterministic binary encoding for anything hashed, MACed or signed (never JSON). Rules in 05 §5.
-/// Spec owned by Audit 02 §9 / 06 §2 (⚑A31); this design asks for the neutral namespace YFex.Canonical so Offline, Privacy,
+/// Spec owned by [Audit 02 §9](../audit/02-entry-model.md) / 06 §2 (⚑A31); this design asks for the neutral namespace YFex.Canonical so Offline, Privacy,
 /// Authorization and Rules use it without an "Auditing" import (⚑K2).
 public ref struct CanonicalWriter
 {
@@ -99,7 +99,7 @@ public interface ICanonicalValue<TSelf> where TSelf : ICanonicalValue<TSelf>
 }
 ```
 
-`Cpf`, `Cnpj`, `Money`, `Quantity`, `ValidityPeriod`, `InstallationId` implement `ICanonicalValue<TSelf>`. That is what Privacy 05 §3
+`Cpf`, `Cnpj`, `Money`, `Quantity`, `ValidityPeriod`, `InstallationId` implement `ICanonicalValue<TSelf>`. That is what [Privacy 05 §3](../privacy/05-redaction-and-cryptography.md)
 calls `T.TryWriteCanonical`: the same member, now declared once in core instead of on `IClassifiedData<T>`.
 
 **What is deliberately not in core:** the canonical writer/reader, any hashing, keys (`SecretKey`), anything async, anything with a store, any `AesGcm`/`ECDsa` usage, the sealing

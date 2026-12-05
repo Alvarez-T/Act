@@ -28,21 +28,21 @@
 | I15 | Automation `PortableSecretStore`, `LinuxSecretStore` (plain text) | `SealedFileSecretStore` in Automation.Core: root ladder (`CngRootKeyProvider` on Windows, `FileRootKeyProvider` 0600 elsewhere), context `yfex.secret-store.v1 [key]` | first read of a plain-text `*.secret` file re-seals it and deletes the plain file | 1 |
 | I16 | Automation `DpapiSecretStore` | unchanged (its `ProtectedData` package is Automation's existing dependency); may switch to `SealedFileSecretStore` + CNG later | — | owner's choice |
 | I17 | Payment `WebhookSecurity` | unchanged (P-class) | — | — |
-| I18 | Payment idempotency fingerprint | `CanonicalWriter` + `Hash256`; keyed `MessageAuthentication` if it is persisted or logged (C9) | fingerprints change once. In-flight retries across the upgrade are treated as new (acceptable: providers keep their own idempotency) | 1 — **written 2026-10-05** (`PaymentRequestFingerprints`); not wired: Payment does not compile and will be rewritten (12 §5) |
+| I18 | Payment idempotency fingerprint | `CanonicalWriter` + `Hash256`; keyed `MessageAuthentication` if it is persisted or logged (C9) | fingerprints change once. In-flight retries across the upgrade are treated as new (acceptable: providers keep their own idempotency) | 1 — **written 2026-10-05** (`PaymentRequestFingerprints`); not wired: Payment does not compile and will be rewritten (log.md) |
 | I20 | `FileScanner` obsolete `X509Certificate2` constructor | `X509CertificateLoader` (or `CertificateFiles.Load`, Phase 3) | — | when touched |
 | I27 | Audit `Digest` (SHA-256 in `AuditValueEncoding`) | core `Hash256`; personal content uses the Privacy treatments (A-1) | — | Audit session |
 | design | Privacy 05 `KeyId(Guid, byte)`, `KeyLease`, `IRootKeyProvider`, `AesGcmEnvelope`, `EnvelopeOpenStatus`, `KeyRing` | `KeyId`, `SecretKey`/`KeyLease`, `IRootKeyProvider`, `SealedValue`, `OpenResult`, `KeyRing` | nothing written yet | doc amendment |
 | design | Offline 03/05: `IInstallationKeyStore` internals, `CngRootKeyProvider`, bundle signing ring, `Hash256 PayloadHash`, string `KeyId` | `ISigningKeyStore` + `CngSigningKeyStore`, `.Windows` `CngRootKeyProvider`, `PublicKeyRecord`s, core `Hash256`, `KeyId`, `DetachedSignature` | nothing written yet | doc amendment |
 | design | Audit 06 `Hash256`/`HashChain` in core, uppercase domains, string `KeyId` | `Hash256` core, `HashChain`/`MerkleTree` library (⚑K11), `yfex.audit.*.v1` domains, `KeyId` | nothing written yet | doc amendment |
 
-> **Phase 1 status (2026-10-04):** **I10/I11 DONE** (Web.Data `SealedSecretProtector`, L2 golden, `AddProtectedApiEndpoints`; 12 §5).
-> **I7 DONE** (EventChannel `MessageToken`, shared ring via `cryptography.EventAudienceTokens()`; 12 §5).
+> **Phase 1 status (2026-10-04):** **I10/I11 DONE** (Web.Data `SealedSecretProtector`, L2 golden, `AddProtectedApiEndpoints`; the log).
+> **I7 DONE** (EventChannel `MessageToken`, shared ring via `cryptography.EventAudienceTokens()`; the log).
 > **I18 (2026-10-05):** keyed fingerprint written in Payment; the repo is left as is (user: Payment will be rewritten).
 > The library side of I15, I18 is ready (`MessageToken`, `ScopedKeyRings`,
 > `KeyDerivation`, `MessageAuthentication`, `CanonicalWriter`); the consumers themselves are not migrated yet. For I8 (Phase 2), the
 > signing slice and the L3 golden (`YFex.Rules.Tests/Golden/approval-token-v1.tsv`) exist; the move itself is Authorization's Phase 4.
 
-> **Phase 0 status (2026-10-04):** I1–I6 are **done** (log in 12 §5). As built: there is no `storage.LegacyKey(…)`; the offline Phase 0
+> **Phase 0 status (2026-10-04):** I1–I6 are **done** (log in log.md). As built: there is no `storage.LegacyKey(…)`; the offline Phase 0
 > storage key is imported automatically (`ImportLegacyStorageKey`, default on) under `EncryptedKeyValueStore.LegacyStorageKeyId`, and an
 > app-supplied key is `storage.UseKey(bytes)`. The options are properties (`storage.StoreName = "farma"`), the ring defaults to
 > `"device/storage"`. The `yfex-storage report` tool is not built yet (F1-era values are counted by `UnreadableValues` instead).
@@ -93,9 +93,9 @@ All goldens are generated in **step 0 of their phase, with the code that exists 
 
 | Doc | Change |
 |---|---|
-| privacy 05 §5.2, §5.3, §6 | point to this design for `KeyId`, `KeyLease`→`SecretKey`, `IRootKeyProvider`, `KeyRing`, envelope v2 → sealed value v3 (05 §1); keep pseudonyms, vault, tokens, shredding |
+| [privacy 05 §5.2](../privacy/05-redaction-and-cryptography.md), §5.3, §6 | point to this design for `KeyId`, `KeyLease`→`SecretKey`, `IRootKeyProvider`, `KeyRing`, envelope v2 → sealed value v3 (05 §1); keep pseudonyms, vault, tokens, shredding |
 | privacy README ⚑P12/P13 | "mechanism: YFex.Cryptography (⚑K6, ⚑K4)" |
-| offline 03 §2, 05 §2–§3, README ⚑O5/O8/O9 | key stores via `ISigningKeyStore`/`CngSigningKeyStore`; `CngRootKeyProvider` lives in `YFex.Cryptography.Windows`; `BundleHeader.KeyId` → `KeyId`, signature → `DetachedSignature` |
-| audit 06 §2, §3, §10, README ⚑A31 | `Hash256` type in core (✅ 2026-10-04), canonical writer in the library (`YFex.Canonical` namespace), `HashChain`/`MerkleTree` in the library; domains `yfex.audit.*.v1`; anchor keys = `ISigningKey` |
-| authorization-consolidation 06 §1.1 | approval tokens v2 on YFex.Cryptography; v1 codec; decision digest |
+| [offline 03 §2](../offline/03-trust-enrollment-pairing.md), 05 §2–§3, README ⚑O5/O8/O9 | key stores via `ISigningKeyStore`/`CngSigningKeyStore`; `CngRootKeyProvider` lives in `YFex.Cryptography.Windows`; `BundleHeader.KeyId` → `KeyId`, signature → `DetachedSignature` |
+| [audit 06 §2](../audit/06-tamper-evidence.md), §3, §10, README ⚑A31 | `Hash256` type in core (✅ 2026-10-04), canonical writer in the library (`YFex.Canonical` namespace), `HashChain`/`MerkleTree` in the library; domains `yfex.audit.*.v1`; anchor keys = `ISigningKey` |
+| [authorization-consolidation 06 §1.1](../authorization-consolidation/06-approvals-grants-impersonation.md) | approval tokens v2 on YFex.Cryptography; v1 codec; decision digest |
 | YFex CLAUDE.md | 03 §5 |
