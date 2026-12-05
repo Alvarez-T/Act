@@ -3,7 +3,7 @@
 ## 2026-12-02 · docs · built
 
 - Built: converted to the yfex-doc-format layout (copy outside the repo, nothing committed). README keeps Status, Now, Goal,
-  Files, Phases, Ecosystem fit, Requests; the old README §5 decision table became decisions.md (same ids, all `open`,
+  Files, Phases, Ecosystem fit, Requests; the old README decision table (its fifth section) became decisions.md (same ids, all `open`,
   one table, integration and placement ⚑IF1–IF22 before internals ⚑IF23–IF43 as before; ⚑IF34 moved between ⚑IF33 and ⚑IF35 to keep
   numeric order); the old §1 paragraph and code, §2 package map, §7 per-OS and §8 mirror rows moved to 02 §1–§4; the
   "Outside" paragraph under the old ecosystem table became four rows of that table; the old status paragraph became the

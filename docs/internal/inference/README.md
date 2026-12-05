@@ -109,7 +109,7 @@ When the relation needs more than the fixed outcome word (consumer, indirectly, 
 | ⚑IF3 | YFex.Privacy | ⚑P26 | `TextScrubber` accepts spans found elsewhere (merge, deterministic wins on overlap); `PrivacyLabels` for person name, health condition, address | no | IF-P3 |
 | ⚑IF4 | YFex.Privacy | ⚑P27 | build `AiDataPolicy` + `PseudonymizationSession` (⚑P19) so remote providers have a guard | no (already designed) | IF-P1 (remote) |
 | ⚑IF41 | YFex.Privacy | ⚑P28 | rights tooling (07) uses the span finder to find a subject in free-text columns, as candidates | no (already designed) | later |
-| ⚑IF6 | YFex.Privacy | ⚑P29 | `SemanticClassificationMap` (privacy 03 §5.3) fed by DataMining evidence | no (already designed) | IF-P3 |
+| ⚑IF6 | YFex.Privacy | ⚑P29 | `SemanticClassificationMap` ([privacy 03 §5.3](../privacy/03-generator-analyzers-and-inventory.md)) fed by DataMining evidence | no (already designed) | IF-P3 |
 | ⚑IF6 | YFex.Data (DataMining) | — | `ColumnProfiler` (shapes, `IExtractable<T>` hit ratios) and a typed worm replacing the free-text `AiSemanticWorm` | no (skeleton) | IF-P3 |
 | ⚑IF7 | YFex.Automation | — | `AiDecisionTrigger` over `IJudge` with a threshold; `IAiAgent` adapter as a provider | yes (the trigger constructor; no callers outside tests) | IF-P3 |
 | ⚑IF11 | YFex.Rules | ⚑D39 | a fact source that reads a judgment probability (optional) | no | later |
