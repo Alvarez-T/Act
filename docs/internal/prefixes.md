@@ -108,7 +108,7 @@ prefixes below predate that rule and keep their owner.
 | VT | decision | YFex.Domain/docs/value-types-plan.md | 2026-11-18 |
 | VX | decision, phase | YFex/docs/internal/axaml-vsix | 2026-07-27 |
 | WE | decision | YFex/docs/internal/cluster | 2026-11-10 |
-| WH | decision | YFex.UI/docs/plans/why-component-plan.md | 2026-11-19 |
+| WH | decision, phase | YFex.UI/docs/plans/why-component | 2026-11-19 |
 | WZ | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
 | XS | decision, phase | YFex/docs/internal/expressions | 2026-11-27 |
 | YF | question | YFex/docs/internal (workspace inbox: questions.md, answers.md) | 2026-12-04 |
