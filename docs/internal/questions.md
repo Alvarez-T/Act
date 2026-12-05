@@ -32,3 +32,11 @@ Options:
 1. (recommended) yes, keep ⚑O34–O41
 2. no, another prefix
 Answer:
+
+## YF-Q6 · 2026-12-05
+
+Question: YFex.Fiscal docs/fiscal-tables.md uses a decision prefix FT (⚑FT1–FT9) that is not in prefixes.md; register FT for it?
+Options:
+1. (recommended) Register FT (decision) owned by YFex.Fiscal/docs/fiscal-tables.md
+2. Rename them when YFex.Fiscal's docs are migrated
+Answer:
