@@ -14,6 +14,21 @@
 - Commits: YFex.Axamly 1b9ba6a ("Commit pending work-in-progress changes")
 - Not verified: AX-P6 items in VS.
 
+## 2026-10-17 · AX-P4 · pushed
+
+- Built: nothing new; pushed in the AX-P5 commit (log 2026-10-17 AX-P5).
+- Commits: YFex.Axamly 1b9ba6a
+
+## 2026-10-17 · AX-P3 · pushed
+
+- Built: nothing new; pushed in the AX-P5 commit (log 2026-10-17 AX-P5).
+- Commits: YFex.Axamly 1b9ba6a
+
+## 2026-10-17 · AX-P2 · pushed
+
+- Built: nothing new; pushed in the AX-P5 commit (log 2026-10-17 AX-P5).
+- Commits: YFex.Axamly 1b9ba6a
+
 ## 2026-08-27 · AX-P5 · built
 
 - Built: memory watchdog with `RecycleRequested` (first version: fixed 1.5 GB limit), `_sendGate`, deduped `UpdateXamlAsync`,
