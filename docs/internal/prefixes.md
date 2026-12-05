@@ -72,7 +72,8 @@ prefixes below predate that rule and keep their owner.
 | MD | decision, phase | YFex.UI/docs/plans/posts | 2026-11-29 |
 | ME | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | MM | decision | YFex.Moments/docs/plan.md | 2026-11-30 |
-| MO | decision | YFex.UI/docs/plans/motion-review-plan.md | 2026-11-27 |
+| MO | decision, phase | YFex.UI/docs/plans/motion-review-plan | 2026-11-27 |
+| MOR | item | YFex.UI/docs/plans/motion-review-plan | 2026-12-04 |
 | N | decision | YFex/docs/internal/notifications | 2026-11-04 |
 | NA | decision | YFex.UI/docs/plans/navigatr-avalonia-plan.md | 2026-11-15 |
 | NO | decision | YFex/docs/internal/cluster | 2026-11-10 |
