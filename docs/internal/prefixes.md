@@ -50,6 +50,7 @@ prefixes below predate that rule and keep their owner.
 | FY | decision | YFex.UI/docs/plans/pop-out-review-plan.md | 2026-11-24 |
 | G | decision | YFex.UI/docs/plans/mobile-adaptation-plan.md | 2026-11-27 |
 | GD | decision | YFex.AgentKit/experiments/p1e/hooks-test/fixture | 2026-12-03 |
+| GR | item, phase | YFex.UI/docs/plans/gallery-review-2026-11-28 | 2026-12-05 |
 | GS | decision, phase | YFex.UI/docs/plans/gallery-shell-review | 2026-11-27 |
 | GSR | item | YFex.UI/docs/plans/gallery-shell-review | 2026-12-05 |
 | H | decision | YFex/docs/internal/hosting | 2026-10-19 |
