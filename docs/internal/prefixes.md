@@ -57,6 +57,7 @@ prefixes below predate that rule and keep their owner.
 | HO | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | I | decision | YFex/docs/internal/installations | 2026-10-05 |
 | IF | decision, phase | YFex/docs/internal/inference | 2026-11-18 |
+| IG | decision, phase | YFex.UI/docs/plans/interactive-geometry | 2026-12-05 |
 | IN | decision, phase | YFex.UI/docs/plans/inputs-review-plan | 2026-11-27 |
 | INR | item | YFex.UI/docs/plans/inputs-review-plan | 2026-12-05 |
 | IX | decision | YFex/docs/internal/interchange | 2026-12-01 |
