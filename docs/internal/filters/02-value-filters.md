@@ -161,21 +161,28 @@ new SalesSearch(CustomerName: TextMatch.StartsWith("NF"));
 sales = sales.Where(q.CustomerName, s => s.Customer.Name);
 ```
 
-**Folding and matching have one owner** (⚑FL18). Today one algorithm, in YFex.Localization, decides what "matches" means
-wherever a person types text: `TextFolding` (lowercase, no accents) and `TextMatcher` (every typed word must occur in the
-text; whole text > word start > inside a word scores higher; matched runs for highlighting). Its users: Search
-(`FuzzyScorer`, `TextNormalization`, the capability catalog), the UI's `SuggestionEngine` and `YSearchHighlight`, YFex.Domain's
-`CodeTable`. The data grid's quick search states the same rule ("each word anywhere in the row; case and accents
-ignored"). A core `TextMatch` cannot call Localization, and an extension `Matches` there would lose to any instance member.
-So **both move to core**, namespace `YFex.Text`, BCL only:
+**Folding and matching have one owner** (⚑FL18). One algorithm decides what "matches" means wherever a person types text:
+`TextFolding` (lowercase, no accents) and `TextMatcher` (every typed word must occur in the text; whole text > word start >
+inside a word scores higher; matched runs for highlighting). Its users: Search (`FuzzyScorer`, `QueryAnalyzer`, the
+capability catalog), the UI's `SuggestionEngine` and `YSearchHighlight`, YFex.Domain's `CodeTable`. The data grid's quick
+search states the same rule ("each word anywhere in the row; case and accents ignored"). A core `TextMatch` cannot call
+Localization, and an extension `Matches` there would lose to any instance member. So **both are in core**, namespace
+`YFex.Text`, BCL only (moved from YFex.Localization in FL-P1). A type forward cannot change a namespace, so callers change
+their `using`:
 
-| Moves to core | From | Change |
+| In core | From | Change |
 |---|---|---|
-| `TextFolding` | YFex.Localization | type forward; adds span overloads that fold into a caller's buffer (the 0 B `Matches` gate, FL-P1) |
-| `TextMatcher` | YFex.Localization | type forward; adds `Matches(tokens, candidateFolded)`, the yes/no half of `TryScore` without the score |
-| `MatchRange(Start, Length)` | YFex.Search.Public | type forward; the one matched-run type |
+| `TextFolding` | YFex.Localization | adds `FoldKeepingPositions(ReadOnlySpan<char>, Span<char>)`, folding into a caller's buffer with 0 B (the `Matches` gate) |
+| `TextMatcher` | YFex.Localization | adds `Matches(tokens, candidateFolded)`, the yes/no half of `TryScore` without the score, 0 B |
+| `MatchRange(Start, Length)` | YFex.Search.Public | the one matched-run type |
 | ~~Localization's `TextMatch(Start, Length)`~~ | YFex.Localization | removed: the same thing as `MatchRange`, and its name is the filter's; `TryScore` fills a `List<MatchRange>` (breaking) |
 | ~~Search's `TextNormalization.Fold`, `Tokenize`~~ | YFex.Search | removed: copies of `TextFolding.Fold` and `TextMatcher.Tokenize`; `DigitsOnly` stays in Search |
+
+The fold (user, 2026-12-07): decompose, drop non-spacing marks, then lowercase (`İ` → `i` in `Fold` and `FoldChar` alike,
+09 §2); the one-letter letters without a decomposition fold too (`ø ł đ ħ ı` → `o l d h i`); letters that would become two
+(`ß æ œ`, ligatures such as `ﬁ`) stay, so the position-keeping fold keeps the length (`strasse` does not find `Straße`);
+surrogates stay as they are, so text with an emoji folds without throwing (⚑LZ71). `FoldChar` reads a table of 256
+characters per page, built on first use.
 
 - **`TextMatch.Words` is `TextMatcher.Matches`**: the grid's search box, the filter, suggestion lists and Search agree on
   every row. `Contains`, `StartsWith`, `EndsWith`, `Equals` use the same fold and an ordinal comparison.

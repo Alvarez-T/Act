@@ -11,7 +11,7 @@
 > ⚑LZ60–LZ64, LZ66–LZ69 approved the same day as recommended; ⚑LZ65 pending): [03-key-authoring-tool.md](03-key-authoring-tool.md).
 > ⚑LZ70 (compact numbers, asked by the YFex.UI posts plans) pending.
 > ⚑LZ71 (a bug: `TextFolding.FoldChar` throws on half of a surrogate pair, so search on text with an emoji fails; asked by the
-> YFex.UI chat build 2026-11-30) pending.
+> YFex.UI chat build 2026-11-30) decided 2026-12-07 as recommended and built in core with the move of `TextFolding` (filters ⚑FL18).
 > Prefix `LZ` was unused.
 > Origin: review of the Rules "why" plan ([validation/14](../validation/14-explanations-for-ui.md)) against
 > `_ignore/SaleScenario`. The user found the plan too dependent on strings (`[Situation("sale")]`, `"stock.out"`,
@@ -305,7 +305,7 @@ announces all its properties after a switch (rare, but every binding re-reads); 
 | LZ58 ✅ | Open tab titles (decided by recommendation 2026-11-28, GR9 phase 3) | `YPageDockItem` re-reads the visible route's `IRoute.DisplayName` (routes compute it on read) | NavigatR re-announcing its state after a switch (a NavigatR change for a UI concern) | 3.8 |
 | LZ59 ✅ | YFex.State API (decided by recommendation 2026-11-28, GR9 phase 3) | `protected RaiseAllPropertiesChanged()` + public `ValidationBag.RaiseMessagesChanged()` (the bag raises for its own paths) | a public enumeration of the bag's paths for the Mvvm layer | 3.8 |
 | LZ70 ⚑ | Compact numbers (asked by the YFex.UI posts plans, [posts README](../../../../YFex.UI/docs/plans/posts/README.md) ⚑PS8, 2026-11-29; pending) | `CompactNumber.Format(long value, CultureInfo culture)` in YFex.Localization from CLDR short decimal patterns ("1.2K", "3.4M" in en; "1,2 mil", "3,4 mi" in pt-BR), the data generated for the cultures the catalog ships; rounding down so "999.9K" never shows as "1000K"; the exact value stays the caller's for tooltips and automation names | a formatter in YFex.UI core with copied CLDR data; full numbers only | 3.8 |
-| LZ71 ⚑ | Fold text with emoji (bug, asked by the YFex.UI chat build, [chat-tools-assistant log](../../../../YFex.UI/docs/plans/chat/build/chat-tools-assistant.md) §5, 2026-11-30; pending) | `TextFolding.FoldChar` returns a surrogate unchanged (`if (char.IsSurrogate(c)) return c;`) before `Normalize(FormD)`, which throws `ArgumentException` on half of a pair; keeps the length and never folds an emoji. Every `YSearchHighlight` user (grid search, list filters, chat find) then works on text with an emoji; the chat test `Find_reaches_text_with_emoji` is skipped until it lands | folding by `Rune` (changes the position mapping); catching the exception in each UI caller (a stop-gap) | — |
+| LZ71 ⚑ | Fold text with emoji (bug, asked by the YFex.UI chat build, [chat-tools-assistant log](../../../../YFex.UI/docs/plans/chat/build/chat-tools-assistant.md) §5, 2026-11-30; decided 2026-12-07, built in core with filters ⚑FL18) | `TextFolding.FoldChar` returns a surrogate unchanged (`if (char.IsSurrogate(c)) return c;`) before `Normalize(FormD)`, which throws `ArgumentException` on half of a pair; keeps the length and never folds an emoji. Every `YSearchHighlight` user (grid search, list filters, chat find) then works on text with an emoji; the chat test `Find_reaches_text_with_emoji` runs again | folding by `Rune` (changes the position mapping); catching the exception in each UI caller (a stop-gap) | — |
 
 ## 5. Ecosystem fit
 
@@ -363,7 +363,7 @@ announces all its properties after a switch (rare, but every binding re-reads); 
 | From | Request | Breaking | Blocks |
 |---|---|---|---|
 | Filter value types ([filters 05 §5.2](../filters/05-algebra-and-projections.md), ⚑FL49, 2026-12-02) | **`FilterText`**: chips and sentences for filter values ("Total ≥ R$ 100,00", "in the last 30 days", "sold by me"), a short and a long form, keys declared once, texts in this library's built-in language files, field labels from the row's display names | no (additive) | filters FL-P5 |
-| Filter value types ([filters 02 §3](../filters/02-value-filters.md), ⚑FL18) | Move **`TextFolding`** to core (namespace `YFex.Text`) so core's `TextMatch` matches folded text with the same fold as Search and the UI; callers change a `using`; YFex.Search's `TextNormalization` reviewed for the same job | yes (namespace) | filters FL-P1 |
+| Filter value types ([filters 02 §3](../filters/02-value-filters.md), ⚑FL18) | Move **`TextFolding`** to core (built 2026-12-07 with `TextMatcher`; Localization's span `TextMatch` became core `MatchRange`) (namespace `YFex.Text`) so core's `TextMatch` matches folded text with the same fold as Search and the UI; callers change a `using`; YFex.Search's `TextNormalization` reviewed for the same job | yes (namespace) | filters FL-P1 |
 
 ## 6. Phases
 

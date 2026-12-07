@@ -1,5 +1,15 @@
 # Filter value types — Log
 
+## 2026-12-07 · FL-P1 · building
+
+- Built: step 1 of FL-P1 (⚑FL18): `TextFolding`, `TextMatcher`, `MatchRange` in core `YFex.Text` (`src/YFex/Text`); new `TextFolding.FoldKeepingPositions(ReadOnlySpan<char>, Span<char>)` and `TextMatcher.Matches(tokens, candidateFolded)`, both 0 B; removed from YFex.Localization (with Localization's span `TextMatch`), Search's `MatchRange` and `TextNormalization.Fold`/`Tokenize`; callers moved in YFex.Search, YFex.Domain (`CodeTable`), YFex.UI (`SuggestionEngine`, `YSearchHighlight`, `YPalette`, gallery); the UI test `Find_reaches_text_with_emoji` runs again
+- Decisions: user 2026-12-07: fold decomposes before lowercasing (İ, 09 §2); `ø ł đ ħ ı` fold to one letter, `ß æ œ` and ligatures stay (02 §3); surrogates stay (⚑LZ71 as recommended); no compatibility shims left in Localization or Search
+- Deviations: 02 §3 and 07 said type forwards: a forward cannot change a namespace, so the move is plain and callers change their `using`; Search, Search.Capabilities, Lookups.Public and YFex.UI now reference core directly instead of through Localization
+- Gotchas: the namespace `YFex.Text` hides a `using static` member named `Text` inside any `YFex.*` namespace (CS0118): the gallery's `NotificationCenterPageViewModel` now calls `GalleryLanguage.Text`; a workspace scan found no other case
+- Tests: core YFex.Tests 431/431 (29 text); Localization 55/55 + generator 33/33, Release 0 warnings, AOT smoke OK; Search 56/56; Lookups.Public 7/7; YFex.Avalonia.Tests 1693/1693 (288 opt-in stress skipped)
+- Not verified: the gallery driven by the probe (the change renames types; the emoji find test covers the behaviour); StressKit runs
+- Next: FL-P1 step 2: core contracts (`IFilter<…>`, `FilterProblem`, `FilterTerm`, `NoFilter`, `EmptyMatch`/`Filter`), names to the user first
+
 ## 2026-12-06 · docs · decided
 
 - Decisions: user decided ⚑FL25, ⚑FL36, ⚑FL44, ⚑FL48, ⚑FL49, ⚑FL53, ⚑FL56, ⚑FL57, ⚑FL60–FL64, ⚑FL67, ⚑FL68, ⚑FL73, ⚑FL74, ⚑FL47, ⚑FL51, ⚑FL54, ⚑FL58, ⚑FL66, ⚑FL43, ⚑FL55, ⚑FL75; changed ⚑FL50 (ToExpression/TryFromExpression in YFex.Expressions (no 'Expr' abbreviation in n…), ⚑FL59 (filters on fields the caller sees masked are refused (presence allowed), ⚑FL24 (generic TopN<TRow> holding a typed FieldPath<TRow> (field symbol from ⚑FL73), c…), ⚑FL52 (generated facet queries (own parameter cleared, group count) over the filtered …), ⚑FL45 (add one additive FilterOperator.Rule whose Value is the filter's compact text (…); config…); deferred ⚑FL31, ⚑FL71, ⚑FL72; rejected ⚑FL76
