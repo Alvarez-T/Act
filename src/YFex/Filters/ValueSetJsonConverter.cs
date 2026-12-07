@@ -12,8 +12,8 @@ namespace YFex.Filters;
 /// <typeparamref name="T"/> (09 §1).
 /// </summary>
 /// <remarks>
-/// Readers throw <see cref="JsonException"/> for now, also above <see cref="ValueSet.MaxValues"/>; FL-P1 step 6 reports a
-/// <see cref="FilterProblem"/> with the path across all filter types.
+/// Refused JSON throws <see cref="FilterJsonException"/> (⚑FL85): <see cref="FilterProblem.TooManyValues"/> above
+/// <see cref="ValueSet.MaxValues"/>, <see cref="FilterProblem.Malformed"/> otherwise.
 /// </remarks>
 public sealed class ValueSetJsonConverter<T> : JsonConverter<ValueSet<T>> where T : notnull
 {
@@ -29,48 +29,27 @@ public sealed class ValueSetJsonConverter<T> : JsonConverter<ValueSet<T>> where 
             var values = ReadValues(ref reader, info);
             return values.Count == 0 ? default : ValueSet<T>.Build([.. values], values.Count, SetFlags.In | SetFlags.RejectsEmpty);
         }
-        if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("A set is null, an array or an object.");
+        if (reader.TokenType != JsonTokenType.StartObject) throw FilterJson.Malformed("A set is null, an array or an object.");
 
         List<T>? listed = null;
-        bool negated = false, acceptsEmpty = false, emptyOnly = false, notEmpty = false, nothing = false;
+        var negated = false;
+        var empties = new JsonEmpties();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
         {
-            if (reader.TokenType != JsonTokenType.PropertyName) throw new JsonException("Expected a set key.");
-            var key = reader.GetString();
+            if (reader.TokenType != JsonTokenType.PropertyName) throw FilterJson.Malformed("Expected a set key.");
+            var key = reader.GetString()!;
             reader.Read();
-            switch (key)
-            {
-                case "in" or "notIn":
-                    if (listed is not null) throw new JsonException("A set has one \"in\" or one \"notIn\".");
-                    if (reader.TokenType != JsonTokenType.StartArray) throw new JsonException($"\"{key}\" takes an array.");
-                    listed = ReadValues(ref reader, info);
-                    negated = key == "notIn";
-                    break;
-                case "empty":
-                    switch (reader.TokenType)
-                    {
-                        case JsonTokenType.True: acceptsEmpty = true; break;
-                        case JsonTokenType.False: notEmpty = true; break;
-                        case JsonTokenType.String when reader.ValueTextEquals("only"u8): emptyOnly = true; break;
-                        default: throw new JsonException("\"empty\" is true, false or \"only\".");
-                    }
-                    break;
-                case "nothing":
-                    if (reader.TokenType != JsonTokenType.True) throw new JsonException("\"nothing\" is true.");
-                    nothing = true;
-                    break;
-                default:
-                    throw new JsonException($"\"{key}\" is not a set key.");
-            }
+            if (empties.TryRead(key, ref reader)) continue;
+            if (key is not ("in" or "notIn")) throw FilterJson.Malformed($"\"{key}\" is not a set key.");
+            if (listed is not null) throw FilterJson.Malformed("A set has one \"in\" or one \"notIn\".");
+            if (reader.TokenType != JsonTokenType.StartArray) throw FilterJson.Malformed($"\"{key}\" takes an array.");
+            listed = ReadValues(ref reader, info);
+            negated = key == "notIn";
         }
 
-        if (nothing || emptyOnly || notEmpty)
-        {
-            if (listed is not null || (nothing ? emptyOnly || notEmpty || acceptsEmpty : emptyOnly && notEmpty))
-                throw new JsonException("\"nothing\" and \"empty\": \"only\" / false stand alone.");
-            return nothing ? ValueSet<T>.Nothing : emptyOnly ? Filter.Empty : Filter.NotEmpty;
-        }
-        if (listed is null) return acceptsEmpty ? default : throw new JsonException("A set object needs \"in\" or \"notIn\".");
+        if (empties.TryAlone(listed is not null, out var alone)) return alone;
+        if (listed is null) return empties.AcceptsEmpty ? default : throw FilterJson.Malformed("A set object needs \"in\" or \"notIn\".");
+        var acceptsEmpty = empties.AcceptsEmpty;
         var meaning = (negated ? 0 : SetFlags.In) | (acceptsEmpty ? 0 : SetFlags.RejectsEmpty);
         return ValueSet<T>.Build([.. listed], listed.Count, meaning);
     }
@@ -84,11 +63,7 @@ public sealed class ValueSetJsonConverter<T> : JsonConverter<ValueSet<T>> where 
         }
         if (value.Count == 0)
         {
-            writer.WriteStartObject();
-            if (value.AllowsNothing) writer.WriteBoolean("nothing", true);
-            else if (!value.IsNegated) writer.WriteString("empty", "only");
-            else writer.WriteBoolean("empty", false);
-            writer.WriteEndObject();
+            FilterJson.WriteEmpties(writer, isUnrestricted: false, value.AllowsNothing, value.AcceptsEmpty);
             return;
         }
         var info = ValueInfo(options);
@@ -111,9 +86,10 @@ public sealed class ValueSetJsonConverter<T> : JsonConverter<ValueSet<T>> where 
         var values = new List<T>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
         {
-            if (values.Count == ValueSet.MaxValues) throw new JsonException($"A set lists at most {ValueSet.MaxValues} values: {FilterProblem.TooManyValues}.");
-            var value = JsonSerializer.Deserialize(ref reader, info) ?? throw new JsonException("A set value cannot be null.");
-            if (SetValue<T>.IsEmptyValue(value)) throw new JsonException("An empty field is not a value of a set; use \"empty\": true.");
+            if (values.Count == ValueSet.MaxValues)
+                throw FilterJson.Refused(FilterProblem.TooManyValues, $"A set lists at most {ValueSet.MaxValues} values.");
+            var value = FilterJson.ReadValue(ref reader, info, "A set value");
+            if (SetValue<T>.IsEmptyValue(value)) throw FilterJson.Malformed("An empty field is not a value of a set; use \"empty\": true.");
             values.Add(value);
         }
         return values;

@@ -1,9 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using YFex.Diagnostics;
 using YFex.Helpers;
+using YFex.Primitives.Collections;
 
 namespace YFex.Filters;
 
@@ -184,6 +186,53 @@ public readonly struct EmptyMatch : IValueObject, IEquatable<EmptyMatch>, ISpanF
         return false;
     }
 
+    /// <summary>
+    /// <see cref="TryParse(ReadOnlySpan{char}, IFormatProvider?, out EmptyMatch)"/> that says why it failed:
+    /// <see cref="FilterProblem.Malformed"/>, as every filter type's <c>TryParse</c> does.
+    /// </summary>
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out EmptyMatch result, out FilterProblem problem)
+    {
+        var ok = TryParse(s, provider, out result);
+        problem = ok ? FilterProblem.None : FilterProblem.Malformed;
+        return ok;
+    }
+
+    /// <summary>
+    /// The filter as a <see cref="FilterSpec"/> of <paramref name="path"/> (⚑FL88): <c>IsEmpty</c>, <c>IsNotEmpty</c>,
+    /// <c>Rule</c> <c>nothing</c>, or <see langword="null"/> for no filter.
+    /// </summary>
+    public FilterSpec? ToFilterSpec(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return FilterSpecs.Empties(path, this, IsUnrestricted, AllowsNothing, AcceptsEmpty);
+    }
+
+    /// <summary>
+    /// Reads <c>IsEmpty</c>, <c>IsNotEmpty</c> and <c>Rule</c>; any other operator is <see cref="FilterProblem.NotSupported"/>
+    /// (a leftover, 05 §6.2).
+    /// </summary>
+    public static bool TryFromFilterSpec(FilterSpec spec, out EmptyMatch result, out FilterProblem problem)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        switch (spec.Operator)
+        {
+            case FilterOperator.IsEmpty:
+                result = Empty;
+                break;
+            case FilterOperator.IsNotEmpty:
+                result = NotEmpty;
+                break;
+            case FilterOperator.Rule:
+                return spec.Value is { } text
+                    ? TryParse(text.AsSpan(), CultureInfo.InvariantCulture, out result, out problem)
+                    : FilterSpecs.Fail(FilterProblem.Malformed, out result, out problem);
+            default:
+                return FilterSpecs.NotSupported(out result, out problem);
+        }
+        problem = FilterProblem.None;
+        return true;
+    }
+
     public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, out EmptyMatch result)
     {
         utf8Text = utf8Text[Ascii.Trim(utf8Text)];
@@ -205,6 +254,7 @@ public readonly struct EmptyMatch : IValueObject, IEquatable<EmptyMatch>, ISpanF
     static void ILogValue<EmptyMatch>.Write(in EmptyMatch value, ref LogWriter writer, ushort field)
         => writer.Write(field, value.Text);
 
+    // The strings EmptyMatch's JSON was before ⚑FL89; still read.
     internal static bool TryFromJson(string? text, out EmptyMatch result)
     {
         switch (text)
@@ -219,20 +269,14 @@ public readonly struct EmptyMatch : IValueObject, IEquatable<EmptyMatch>, ISpanF
         }
     }
 
-    internal string? JsonText => _rejects switch
-    {
-        0 => null,
-        RejectsPresent => EmptyText,
-        RejectsEmpty => JsonPresent,
-        _ => NothingText,
-    };
-
     private const string JsonPresent = "present";
 }
 
 /// <summary>
-/// JSON of <see cref="EmptyMatch"/>: <see langword="null"/> (any), <c>"empty"</c>, <c>"present"</c>, <c>"nothing"</c>
-/// (filters ⚑FL47, 02 §4). <see langword="null"/> reads back as no filter.
+/// JSON of <see cref="EmptyMatch"/>, the shapes every filter type writes for it (filters ⚑FL89, 02 §4):
+/// <see langword="null"/> (any), <c>{ "empty": "only" }</c>, <c>{ "empty": false }</c> (not empty),
+/// <c>{ "nothing": true }</c>. Also reads <c>{ "empty": true }</c> (any) and the strings written before ⚑FL89:
+/// <c>"empty"</c>, <c>"present"</c>, <c>"nothing"</c>. Refused JSON throws <see cref="FilterJsonException"/> (⚑FL85).
 /// </summary>
 public sealed class EmptyMatchJsonConverter : JsonConverter<EmptyMatch>
 {
@@ -241,22 +285,37 @@ public sealed class EmptyMatchJsonConverter : JsonConverter<EmptyMatch>
 
     public override EmptyMatch Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        var text = reader.TokenType switch
+        switch (reader.TokenType)
         {
-            JsonTokenType.Null => null,
-            JsonTokenType.String => reader.GetString(),
-            _ => throw new JsonException($"An empty-match filter is null or a string, not {reader.TokenType}."),
-        };
-        return EmptyMatch.TryFromJson(text, out var result)
-            ? result
-            : throw new JsonException($"\"{text}\" is not an empty-match filter: use \"empty\", \"present\" or \"nothing\".");
+            case JsonTokenType.Null:
+                return default;
+            case JsonTokenType.String:
+                var text = reader.GetString();
+                return EmptyMatch.TryFromJson(text, out var result)
+                    ? result
+                    : throw FilterJson.Malformed($"\"{text}\" is not an empty-match filter.");
+            case JsonTokenType.StartObject:
+                break;
+            default:
+                throw FilterJson.Malformed($"An empty-match filter is null or an object, not {reader.TokenType}.");
+        }
+
+        var empties = new JsonEmpties();
+        var keys = 0;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            if (reader.TokenType != JsonTokenType.PropertyName) throw FilterJson.Malformed("Expected an empty-match key.");
+            var key = reader.GetString()!;
+            reader.Read();
+            if (!empties.TryRead(key, ref reader)) throw FilterJson.Malformed($"\"{key}\" is not an empty-match key.");
+            keys++;
+        }
+        if (empties.TryAlone(hasTest: false, out var alone)) return alone;
+        return keys > 0 ? default : throw FilterJson.Malformed("An empty-match object needs \"empty\" or \"nothing\".");
     }
 
     public override void Write(Utf8JsonWriter writer, EmptyMatch value, JsonSerializerOptions options)
-    {
-        if (value.JsonText is { } text) writer.WriteStringValue(text);
-        else writer.WriteNullValue();
-    }
+        => FilterJson.WriteEmpties(writer, value.IsUnrestricted, value.AllowsNothing, value.AcceptsEmpty);
 }
 
 /// <summary>

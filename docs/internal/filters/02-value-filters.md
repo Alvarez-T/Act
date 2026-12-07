@@ -345,7 +345,9 @@ filter type converts from (01 §9). Named like `TextMatch`, `FlagsMatch`, `SetMa
 "attendance" rather than "has a value".
 `Empty & NotEmpty` is `EmptyMatch.Nothing`. Not an `IFilter<TSelf, TValue>`: it tests presence and has no value type, so it has
 the same members without the interface, and `Matches(bool hasValue)`.
-Text `""` (any), `empty`, `!empty`, `nothing`; JSON `null` (any), `"empty"`, `"present"`, `"nothing"`; SQL `IS NULL` (`OR col = ''` for text columns, as
+Text `""` (any), `empty`, `!empty`, `nothing`; JSON as every filter type writes the empties bit (⚑FL89): `null` (any),
+`{ "empty": "only" }`, `{ "empty": false }`, `{ "nothing": true }` (the strings `"empty"`, `"present"`, `"nothing"` written
+before still read); `FilterSpec`: `IsEmpty`, `IsNotEmpty`, `Rule` `nothing` (05 §6.1); SQL `IS NULL` (`OR col = ''` for text columns, as
 `FilterOperator.IsEmpty` says); UI: a three-way toggle.
 
 ## 5. `RangeSet<T>` — several bands, outside, buckets (⚑FL20)

@@ -122,11 +122,12 @@ public class EmptyMatchTests
 
     public sealed record InvoiceSearch(EmptyMatch Attachment = default);
 
+    // The shapes every filter type writes for the empties bit (⚑FL89).
     [Theory]
     [InlineData(0, "null")]
-    [InlineData(1, "\"empty\"")]
-    [InlineData(2, "\"present\"")]
-    [InlineData(3, "\"nothing\"")]
+    [InlineData(1, """{"empty":"only"}""")]
+    [InlineData(2, """{"empty":false}""")]
+    [InlineData(3, """{"nothing":true}""")]
     public void Json_round_trips(int which, string json)
     {
         var filter = All[which];
@@ -142,11 +143,24 @@ public class EmptyMatchTests
         Assert.Equal(EmptyMatch.Any, JsonSerializer.Deserialize<InvoiceSearch>("{}")!.Attachment);
 
     [Theory]
+    [InlineData(1, "\"empty\"")]
+    [InlineData(2, "\"present\"")]
+    [InlineData(3, "\"nothing\"")]
+    [InlineData(0, """{"empty":true}""")]
+    public void Json_before_FL89_still_reads(int which, string json)
+        => Assert.Equal(All[which], JsonSerializer.Deserialize<EmptyMatch>(json));
+
+    [Theory]
     [InlineData("\"absent\"")]
     [InlineData("1")]
     [InlineData("{}")]
-    public void Unknown_json_is_refused(string json) =>
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<EmptyMatch>(json));
+    [InlineData("""{"present":true}""")]
+    [InlineData("""{"empty":"only","nothing":true}""")]
+    public void Unknown_json_is_refused(string json)
+    {
+        var e = Assert.Throws<FilterJsonException>(() => JsonSerializer.Deserialize<EmptyMatch>(json));
+        Assert.Equal(FilterProblem.Malformed, e.Problem);
+    }
 
     [Fact]
     public void Terms_carry_the_empties_bit()

@@ -197,7 +197,7 @@ Traps found while compiling:
 - **"No filter" must not swallow a permission.** With nullable parameters a lifted operator returns `null` when either
   side is `null`, so `q.StoreId & allowed` would become "no filter" for a user who sent none: a security hole. A
   `static T operator &(T? a, T? b)` returning the non-null side fixes it **(checked)**; the recommendation of §5.1 removes
-  the case instead, because `Unrestricted & allowed == allowed` with plain operators.
+  the case instead, because `Unrestricted & allowed == allowed` with plain operators, so those operators are not built (⚑FL90).
 - Empties combine with the values: `&` keeps an empty field only when both accept it, `|` when either does, `!` flips it.
 - **No comparison operators on filters** (`<` between two ranges means nothing a reader agrees on).
 - **No operator DSL** such as `Total = Its >= 100 & Its < 500`: an operator cannot have its own type parameter and an

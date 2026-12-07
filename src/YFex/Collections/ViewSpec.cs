@@ -61,6 +61,13 @@ public enum FilterOperator : byte
     /// <summary><see cref="FilterSpec.Expression"/> holds a filter-dialect expression (YFex.Expressions); <c>Path</c> may
     /// be empty.</summary>
     Expression,
+
+    /// <summary>
+    /// <see cref="FilterSpec.Value"/> holds a typed filter's compact text (<c>(100..500]</c>, <c>!silva|empty</c>,
+    /// <c>this-month</c>), read by the parameter's own filter type at the boundary (filters ⚑FL45, ⚑FL48, ⚑FL88): a filter
+    /// no other operator states whole travels unchanged, including filter types of other libraries.
+    /// </summary>
+    Rule,
 }
 
 /// <summary>

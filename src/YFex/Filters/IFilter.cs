@@ -1,4 +1,5 @@
 using YFex.Helpers;
+using YFex.Primitives.Collections;
 
 namespace YFex.Filters;
 
@@ -66,4 +67,31 @@ public interface IFilter<TSelf, TValue> : IFilter<TValue>, IValueObject, IEquata
 
     /// <summary>The untyped twin every projection reads: SQL, expressions, <c>FilterSpec</c> (05 §1).</summary>
     FilterTerm ToTerm();
+
+    /// <summary>
+    /// Reads the compact text (⚑FL48) and says why it failed: <see cref="FilterProblem.Malformed"/> or the type's own
+    /// problems (inverted range, too many values, text too long). Keywords and white space are read loosely; values use
+    /// their invariant text whatever <paramref name="provider"/> says.
+    /// </summary>
+    static abstract bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out TSelf result, out FilterProblem problem);
+
+    /// <summary>
+    /// The filter as one <see cref="FilterSpec"/> of <paramref name="path"/> (⚑FL88, 05 §6.1): the classic operator when one
+    /// states the whole filter (<c>Equals</c>, <c>GreaterOrEqual</c>, <c>Between</c>, <c>OneOf</c>…), so a grid shows it as
+    /// a chip, else <see cref="FilterOperator.Rule"/> with the compact text; <see langword="null"/> for no filter. Generated
+    /// <c>ToView()</c> calls it per parameter (FL-P4).
+    /// </summary>
+    FilterSpec? ToFilterSpec(string path);
+
+    /// <summary>
+    /// Reads a <see cref="FilterSpec"/> sent for this filter's field (its path is the caller's business). False with
+    /// <see cref="FilterProblem.NotSupported"/> for an operator this type cannot hold (<c>Contains</c> on a range,
+    /// <c>Expression</c>): a leftover (05 §6.2); <see cref="FilterProblem.Malformed"/> for values that do not read as the
+    /// field's type. Generated <c>FromView</c> calls it per parameter (FL-P4).
+    /// </summary>
+    /// <example><code>
+    /// var spec = new FilterSpec("Total", FilterOperator.GreaterOrEqual) { Value = "100" };
+    /// ValueRange&lt;decimal&gt;.TryFromFilterSpec(spec, out var total, out var problem);   // at least 100
+    /// </code></example>
+    static abstract bool TryFromFilterSpec(FilterSpec spec, out TSelf result, out FilterProblem problem);
 }

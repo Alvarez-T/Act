@@ -70,7 +70,10 @@ only within the `ValidUntil` of their resolution.
 
 ### 3.1 In memory (core)
 
-`Matches(in T)` on the type; `Matches(T?)` extension for nullable fields; `IEnumerable<TRow>.Where(filter, selector)`; the
+`Matches(in T)` on the type; `Matches(T?)` extension for nullable fields; `rows.Where(filter, selector)` on
+`IEnumerable<TRow>` (core `FilterEnumerable`, built in FL-P1: an empty field, `null`, `""` or an empty value object, passes
+by the empties bit; a nullable struct field has its own overload; no filter returns the rows unchanged; an `IQueryable<TRow>`
+throws `NotSupportedException`, since it would be read whole, until FL-P3 adds the query overloads); the
 generated `Matches(in TRow)` of a filter record (04 §6). One closure per query, none per row; no boxing; no allocation.
 Allocation tests in FL-P1 prove it (07).
 
@@ -143,7 +146,15 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
   `[JsonConverter(typeof(ValueRangeJsonConverter<>))]` on a generic struct under System.Text.Json source generation; if
   open generic converters are not supported there, the filter-record generator emits the closed converters for the `T`s
   a record uses (FL-P0).
-- Readers report problems as `FilterProblem` with the JSON path, never `JsonException` text to a user.
+- The empties bit has one spelling in every type (⚑FL89): `"empty": true` beside a test; alone `null`,
+  `{ "empty": "only" }`, `{ "empty": false }`, `{ "nothing": true }`, so each reader accepts what `EmptyMatch` writes.
+- Operator keys (`">="`, `">"`, `"<="`, `"<"`, `"=="`) are written as spelled whatever the options' encoder (the default
+  one would write `"\u003E="`); readers accept both.
+- Readers report problems as `FilterProblem` with the JSON path, never `JsonException` text to a user (⚑FL85): a converter
+  can only return a valid value or throw, so it throws `FilterJsonException : JsonException` with `Problem`, and
+  System.Text.Json sets `Path` to the property holding the filter (`$.Total`, `$[1].Total`). An end or value `T`'s own
+  converter refuses is `Malformed` with the cause kept. The boundary that deserializes a request (Cqrs, Datasets) catches
+  that one type and reports `Problem` at `Path` as a validation error; reading stops at the first problem.
 
 ## 5. Text form and sentences
 
@@ -187,11 +198,16 @@ sales of the last 30 days above R$ 100").
 | `OneOf` | `ValueSet.In` |
 | `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual`, `Between` | `ValueRange` |
 | `Expression` | no filter type: the Expressions filter dialect; a leftover unless the query takes an expression parameter |
-| *(proposed)* `InPeriod`, `NotOneOf`, `NotContains`, `EndsWith`, `Words` | `Period`, `ValueSet.NotIn`, negated `TextMatch`, `TextMatch.EndsWith`, `TextMatch.Words` |
+| `Rule` (⚑FL45) | any filter by its compact text (⚑FL48): exclusive pairs, `\|empty`, negated or non-folded text, `EndsWith`, `Words`, `nothing`, and filter types of other libraries (`Period`, `ActorFilter`) |
 
-Proposed (⚑FL45): add the five operators to core `FilterOperator` (appended, additive), so the grid's `InPeriod`
-(today only in YFex.UI's `ColumnFilterOperator`) keeps the period instead of sending dates. Alternative: let `FilterSpec`
-carry the filter's compact text (`new FilterSpec("Total", ">=100")`): fewer enum members, but breaking for readers.
+Built in FL-P1 (⚑FL88): `IFilter<TSelf, TValue>` has `FilterSpec? ToFilterSpec(string path)` and `static bool
+TryFromFilterSpec(FilterSpec, out TSelf, out FilterProblem)` (`EmptyMatch` has both without the interface). Each type
+writes the classic operator when one states the whole filter, so a grid shows it as a chip, else `Rule` with the compact
+text; no filter is `null`. Readers take both: a `Between` end that is `""` is open and `""` in `OneOf` lets empty fields
+through, as YFex.UI's grid sends them; values use the field type's invariant text, unescaped. An operator the type cannot
+hold (`Contains` on a range, several `OneOf` values for a range, `Expression`) is `FilterProblem.NotSupported`, a leftover
+(§6.2). The developer writes none of it: the generated translator calls these per parameter. The grid's `InPeriod` keeps
+its period once `Period` exists (FL-P2) as a `Rule` with the period's text.
 
 ### 6.2 The generated translator
 
