@@ -7,6 +7,7 @@
 ## 2026-12-07 · FL-P1 · building
 
 - Built: step 6b (the entry below holds steps 1–6a and is at the 12 KB section limit): `RawValue.Typed(RawType, decimal, string? unit)` and `RawValue.Unit`, seen by equality, hash (appended only when set), compare; `Money.ToRaw` with its currency (⚑FL86); `Money` wire text, format `W` (`USD 100.00`), read by `Money.TryParse`; `IPartitionedComparable<T>.TryFormatInvariant`/`TryParseInvariant` (⚑FL87); range text, JSON `"fieldPartition"`, `FilterSpec` and set values with the currency or the field's; set raw values ordered by unit first; core `LogWriter.WriteRaw` writes a decimal with a unit as text (⚑FL91)
+- Commits: step 6b YFex 2a2b611
 - Decisions: user 2026-12-07: ⚑FL91 (text entry); the wire text and filter amounts keep every decimal place (`BRL 5.899`), a bare `Money.Parse` still rounds to cents
 - Deviations: `TryParseInvariant` is an instance member called on `default(T)`, not static (`ValueRange<T>` cannot name the interface as a constraint, 09 §3); ⚑FL86 said the log writer and reader carry the unit: not buildable without a format change (raw entries take their length from the kind), so ⚑FL91; 01 §6, 02 §1–2, 05 §2.4, §4 updated
 - Gotchas: `Money.Parse("5.899")` without a culture reads pt-BR (5899), unchanged; a USD `Money` logged before this step threw from `ToRaw`
