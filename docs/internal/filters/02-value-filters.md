@@ -288,7 +288,9 @@ rules, `ISearchableText`.
 jobs: the filter type of a field with no richer filter type (a note, a file, a JSON blob), and the shortcut every other
 filter type converts from (01 §9). Named like `TextMatch`, `FlagsMatch`, `SetMatch`; formerly `Presence`, which read as
 "attendance" rather than "has a value".
-Text `empty` / `!empty`; JSON `"empty"` / `"present"`; SQL `IS NULL` (`OR col = ''` for text columns, as
+`Empty & NotEmpty` is `EmptyMatch.Nothing`. Not an `IFilter<TSelf, TValue>`: it tests presence and has no value type, so it has
+the same members without the interface, and `Matches(bool hasValue)`.
+Text `""` (any), `empty`, `!empty`, `nothing`; JSON `null` (any), `"empty"`, `"present"`, `"nothing"`; SQL `IS NULL` (`OR col = ''` for text columns, as
 `FilterOperator.IsEmpty` says); UI: a three-way toggle.
 
 ## 5. `RangeSet<T>` — several bands, outside, buckets (⚑FL20)

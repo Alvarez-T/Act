@@ -17,7 +17,8 @@ Projections that need another library live in that library (core holds types, li
   Only resolved filters match, so `Matches` never sees "me".
 - **`FilterTerm`** (core, passive data) is the untyped twin of a resolved filter, as `RawValue` is of a typed value: a small
   closed set of term kinds (`Range`, `In`, `Text`, `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
-  nested terms, `EmptyMatch`, `All`, `Nothing`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
+  nested terms, `All`, `Nothing`), each with the empties bit, so presence needs no kind of its own (`EmptyMatch.Empty` is
+  `Nothing(AcceptsEmpty: true)`, `NotEmpty` is `All(false)`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
   list anywhere). Every projection is written **once per term kind** instead of once per filter type and `T`; a
   dataset defined in JSON over a `[Readable]` row can match without knowing the CLR types.
 - Rejected: each projection handles each filter type (about 15 types × 6 projections of near-duplicate code).
