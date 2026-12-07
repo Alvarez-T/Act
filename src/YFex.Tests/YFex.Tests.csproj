@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\YFex\YFex.csproj" />
+    <!-- Generated unions in the tests themselves (unions UN-P1). -->
+    <ProjectReference Include="..\YFex.Unions.Generator\YFex.Unions.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

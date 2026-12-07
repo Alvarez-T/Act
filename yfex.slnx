@@ -36,4 +36,9 @@
   </Folder>
   <Project Path="src/YFex/YFex.csproj" />
   <Project Path="src/YFex.Tests/YFex.Tests.csproj" />
+  <Folder Name="/Unions/">
+    <Project Path="src/YFex.Unions.Generator/YFex.Unions.Generator.csproj" />
+    <Project Path="src/YFex.Unions.Generator.Tests/YFex.Unions.Generator.Tests.csproj" />
+    <Project Path="src/YFex.Unions.AotSmoke/YFex.Unions.AotSmoke.csproj" />
+  </Folder>
 </Solution>

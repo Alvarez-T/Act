@@ -15,6 +15,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Generated unions (unions ⚑UN2): core declares the markers and uses the generator at build time. -->
+    <ProjectReference Include="..\YFex.Unions.Generator\YFex.Unions.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="DependencyInjection\" />
   </ItemGroup>
 

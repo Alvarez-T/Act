@@ -1,4 +1,6 @@
-using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace YFex;
 
@@ -14,96 +16,97 @@ public enum RateKind : byte { None = 0, Percent = 1, Fixed = 2 }
 /// <summary>
 /// "Percent or fixed amount" — discounts, fees, interest, commissions (Rules, Finance, Payment,
 /// Fiscal). <see cref="Apply"/> computes the amount from a base with explicit rounding, so callers
-/// never do money math themselves.
+/// never do money math themselves. A generated union (unions 01): <c>default</c> holds no case.
 /// <code>
 /// Rate r = Rate.Percent(Percentual.FromPercentage(5));
 /// Money off = r.Apply(new Money(200m), RoundingPolicy.Currency());   // 10.00
-/// var text = r switch { PercentRate p => …, FixedRate f => … };        // non-boxing match
+/// var text = r switch { PercentRate p => …, FixedRate f => …, null => … };   // non-boxing match
 /// </code>
 /// </summary>
-[Union]
-public readonly struct Rate : IUnion, IEquatable<Rate>
+/// <remarks>
+/// Equality compares the percentage value, not <see cref="Percentual.DecimalPlaces"/>: 5 % rounded to two or to four
+/// places is the same rate, because <see cref="Apply"/> gives the same amount. JSON is the active case, untagged
+/// (<c>{"Percent":5}</c>, <c>{"Amount":7}</c>, <c>null</c>); <see cref="RateClassifier"/> reads it back by property name.
+/// </remarks>
+[JsonUnion(TypeClassifier = typeof(RateClassifier))]
+public readonly partial struct Rate : IUnionCases<PercentRate, FixedRate>, IEquatable<Rate>
 {
-    private readonly Percentual _percent;
-    private readonly Money _amount;
-    private readonly byte _tag; // 0 = none, 1 = percent, 2 = fixed
+    public static Rate Percent(Percentual percent) => new PercentRate(percent);
+    public static Rate Fixed(Money amount) => new FixedRate(amount);
 
-    public Rate(PercentRate value)
+    public RateKind Kind => this switch
     {
-        _percent = value.Percent;
-        _amount = default;
-        _tag = 1;
-    }
-
-    public Rate(FixedRate value)
-    {
-        _percent = default;
-        _amount = value.Amount;
-        _tag = 2;
-    }
-
-    public static Rate Percent(Percentual percent) => new(new PercentRate(percent));
-    public static Rate Fixed(Money amount) => new(new FixedRate(amount));
-
-    /// <summary>Required by <see cref="IUnion"/>. <b>Boxes</b> — never call it in library code.</summary>
-    public object? Value => _tag switch
-    {
-        1 => new PercentRate(_percent),
-        2 => new FixedRate(_amount),
-        _ => null,
+        PercentRate => RateKind.Percent,
+        FixedRate => RateKind.Fixed,
+        null => RateKind.None,
     };
-
-    public bool HasValue => _tag != 0;
-    public RateKind Kind => (RateKind)_tag;
-
-    public bool TryGetValue(out PercentRate value)
-    {
-        value = new PercentRate(_percent);
-        return _tag == 1;
-    }
-
-    public bool TryGetValue(out FixedRate value)
-    {
-        value = new FixedRate(_amount);
-        return _tag == 2;
-    }
 
     /// <summary>
     /// Amount this rate represents over <paramref name="base"/>: percent → base × p, rounded by
     /// <paramref name="rounding"/>; fixed → the fixed amount (rounded too); none → zero.
     /// </summary>
-    public Money Apply(Money @base, in RoundingPolicy rounding) => _tag switch
+    public Money Apply(Money @base, in RoundingPolicy rounding)
     {
-        1 => new Money(rounding.Round(_percent.ApplyTo(@base.Amount))),
-        2 => rounding.Round(_amount),
-        _ => Money.Zero,
-    };
+        if (TryGetValue(out PercentRate percent))
+            return new Money(rounding.Round(percent.Percent.ApplyTo(@base.Amount)));
+        if (TryGetValue(out FixedRate @fixed))
+            return rounding.Round(@fixed.Amount);
+        return Money.Zero;
+    }
 
-    public static implicit operator Rate(PercentRate value) => new(value);
-    public static implicit operator Rate(FixedRate value) => new(value);
-
-    public bool Equals(Rate other) => _tag == other._tag && _tag switch
+    public bool Equals(Rate other)
     {
-        1 => _percent.ToPercentageValue() == other._percent.ToPercentageValue(),
-        2 => _amount == other._amount,
-        _ => true,
-    };
+        if (TryGetValue(out PercentRate percent))
+            return other.TryGetValue(out PercentRate otherPercent)
+                   && percent.Percent.ToPercentageValue() == otherPercent.Percent.ToPercentageValue();
+        if (TryGetValue(out FixedRate @fixed))
+            return other.TryGetValue(out FixedRate otherFixed) && @fixed.Amount == otherFixed.Amount;
+        return !other.HasValue;
+    }
 
     public override bool Equals(object? obj) => obj is Rate other && Equals(other);
-    public override int GetHashCode() => _tag switch
+
+    public override int GetHashCode()
     {
-        1 => HashCode.Combine(1, _percent.ToPercentageValue()),
-        2 => HashCode.Combine(2, _amount),
-        _ => 0,
-    };
+        if (TryGetValue(out PercentRate percent)) return HashCode.Combine(1, percent.Percent.ToPercentageValue());
+        if (TryGetValue(out FixedRate @fixed)) return HashCode.Combine(2, @fixed.Amount);
+        return 0;
+    }
 
     public static bool operator ==(Rate left, Rate right) => left.Equals(right);
     public static bool operator !=(Rate left, Rate right) => !left.Equals(right);
 
-    public override string ToString() => _tag switch
+    /// <summary>The case's value as text (<c>5.00</c>, <c>R$ 7,00</c>); empty when no case is set.</summary>
+    public override string ToString()
     {
-        1 => _percent.ToString(),
-        2 => _amount.ToString(),
-        _ => string.Empty,
-    };
+        if (TryGetValue(out PercentRate percent)) return percent.Percent.ToString();
+        if (TryGetValue(out FixedRate @fixed)) return @fixed.Amount.ToString();
+        return string.Empty;
+    }
+}
+
+/// <summary>
+/// Reads the case of a <see cref="Rate"/> from its JSON object by property name: <c>Percent</c> → <see cref="PercentRate"/>,
+/// <c>Amount</c> → <see cref="FixedRate"/>, ignoring case so naming policies (camelCase, snake_case) read too. Both cases
+/// are JSON objects, which System.Text.Json's built-in classifier cannot tell apart (unions YFU0005).
+/// </summary>
+internal sealed class RateClassifier : JsonTypeClassifierFactory
+{
+    public override bool CanClassify(JsonTypeClassifierContext context) => context.Kind == JsonTypeClassifierKind.Union;
+
+    public override JsonTypeClassifier CreateJsonClassifier(JsonTypeClassifierContext context, JsonSerializerOptions options)
+        => static (ref reader) =>
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A Rate is a JSON object or null, not '{reader.TokenType}'.");
+            var copy = reader;
+            while (copy.Read() && copy.TokenType == JsonTokenType.PropertyName)
+            {
+                var name = copy.GetString();
+                if (string.Equals(name, nameof(PercentRate.Percent), StringComparison.OrdinalIgnoreCase)) return typeof(PercentRate);
+                if (string.Equals(name, nameof(FixedRate.Amount), StringComparison.OrdinalIgnoreCase)) return typeof(FixedRate);
+                if (!copy.Read() || !copy.TrySkip()) break;
+            }
+            throw new JsonException($"A Rate object needs a '{nameof(PercentRate.Percent)}' or an '{nameof(FixedRate.Amount)}' property.");
+        };
 }
