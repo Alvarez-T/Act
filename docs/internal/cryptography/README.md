@@ -1,12 +1,12 @@
 # YFex.Cryptography — Design
 
-> Status: building 2026-10-04 · prefix ⚑K1–K28 · open 2 · next K-P5b
+> Status: building 2026-10-04 · prefix ⚑K1–K30 · open 4 · next K-P5b
 > Kind: infrastructure library · Repos: YFex.Cryptography, YFex, YFex.Persistence, YFex.Messaging, YFex.Web, YFex.Payment · Origin: 2026-10-03, the user asked for one cryptography library after YFex.Offline found crypto code duplicated across projects
 
 ## Now
 
 - next: K-P5b — `YFex.Cryptography.Linux`: the TPM store fails its first Linux run (14 §8.1)
-- waiting on user: ⚑K24
+- waiting on user: ⚑K24, ⚑K29, ⚑K30
 - incoming: ⚑K19 ← ⚑I26, ⚑K20 ← ⚑IF17
 
 ## Goal

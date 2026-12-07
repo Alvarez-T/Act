@@ -1,5 +1,17 @@
 # Agent orchestration — Log
 
+## 2026-12-07 · AO-P1o · built
+
+- Built: YFex.AgentKit src/YDoc: Questions (replaces Inbox): questions.md keeps the user's questions and observations, written once a talk is concluded (Kind, Asked, Question, Answer, Turned on, Outcome, Tags, Revised); ydoc qa add, revise, list; ydoc ask --write, question and inbox retired with a message; L-QA-1–6 (L-QA-3 the retired format and answers.md, L-QA-5 a row changed after the answer, L-QA-6 kinds and tags); tag registry YFex/docs/internal/question-tags.md; ydoc queue names pattern candidates (a tag with 3+ entries and no R- rule in their outcomes); ydoc index question fields asked, answer, turnedOn, outcome, rules, tags, revised; skill yfex-doc-format: SKILL.md The user's questions, templates §11, indexer spec §8.1 and §12; ydoc.exe republished. Docs: the 20 agent questions that were not copies of ⚑ rows became ⚑AO137–AO144, ⚑K29–K30, ⚑O42–O43, ⚑UI251–UI252, ⚑CH161, ⚑FI19, ⚑MD50, ⚑WH22; every questions.md in the old format deleted (the rest copied ⚑ rows); GR42 and GR29 wait on the user in their item rows
+- Decisions: user changed ⚑AO131; ⚑AO134 and ⚑AO136 superseded by it
+- Deviations: privacy P-Q1 dropped instead of becoming a row: it asked to confirm ⚑P3, ⚑P4, ⚑P7, ⚑P24, which are already taken; gallery-review GR-Q1 and GR-Q2 stayed in the GR42 and GR29 item rows, because GR is an item prefix with no decisions
+- Tests: YDoc.Tests 112/112 (QuestionsTests 22 replace InboxTests; golden check lints the new templates §11)
+- Not verified: ydoc qa in a real talk with the user
+
+## 2026-12-07 · docs · decided
+
+- Decisions: changed ⚑AO131 (questions.md per design (workspace: YFex/docs/internal) keeps the user's own qu…)
+
 ## 2026-12-04 · docs · built
 
 - Built: lint 0 for the design: ⚑AO85–AO94 recorded as unused ids (`rejected`, as ⚑AO21–AO29); the measurement sections

@@ -1,12 +1,12 @@
 # YFex.Offline — Design
 
-> Status: building 2026-10-03 · prefix ⚑O1–O41 · open 7 · next O-P4f
+> Status: building 2026-10-03 · prefix ⚑O1–O43 · open 9 · next O-P4f
 > Kind: infrastructure library · Repos: YFex, YFex.Offline · Origin: 2026-10-02, the user asked for offline operation on a lone computer and on a shop LAN with a trusted broker machine
 
 ## Now
 
 - next: O-P4f — broker choice, site time table and `time.*` findings, `YFex.Hosting`, 30-terminal benchmark, TLS negative tests
-- waiting on user: ⚑O4–O8, ⚑O10, ⚑O33
+- waiting on user: ⚑O4–O8, ⚑O10, ⚑O33, ⚑O42, ⚑O43
 - blocked: O-P5 by ⚑O7
 - todo: ecosystem fit rows for the libraries the design does not name yet
 

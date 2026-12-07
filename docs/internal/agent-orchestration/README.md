@@ -1,12 +1,12 @@
 # Agent orchestration — Design
 
-> Status: approved 2026-12-03 · prefix ⚑AO1–AO136 · open 0 · next AO-P1j
+> Status: approved 2026-12-03 · prefix ⚑AO1–AO144 · open 8 · next AO-P1j
 > Kind: app / tool · Repos: YFex.AgentKit, RoselYn.MCP · Origin: 2026-12-03, the user asked for agents split by boundaries, hooks and token-saving tools
 
 ## Now
 
 - next: AO-P1j (cheap fixes, ⚑AO102), AO-P1i (owners on demand and `yfex-scout` on sonnet, ⚑AO4, ⚑AO104)
-- waiting on user: the 42 Review rows of `YFex.AgentKit/experiments/p1e/prefixes/prefixes-draft.md` (B7, turns on L-ID-1)
+- waiting on user: ⚑AO137–AO144; the 42 Review rows of `YFex.AgentKit/experiments/p1e/prefixes/prefixes-draft.md` (B7, turns on L-ID-1)
 - todo: AO-P1h needs a delivery other than CLAUDE.md lines, which AO-P1g found cost more than they save
 - todo: ⚑AO18, remove the RoslynMcp tool names from `YFex/docs/agent/rules/00-start-here.md` §3 and the infrastructure map
 - todo: ⚑AO2, an `agent` field per atlas component in `yfexAtlas` before AO-P2
@@ -53,6 +53,7 @@ Not: rule content or delivery (that is [agent-rules](../agent-rules/README.md));
 | AO-P1l | built 2026-12-04 | AO-P1e | `ydoc` write commands: `ok`, `change`, `reject`, `defer`, `phase`, `sync`, `migrate needs`; Needs column and the L-ND lints; skill sections "When the user answers" and "Phases and their needs" (⚑AO115–AO121) | the new YDoc.Tests pass; on a copy of every design, migrate then `sync --check` changes nothing and one `ok` re-derives the phases of another design |
 | AO-P1m | built 2026-12-04 | AO-P1l | `ydoc` review and authoring: `ask`, `--detail`, `queue`, `answer`, `add`, `request`, `log`, `new`, `atlas`, L-RS-1 (⚑AO122–AO128) | the new YDoc.Tests pass; on a copy of every design, an `answer` with four kinds of clause, `add`, `request` and `new` lint clean and `atlas` changes only the derived fields |
 | AO-P1n | built 2026-12-04 | AO-P1m | questions inbox and app feed: `questions.md`/`answers.md` per design and for the workspace, `ydoc ask --write`, `ydoc question`, `ydoc inbox` (done, reply), L-QA lints, `open <date>`, `ydoc index` JSON Lines (⚑AO131–AO135) | the new YDoc.Tests pass; on a copy of every design: three questions written, answered in the files with ok, words and a follow-up, `ydoc inbox` applies the ok and hands the rest over, the index parses |
+| AO-P1o | built 2026-12-07 | AO-P1n, ⚑AO131 | the user's questions replace the inbox: `questions.md` entries written once a talk is concluded, `ydoc qa` add, revise, list, `question-tags.md`, L-QA-1–6, pattern candidates in `ydoc queue`, index fields; the agent's open questions become ⚑ rows | the new YDoc.Tests pass; the golden check passes; no `questions.md` in the old format is left |
 | AO-P1r | planned | — | research track: whether decision models or small models can take choices the kit or the session now spends Opus rounds on; `experiments/r1-decision-models`, sibling session | findings and a recommendation per model in its build log, with cost and agreement with Opus measured |
 | AO-P2 | planned | — | one `yhook` dispatcher with only the components kept (05 §1 as decided: H2 + `ybuild`/`ytest`, build lock, H4 with `if`, H5 warn, H6, H9, H12; `ycs`, `ydoc`, `ycard` and the owners as tools; no H10, H11, rule line or instruction block); generic dotnet kit and workspace kit as two plugins; H8; tested in YFex and Verion; marketplace entry; installed at user scope after the user's OK | a new session in any YFex repository lists the owners and builds through `ybuild`; a Verion session gets the generic kit only |
 | AO-P3 | planned | — | two-week measurement against AO-P0 and 05 §2 | report in the log: API calls per session, context per call, cost per session |

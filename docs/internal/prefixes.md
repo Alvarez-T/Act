@@ -23,6 +23,7 @@ prefixes below predate that rule and keep their owner.
 | BL | decision, phase | YFex.UI/docs/plans/posts | 2026-11-29 |
 | C | decision, phase | YFex/docs/internal/studio | 2026-09-30 |
 | CE | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
+| CF | decision, phase | YFex/docs/internal/change-feeds | 2026-12-06 |
 | CH | decision, phase | YFex.UI/docs/plans/chat | 2026-11-29 |
 | CL | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | CO | decision | YFex/docs/internal/tenancy | 2026-09-24 |
@@ -50,11 +51,13 @@ prefixes below predate that rule and keep their owner.
 | FY | decision | YFex.UI/docs/plans/pop-out-review-plan | 2026-11-24 |
 | G | decision | YFex.UI/docs/plans/mobile-adaptation-plan | 2026-11-27 |
 | GD | decision | YFex.AgentKit/experiments/p1e/hooks-test/fixture | 2026-12-03 |
+| GEO | decision, phase | YFex/docs/internal/geography | 2026-12-05 |
 | GR | item, phase | YFex.UI/docs/plans/gallery-review-2026-11-28 | 2026-12-05 |
 | GS | decision, phase | YFex.UI/docs/plans/gallery-shell-review | 2026-11-27 |
 | GSR | item | YFex.UI/docs/plans/gallery-shell-review | 2026-12-05 |
 | H | decision | YFex/docs/internal/hosting | 2026-10-19 |
 | HO | decision | YFex/docs/internal/cluster | 2026-11-10 |
+| HR | decision, phase | YFex/docs/internal/hierarchies | 2026-12-05 |
 | I | decision | YFex/docs/internal/installations | 2026-10-05 |
 | IF | decision, phase | YFex/docs/internal/inference | 2026-11-18 |
 | IG | decision, phase | YFex.UI/docs/plans/interactive-geometry | 2026-12-05 |
@@ -117,7 +120,7 @@ prefixes below predate that rule and keep their owner.
 | WH | decision, phase | YFex.UI/docs/plans/why-component | 2026-11-19 |
 | WZ | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
 | XS | decision, phase | YFex/docs/internal/expressions | 2026-11-27 |
-| YF | question | YFex/docs/internal (workspace inbox: questions.md, answers.md) | 2026-12-04 |
+| YF | question | YFex/docs/internal (the user's questions that belong to no design: questions.md) | 2026-12-04 |
 | YFA | decision | YFex/docs/internal/audit | 2026-10-01 |
 | YFEX | decision | YFex/docs/internal/state | 2026-11-19 |
 | YFP | decision | YFex/docs/internal/privacy | 2026-10-02 |
