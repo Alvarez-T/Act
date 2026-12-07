@@ -23,4 +23,18 @@ public interface IPartitionedComparable<T>
     /// currency): a filter end "in the field's currency" meets a fixed one. Never a conversion.
     /// </summary>
     T WithPartitionOf(in T other);
+
+    /// <summary>
+    /// The invariant text of this value with its partition (<c>USD 100.00</c>) or without it (<c>100.00</c>): the end of a
+    /// filter in a fixed partition, or in the field's (filters ⚑FL87, 02 §1).
+    /// </summary>
+    bool TryFormatInvariant(Span<char> destination, out int charsWritten, bool withPartition);
+
+    /// <summary>
+    /// Reads invariant text with or without a partition. Without one, <paramref name="value"/> is in
+    /// <see langword="default"/>(<typeparamref name="T"/>)'s partition and <paramref name="hasPartition"/> is false, so a
+    /// filter can read a bare amount as "the field's currency". The instance is not read: generic code that cannot name a
+    /// static member through this interface (no self constraint) calls it on <see langword="default"/>(<typeparamref name="T"/>).
+    /// </summary>
+    bool TryParseInvariant(ReadOnlySpan<char> text, out T value, out bool hasPartition);
 }

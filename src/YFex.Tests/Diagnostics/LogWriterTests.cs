@@ -159,6 +159,26 @@ public sealed class LogWriterTests
         enumRaw.Should().Be(RawValue.FromEnum(Color.Green));
     }
 
+    // A raw entry has no length prefix, so Money outside BRL (a decimal with a unit) is written as its text (filters ⚑FL91);
+    // BRL keeps its raw entry.
+    [Fact]
+    public void Money_in_another_currency_is_written_as_text()
+    {
+        Span<byte> buffer = stackalloc byte[256];
+        var w = new LogWriter(buffer);
+        w.Write<Money>(0, new Money(10m));
+        w.Write<Money>(1, new Money(149.90m, Currency.USD));
+        w.WriteRaw(2, RawValue.Typed(Money.RawType, 5.899m, "EUR"));
+
+        var r = new LogFieldReader(w.Written);
+        Next(ref r, 0, LogValueKind.Raw).GetRaw().As<Money>().Should().Be(new Money(10m));
+        string usd = Next(ref r, 1, LogValueKind.Text).GetText(out _).ToString();
+        usd.Should().Be("USD 149.90");
+        Money.Parse(usd).Should().Be(new Money(149.90m, Currency.USD));
+        Next(ref r, 2, LogValueKind.Text).GetText(out _).ToString().Should().Be("EUR 5.899");
+        r.TryRead(out _).Should().BeFalse();
+    }
+
     [Fact]
     public void Enums_store_the_value_and_a_name_table_reference()
     {

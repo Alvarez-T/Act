@@ -61,7 +61,9 @@ only within the `ValidUntil` of their resolution.
   inclusive neighbours, so `> 5` and `>= 6` are the same filter); empties resolved (`Auto` becomes `Include`/`Exclude`);
   unions reduced to their active case; text folded per its fold mode.
 - Hash: `AppendTo(ref StableHash64)` writes the type tag, the term kind and the ends as their `RawValue` canonical bytes
-  (core `StableHash64`, XXH64, stable across processes and versions). Uses: Cqrs cache keys (README#requests), saved-view equality
+  (core `StableHash64`, XXH64, stable across processes and versions); a decimal's `Unit` (`Money`'s currency outside BRL,
+  ⚑FL86) is appended only when set, so every hash written before is unchanged. The core log writer records such a value as
+  the text `USD 149.90` (a raw log entry has no length prefix to carry the unit, ⚑FL91). Uses: Cqrs cache keys (README#requests), saved-view equality
   ("is this the same view?"), the audit entry of an export (06 §8), Datasets' result cache.
 - A context-relative filter hashes its **rule** for saved views and its **resolution** for caches (the cache entry
   expires at `ValidUntil`).
@@ -127,7 +129,7 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 
 | Type | JSON |
 |---|---|
-| `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "==": 100, "empty": true }`, `{ "empty": "only" }`, `{ "nothing": true }` |
+| `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "==": 100, "empty": true }`, `{ ">=": 100, "fieldPartition": true }` (money in the field's currency, ⚑FL87), `{ "empty": "only" }`, `{ "nothing": true }` |
 | `ValueSet<T>` | `[1, 2]`, `{ "in": [1, 2] }`, `{ "notIn": [3] }`, `{ "in": [1], "empty": true }`, `{ "nothing": true }` |
 | `TextMatch` | `"silva"`, `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "words": "joão silva", "fold": "exact" }`, `{ "not": {…}, "empty": true }`, `{ "empty": "only" }`, `{ "nothing": true }` |
 | `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }` |

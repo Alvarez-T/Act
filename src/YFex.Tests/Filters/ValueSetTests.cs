@@ -446,7 +446,7 @@ public class ValueSetTests
         Assert.Throws<FilterTermUnavailableException>(() => ValueSet<TimeSpan>.Parse("01:00:00", null));
         Assert.Equal(new FilterTerm.All(true), default(ValueSet<TimeSpan>).ToTerm());   // no value listed: nothing to convert
 
-        Assert.Throws<FilterTermUnavailableException>(() => ValueSet.In(Usd100).ToTerm());   // Money outside BRL (⚑FL78)
+        Assert.Equal(new FilterTerm.In([Usd100.ToRaw()], false, false), ValueSet.In(Usd100).ToTerm());   // Money's currency (⚑FL86)
     }
 
     [Fact]

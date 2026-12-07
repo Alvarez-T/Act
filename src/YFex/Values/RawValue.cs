@@ -118,6 +118,20 @@ public readonly struct RawValue : IEquatable<RawValue>, IComparable<RawValue>, I
     public static RawValue Typed(RawType type, decimal value, byte aux = 0)
         => new(ValueKind.Decimal, Payload16.Of(value), null, aux, CheckStorage(type, ValueKind.Decimal));
 
+    /// <summary>
+    /// Decimal-stored value of <paramref name="type"/> qualified by <paramref name="unit"/>, a code such as a currency
+    /// (filters ⚑FL86): <see cref="Money"/> outside its default currency. Equality, hashing and comparison see the unit;
+    /// <see langword="null"/> is the type's default unit, the same value as <see cref="Typed(RawType, decimal, byte)"/>.
+    /// </summary>
+    public static RawValue Typed(RawType type, decimal value, string? unit, byte aux = 0)
+        => new(ValueKind.Decimal, Payload16.Of(value), unit, aux, CheckStorage(type, ValueKind.Decimal));
+
+    /// <summary>
+    /// The unit that qualifies a decimal value (a currency code of <see cref="Money"/>), or <see langword="null"/> for the
+    /// type's default unit and for every other kind.
+    /// </summary>
+    public string? Unit => _kind == ValueKind.Decimal ? _text : null;
+
     /// <summary>Int64-stored value of <paramref name="type"/>.</summary>
     public static RawValue Typed(RawType type, long value)
         => new(ValueKind.Int64, Payload16.Of(value), null, 0, CheckStorage(type, ValueKind.Int64));
@@ -359,6 +373,12 @@ public readonly struct RawValue : IEquatable<RawValue>, IComparable<RawValue>, I
 
         if (_kind == other._kind)
         {
+            // Amounts in two units (USD and EUR) have no order (⚑FL86).
+            if (_kind == ValueKind.Decimal && _type != 0 && _type == other._type && !string.Equals(_text, other._text, StringComparison.Ordinal))
+            {
+                result = 0;
+                return false;
+            }
             result = CompareSameKind(in other);
             return true;
         }
@@ -430,7 +450,7 @@ public readonly struct RawValue : IEquatable<RawValue>, IComparable<RawValue>, I
             ValueKind.None => true,
             ValueKind.Text => string.Equals(_text, other._text, StringComparison.Ordinal),
             ValueKind.Double => _raw.Read<double>().Equals(other._raw.Read<double>()),
-            ValueKind.Decimal => _raw.Read<decimal>() == other._raw.Read<decimal>(),
+            ValueKind.Decimal => _raw.Read<decimal>() == other._raw.Read<decimal>() && string.Equals(_text, other._text, StringComparison.Ordinal),
             ValueKind.EnumCode => _raw[0] == other._raw[0],
             _ => _raw[0] == other._raw[0] && _raw[1] == other._raw[1],
         };
@@ -443,7 +463,7 @@ public readonly struct RawValue : IEquatable<RawValue>, IComparable<RawValue>, I
         ValueKind.None => 0,
         ValueKind.Text => HashCode.Combine(_kind, _type, string.GetHashCode(_text, StringComparison.Ordinal)),
         ValueKind.Double => HashCode.Combine(_kind, _type, _raw.Read<double>()),
-        ValueKind.Decimal => HashCode.Combine(_kind, _type, _raw.Read<decimal>()),
+        ValueKind.Decimal => HashCode.Combine(_kind, _type, _raw.Read<decimal>(), _text is null ? 0 : string.GetHashCode(_text, StringComparison.Ordinal)),
         _ => HashCode.Combine(_kind, _type, _raw[0], _raw[1]),
     };
 
@@ -480,6 +500,7 @@ public readonly struct RawValue : IEquatable<RawValue>, IComparable<RawValue>, I
                 break;
             case ValueKind.Decimal:
                 hash.Append(_raw.Read<decimal>());
+                if (_text is not null) hash.Append(_text);   // a unit only when set: every value without one hashes as before
                 break;
             default: // Bool, Int32, Int64, Date, Time, EnumCode (value, not code)
                 hash.Append(_raw.Read<long>());

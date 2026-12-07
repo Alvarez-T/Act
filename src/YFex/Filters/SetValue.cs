@@ -45,7 +45,7 @@ internal static class SetValue<T> where T : notnull
     internal static FilterTermUnavailableException Unavailable()
         => new(typeof(T), $"{typeof(T).Name} is not a BCL value, an enum or an IRawValue<{typeof(T).Name}> type (filters ⚑FL82).");
 
-    /// <exception cref="FilterTermUnavailableException">T has no raw form, or this value has none (Money outside BRL).</exception>
+    /// <exception cref="FilterTermUnavailableException">T has no raw form, or this value has none (its <c>ToRaw</c> throws).</exception>
     internal static RawValue ToRaw(T value)
     {
         switch (s_route)
@@ -111,6 +111,8 @@ internal static class SetValue<T> where T : notnull
                 if (typeof(T) == typeof(DateTime)) return Unsafe.As<T, DateTime>(ref value).TryFormat(destination, out written, "O", invariant);
                 return Unsafe.As<T, DateTimeOffset>(ref value).TryFormat(destination, out written, "O", invariant);
             case Route.Raw:
+                // Money: the wire text with its currency (USD 100.00); a set has no field partition (⚑FL87).
+                if (value is IPartitionedComparable<T> partitioned) return partitioned.TryFormatInvariant(destination, out written, withPartition: true);
                 return TryFormatStorage(ToRaw(value), destination, out written);
             default:
                 throw Unavailable();
@@ -131,6 +133,9 @@ internal static class SetValue<T> where T : notnull
                 break;
             case Route.Bcl:
                 ok = TryParseBcl(text, invariant, ref value);
+                break;
+            case Route.Raw when default(T) is IPartitionedComparable<T> partitioned:
+                ok = partitioned.TryParseInvariant(text, out value, out _);   // a bare amount is in default(T)'s partition (BRL)
                 break;
             case Route.Raw:
                 var converter = RawConverterCache<T>.Get()!;

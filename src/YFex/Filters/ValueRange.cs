@@ -352,7 +352,7 @@ public readonly partial struct ValueRange<T> : IFilter<ValueRange<T>, T>, ILogVa
         }
         catch (InvalidOperationException e)
         {
-            // Money outside BRL until it has a raw form with its currency (⚑FL78, FL-P1 step 6).
+            // A value its own ToRaw refuses (⚑FL78).
             throw new FilterTermUnavailableException(typeof(T), e.Message, e);
         }
     }

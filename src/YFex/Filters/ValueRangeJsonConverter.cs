@@ -10,7 +10,9 @@ namespace YFex.Filters;
 /// <c>"between": [a, b]</c>, plus <c>"empty": true</c> (empty fields pass too), <c>{ "empty": "only" }</c>,
 /// <c>{ "empty": false }</c> (not empty) and <c>{ "nothing": true }</c>. Ends are written by <typeparamref name="T"/>'s
 /// own converter, so <see cref="Money"/> keeps its shape; a source-generated context must list <typeparamref name="T"/>
-/// (09 §1). The operator keys are written as spelled here whatever the encoder; readers also accept them escaped.
+/// (09 §1). The operator keys are written as spelled here whatever the encoder; readers also accept them escaped. A range
+/// in the field's partition (money in the field's currency, ⚑FL80) adds <c>"fieldPartition": true</c> and its ends keep
+/// <typeparamref name="T"/>'s own JSON (⚑FL87).
 /// </summary>
 /// <remarks>
 /// Refused JSON throws <see cref="FilterJsonException"/> with its <see cref="FilterProblem"/> (⚑FL85):
@@ -30,10 +32,10 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
         if (reader.TokenType != JsonTokenType.StartObject)
         {
             var value = ReadEnd(ref reader, info);
-            return Built(true, value, false, true, value, false, rejectsEmpty: true);
+            return Built(true, value, false, true, value, false, rejectsEmpty: true, field: false);
         }
 
-        bool hasLow = false, lowExcluded = false, hasHigh = false, highExcluded = false;
+        bool hasLow = false, lowExcluded = false, hasHigh = false, highExcluded = false, field = false;
         var empties = new JsonEmpties();
         T low = default!, high = default!;
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
@@ -69,19 +71,28 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
                     if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw FilterJson.Malformed("\"between\" takes [low, high].");
                     hasLow = hasHigh = true;
                     break;
+                case "fieldPartition":
+                    field = reader.TokenType switch
+                    {
+                        JsonTokenType.True => true,
+                        JsonTokenType.False => false,
+                        _ => throw FilterJson.Malformed("\"fieldPartition\" is true or false."),
+                    };
+                    break;
                 default:
                     throw FilterJson.Malformed($"\"{key}\" is not a range key.");
             }
         }
 
-        if (empties.TryAlone(hasLow || hasHigh, out var alone)) return alone;
+        if (empties.TryAlone(hasLow || hasHigh || field, out var alone)) return alone;
         if (!hasLow && !hasHigh) return empties.AcceptsEmpty ? default : throw FilterJson.Malformed("A range object needs an end.");
-        return Built(hasLow, low, lowExcluded, hasHigh, high, highExcluded, !empties.AcceptsEmpty);
+        return Built(hasLow, low, lowExcluded, hasHigh, high, highExcluded, !empties.AcceptsEmpty, field);
     }
 
-    private static ValueRange<T> Built(bool hasLow, T low, bool lowExcluded, bool hasHigh, T high, bool highExcluded, bool rejectsEmpty)
+    private static ValueRange<T> Built(bool hasLow, T low, bool lowExcluded, bool hasHigh, T high, bool highExcluded, bool rejectsEmpty,
+        bool field)
     {
-        var problem = ValueRange.Build(hasLow, low, lowExcluded, hasHigh, high, highExcluded, field: false, rejectsEmpty, out var range);
+        var problem = ValueRange.Build(hasLow, low, lowExcluded, hasHigh, high, highExcluded, field, rejectsEmpty, out var range);
         return problem == FilterProblem.None ? range : throw FilterJson.Refused(problem, $"Invalid range of {typeof(T).Name}: {problem}.");
     }
 
@@ -95,7 +106,7 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
         var info = EndInfo(options);
         var exactly = value.HasLow && value.HasHigh && value.LowIncluded && value.HighIncluded && value.Low.CompareTo(value.High) == 0;
         var single = exactly ? value.Low : default!;
-        if (exactly && !value.AcceptsEmpty)
+        if (exactly && !value.AcceptsEmpty && !value.IsInFieldPartition)
         {
             JsonSerializer.Serialize(writer, single, info);
             return;
@@ -127,6 +138,7 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
                 JsonSerializer.Serialize(writer, value.High, info);
             }
         }
+        if (value.IsInFieldPartition) writer.WriteBoolean("fieldPartition", true);
         if (value.AcceptsEmpty) writer.WriteBoolean("empty", true);
         writer.WriteEndObject();
     }

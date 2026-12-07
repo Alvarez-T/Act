@@ -1,4 +1,3 @@
-using System.Globalization;
 using YFex.Primitives.Collections;
 
 namespace YFex.Filters;
@@ -12,8 +11,7 @@ public readonly partial struct ValueRange<T>
     {
         ArgumentNullException.ThrowIfNull(path);
         if (!HasEnds) return FilterSpecs.Empties(path, this, IsUnrestricted, AllowsNothing, AcceptsEmpty);
-        // The text of an end in the field's partition is spelled in FL-P1 step 6b (⚑FL87); until then the compact text keeps it.
-        if (AcceptsEmpty || IsInFieldPartition) return FilterSpecs.Rule(path, this);
+        if (AcceptsEmpty) return FilterSpecs.Rule(path, this);
         if (HasLow && HasHigh)
         {
             if (!LowIncluded || !HighIncluded) return FilterSpecs.Rule(path, this);
@@ -48,7 +46,9 @@ public readonly partial struct ValueRange<T>
                 var lowText = spec.Values[0].AsSpan().Trim();
                 var highText = spec.Values[1].AsSpan().Trim();
                 T low = default!, high = default!;
-                if ((!lowText.IsEmpty && !TryParseValue(lowText, out low)) || (!highText.IsEmpty && !TryParseValue(highText, out high)))
+                bool lowBare = false, highBare = false;
+                if ((!lowText.IsEmpty && !TryParseValue(lowText, out low, out lowBare))
+                    || (!highText.IsEmpty && !TryParseValue(highText, out high, out highBare)))
                     return FilterSpecs.Fail(FilterProblem.Malformed, out result, out problem);
                 if (lowText.IsEmpty && highText.IsEmpty)
                 {
@@ -56,7 +56,7 @@ public readonly partial struct ValueRange<T>
                     problem = FilterProblem.None;
                     return true;
                 }
-                return Built(!lowText.IsEmpty, low, false, !highText.IsEmpty, high, false, rejectsEmpty: true, out result, out problem);
+                return Built(!lowText.IsEmpty, low, lowBare, false, !highText.IsEmpty, high, highBare, false, rejectsEmpty: true, out result, out problem);
             case FilterOperator.OneOf:
                 return OneOf(spec.Values, out result, out problem);
             default:
@@ -67,8 +67,9 @@ public readonly partial struct ValueRange<T>
     private static bool OneEnd(string? text, bool low, bool lowExcluded, bool high, bool highExcluded, out ValueRange<T> result,
         out FilterProblem problem)
     {
-        if (text is null || !TryParseValue(text.AsSpan().Trim(), out var value)) return FilterSpecs.Fail(FilterProblem.Malformed, out result, out problem);
-        return Built(low, value, lowExcluded, high, value, highExcluded, rejectsEmpty: true, out result, out problem);
+        if (text is null || !TryParseValue(text.AsSpan().Trim(), out var value, out var bare))
+            return FilterSpecs.Fail(FilterProblem.Malformed, out result, out problem);
+        return Built(low, value, bare, lowExcluded, high, value, bare, highExcluded, rejectsEmpty: true, out result, out problem);
     }
 
     private static bool OneOf(IReadOnlyList<string> values, out ValueRange<T> result, out FilterProblem problem)
@@ -87,17 +88,25 @@ public readonly partial struct ValueRange<T>
             problem = FilterProblem.None;
             return true;
         }
-        if (!TryParseValue(single.AsSpan().Trim(), out var value)) return FilterSpecs.Fail(FilterProblem.Malformed, out result, out problem);
-        return Built(true, value, false, true, value, false, rejectsEmpty: !acceptsEmpty, out result, out problem);
+        if (!TryParseValue(single.AsSpan().Trim(), out var value, out var bare)) return FilterSpecs.Fail(FilterProblem.Malformed, out result, out problem);
+        return Built(true, value, bare, false, true, value, bare, false, rejectsEmpty: !acceptsEmpty, out result, out problem);
     }
 
-    private static bool Built(bool hasLow, T low, bool lowExcluded, bool hasHigh, T high, bool highExcluded, bool rejectsEmpty,
-        out ValueRange<T> result, out FilterProblem problem)
+    private static bool Built(bool hasLow, T low, bool lowBare, bool lowExcluded, bool hasHigh, T high, bool highBare, bool highExcluded,
+        bool rejectsEmpty, out ValueRange<T> result, out FilterProblem problem)
     {
-        problem = ValueRange.Build(hasLow, low, lowExcluded, hasHigh, high, highExcluded, field: false, rejectsEmpty, out result);
+        problem = BuildRead(hasLow, low, lowBare, lowExcluded, hasHigh, high, highBare, highExcluded, rejectsEmpty, out result);
         return problem == FilterProblem.None;
     }
 
-    // One end as a FilterSpec value: T's invariant text, ISO 8601 for dates and times, not %-escaped.
-    private static string EndText(in T value) => value.ToString(IsIsoTime ? "O" : null, CultureInfo.InvariantCulture);
+    // One end as a FilterSpec value: as in the compact text (a field-partition end bare, ⚑FL87), not %-escaped.
+    private string EndText(in T value)
+    {
+        Span<char> buffer = stackalloc char[128];
+        if (TryFormatEnd(in value, buffer, out var written, withPartition: !IsInFieldPartition)) return new string(buffer[..written]);
+        var array = new char[4096];
+        return TryFormatEnd(in value, array, out written, withPartition: !IsInFieldPartition)
+            ? new string(array, 0, written)
+            : throw new FormatException($"A {typeof(T).Name} end is longer than 4096 characters.");
+    }
 }

@@ -44,7 +44,7 @@ public closed record FilterTerm(bool AcceptsEmpty)
 
     /// <summary>
     /// Present values that are (or, when <paramref name="Negated"/>, are not) one of <paramref name="Values"/>: the term of
-    /// <c>ValueSet&lt;T&gt;</c>. <paramref name="Values"/> is distinct, in <see cref="RawValue"/> order and never empty (a set
+    /// <c>ValueSet&lt;T&gt;</c>. <paramref name="Values"/> is distinct, in <see cref="RawValue"/> order (by <see cref="RawValue.Unit"/> first) and never empty (a set
     /// without values is <see cref="All"/> or <see cref="Nothing"/>). Equal when the values are equal one by one.
     /// </summary>
     public sealed record In(ImmutableArray<RawValue> Values, bool Negated, bool AcceptsEmpty) : FilterTerm(AcceptsEmpty)

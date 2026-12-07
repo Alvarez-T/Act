@@ -360,7 +360,7 @@ public class ValueRangeTests
         var text = range.ToString();
         Assert.DoesNotContain("(", text);                                     // negative money's parentheses are escaped
         Assert.Equal(range, ValueRange<Money>.Parse(text, null));
-        Assert.Equal(ValueRange.AtLeast(new Money(100)), ValueRange<Money>.Parse("100..", null));
+        Assert.Equal(ValueRange.AtLeast(new Money(100)).InFieldPartition(), ValueRange<Money>.Parse("100..", null));   // ⚑FL79
     }
 
     public static TheoryData<ValueRange<decimal>, string> JsonShapes => new()
@@ -438,17 +438,16 @@ public class ValueRangeTests
     [Fact]
     public void Values_without_a_raw_form_have_no_term_or_hash()
     {
-        var usd = ValueRange.AtLeast(Usd100);
-        var e = Assert.Throws<FilterTermUnavailableException>(() => usd.ToTerm());
-        Assert.Equal(typeof(Money), e.ValueType);
+        var hours = ValueRange.AtLeast(TimeSpan.FromHours(1));
+        var e = Assert.Throws<FilterTermUnavailableException>(() => hours.ToTerm());
+        Assert.Equal(typeof(TimeSpan), e.ValueType);
         Assert.IsAssignableFrom<InvalidOperationException>(e);
         Assert.Throws<FilterTermUnavailableException>(() =>
         {
             var hash = StableHash64.Create();
-            usd.AppendTo(ref hash);
+            hours.AppendTo(ref hash);
         });
-        Assert.Throws<FilterTermUnavailableException>(() => ValueRange.AtLeast(TimeSpan.FromHours(1)).ToTerm());
-        Assert.True(usd.Matches(new Money(200, Currency.USD)));                                      // matching still works
+        Assert.True(hours.Matches(TimeSpan.FromHours(2)));                                           // matching still works
     }
 
     [Fact]

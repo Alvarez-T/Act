@@ -327,10 +327,20 @@ public ref struct LogWriter
 
     // ── Value objects ────────────────────────────────────────────────────────
 
-    /// <summary>A core <see cref="RawValue"/> (Money, Percentual, Quantity… after <c>ToRaw()</c>).</summary>
+    /// <summary>
+    /// A core <see cref="RawValue"/> (Money, Percentual, Quantity… after <c>ToRaw()</c>). A decimal with a
+    /// <see cref="RawValue.Unit"/> (Money outside BRL) is written as the text <c>&lt;unit&gt; &lt;amount&gt;</c>
+    /// (<c>USD 149.90</c>, every decimal place kept, which <see cref="Money.Parse(string)"/> reads): a raw entry has no
+    /// length prefix, so it cannot carry the unit without changing the format (filters ⚑FL91).
+    /// </summary>
     public void WriteRaw(ushort field, in RawValue value)
     {
         value.GetParts(out ValueKind kind, out ulong low, out ulong high, out string? text, out byte aux, out uint type);
+        if (kind == ValueKind.Decimal && text is not null)
+        {
+            WriteUnitAmount(field, text, value);
+            return;
+        }
         bool hasText = kind is ValueKind.Text or ValueKind.EnumCode;   // these kinds always carry a text section
         text ??= string.Empty;
         int textChars = hasText ? Math.Min(text.Length, MaxTextCharacters) : 0;
@@ -342,6 +352,17 @@ public ref struct LogWriter
         BinaryPrimitives.WriteUInt64LittleEndian(d[6..], low);
         BinaryPrimitives.WriteUInt64LittleEndian(d[14..], high);
         if (hasText) WriteTextPayload(d[22..], text.AsSpan(0, textChars), textChars < text.Length ? LogTextFlags.Truncated : LogTextFlags.None);
+    }
+
+    private void WriteUnitAmount(ushort field, string unit, in RawValue value)
+    {
+        value.TryGet(out decimal amount);
+        Span<char> buffer = stackalloc char[96];
+        var length = Math.Min(unit.Length, 32);
+        unit.AsSpan(0, length).CopyTo(buffer);
+        buffer[length++] = ' ';
+        amount.TryFormat(buffer[length..], out var written, default, CultureInfo.InvariantCulture);
+        Write(field, buffer[..(length + written)]);
     }
 
     /// <summary>Any <see cref="IRawValue{TSelf}"/> type (struct: no boxing).</summary>

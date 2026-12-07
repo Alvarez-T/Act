@@ -36,3 +36,12 @@ Answer: No: core maps each filter type to and from FilterSpec once (step 6), the
 Turned on: examples of ToFilterSpec/TryFromFilterSpec calls read as code the developer writes; a who-writes-what table and the path from grid to handler answered it
 Outcome: no change
 Tags: docs-gap, api-shape
+
+## FL-Q36 · 2026-12-07 · ⚑FL91
+
+Kind: observation
+Asked: OK it should support multiple decimal places for money
+Question: Must money keep decimal places beyond its currency's in the wire text, filters and logs?
+Answer: Yes: Money's wire text W and filter amounts keep every decimal place (BRL 5.899, KWD 1.500); the log text writes the amount as stored; a bare Money.Parse still rounds to cents (02 §1)
+Outcome: doc fixed 02 §1; ⚑FL91 decided
+Tags: api-shape, docs-gap

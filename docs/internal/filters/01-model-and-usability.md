@@ -310,8 +310,11 @@ public static class ValueRangeMath
 ```
 
 - **Values comparable only within a partition.** `Money.CompareTo` throws for two currencies. A filter must never throw
-  per row and must never convert. A core interface `IPartitionedComparable<T>` with the instance member
-  `bool CanCompare(in T other)`, implemented by `Money` (same currency). It has no self constraint, so `ValueRange<T>`
+  per row and must never convert. A core interface `IPartitionedComparable<T>` with the instance members
+  `bool CanCompare(in T other)`, `CompareIgnoringPartition`, `WithPartitionOf` (⚑FL80, ⚑FL81) and the invariant text with
+  or without the partition, `TryFormatInvariant` and `TryParseInvariant` (⚑FL87; an instance member called on
+  `default(T)`, since generic code cannot call a static member without the constraint), implemented by `Money` (same
+  currency). It has no self constraint, so `ValueRange<T>`
   with any `T` can name it, and generic code tests it with `default(T) is IPartitionedComparable<T>`: constant for a
   value-type `T`, and the cast costs 0 B (09 §3). A range whose ends differ in currency is a violation
   (`filter.range.incomparable`); a row in another currency does not match; the SQL bridge adds the currency condition

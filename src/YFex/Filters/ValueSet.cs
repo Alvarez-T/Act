@@ -255,9 +255,17 @@ public readonly partial struct ValueSet<T> : IFilter<ValueSet<T>, T>, IReadOnlyC
         var values = _values!;
         var raw = new RawValue[values.Length];
         for (var i = 0; i < raw.Length; i++) raw[i] = SetValue<T>.ToRaw(values[i]);
-        Array.Sort(raw);
+        Array.Sort(raw, s_rawOrder);
         return raw;
     }
+
+    // RawValue order within one unit; amounts in two units (Money in BRL and USD) have no order, so the unit goes first
+    // (none first, ⚑FL86). Values without a unit keep RawValue's order, and so their persisted hashes.
+    private static readonly Comparer<RawValue> s_rawOrder = Comparer<RawValue>.Create(static (a, b) =>
+    {
+        var byUnit = string.CompareOrdinal(a.Unit, b.Unit);
+        return byUnit != 0 ? byUnit : a.CompareTo(b);
+    });
 
     /// <summary>A value is the set of exactly that value; empty fields do not pass.</summary>
     /// <exception cref="ArgumentException"><paramref name="value"/> is an empty field (<c>""</c>, an empty value object).</exception>

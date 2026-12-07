@@ -97,15 +97,29 @@ public readonly record struct Money :
     /// <summary>Raw type <c>"money"</c> (decimal storage) — rules, tables, bounds, wire.</summary>
     public static RawType RawType { get; } = RawType.Define<Money>("money", ValueKind.Decimal, RawType.SpanFormatter<Money>());
 
-    public RawValue ToRaw() => Currency == Currency.BRL
+    /// <summary>
+    /// The amount with its currency code as the raw value's <see cref="RawValue.Unit"/>; BRL has none, so a BRL raw value
+    /// is the same as before currencies were carried (filters ⚑FL86).
+    /// </summary>
+    public RawValue ToRaw() => _currency == Currency.BRL
         ? RawValue.Typed(RawType, _amount)
-        : throw new InvalidOperationException("The legacy money raw type represents BRL only.");
+        : RawValue.Typed(RawType, _amount, _currency.Code);
 
-    /// <summary>Reads Money, or a plain number as an amount.</summary>
+    /// <summary>Reads Money in its currency (no unit is BRL), or a plain number as a BRL amount.</summary>
     public static bool TryFromRaw(in RawValue raw, out Money value)
     {
-        bool ok = raw.TryRead(RawType, out decimal d);
-        value = ok ? new Money(d) : default;
+        if (!raw.TryRead(RawType, out decimal d))
+        {
+            value = default;
+            return false;
+        }
+        if (raw.Unit is not { } code)
+        {
+            value = new Money(d);
+            return true;
+        }
+        var ok = Currency.TryParse(code, null, out var currency);
+        value = ok ? new Money(d, currency, false) : default;
         return ok;
     }
 
@@ -188,6 +202,31 @@ public readonly record struct Money :
     /// <summary>The same amount, unrounded, in <paramref name="other"/>'s currency: a label change, never a conversion.</summary>
     Money IPartitionedComparable<Money>.WithPartitionOf(in Money other) => new(_amount, other._currency, false);
 
+    /// <summary>The wire text <c>USD 100.00</c>, or the amount alone <c>100.00</c>, every decimal place kept (filters ⚑FL87).</summary>
+    bool IPartitionedComparable<Money>.TryFormatInvariant(Span<char> destination, out int charsWritten, bool withPartition)
+        => withPartition ? TryFormatWire(destination, out charsWritten) : TryFormatAmount(destination, out charsWritten);
+
+    /// <summary>
+    /// <c>USD 100.00</c> in its currency, or a bare amount in BRL with <paramref name="hasPartition"/> false; the amount as
+    /// written, not rounded to the currency (a filter bound <c>5.899</c> stays <c>5.899</c>).
+    /// </summary>
+    bool IPartitionedComparable<Money>.TryParseInvariant(ReadOnlySpan<char> text, out Money value, out bool hasPartition)
+    {
+        text = text.Trim();
+        if (TryParseWire(text, out value))
+        {
+            hasPartition = true;
+            return true;
+        }
+        hasPartition = false;
+        if (decimal.TryParse(text, WireAmount, CultureInfo.InvariantCulture, out var amount))
+        {
+            value = new Money(amount, Currency.BRL, false);
+            return true;
+        }
+        return TryParse(text, CultureInfo.InvariantCulture, out value);   // R$100.00, as Money's invariant format writes it
+    }
+
     // ── Formatting ───────────────────────────────────────────────────────────
 
     /// <summary>Default display: pt-BR currency, e.g. "R$ 1.234,50".</summary>
@@ -195,7 +234,9 @@ public readonly record struct Money :
 
     /// <summary>
     /// Format specifiers: <c>C</c>/<c>G</c> currency (default pt-BR), <c>N</c>/<c>F</c>
-    /// number, <c>X</c> invariant wire form (F2). Provider overrides the culture.
+    /// number, <c>X</c> invariant amount (F2), <c>W</c> invariant wire text with the currency code and at least the
+    /// currency's decimal places, more when the amount has them (<c>USD 100.00</c>, <c>BRL -5.50</c>, <c>BRL 5.899</c>;
+    /// filters ⚑FL87). Provider overrides the culture.
     /// </summary>
     public string ToString(string? format, IFormatProvider? provider)
     {
@@ -207,6 +248,7 @@ public readonly record struct Money :
         return (format ?? "C") switch
         {
             "X" or "x" => _amount.ToString("F" + digits, CultureInfo.InvariantCulture),
+            "W" or "w" => WireText(),
             "N" or "n" or "F" or "f" => _amount.ToString("N" + digits, numberFormat),
             _ => _amount.ToString("C" + digits, numberFormat),
         };
@@ -214,9 +256,58 @@ public readonly record struct Money :
 
     public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {
+        if (format is "W" or "w") return TryFormatWire(destination, out charsWritten);
         var s = ToString(format.IsEmpty ? null : new string(format), provider);
         if (s.AsSpan().TryCopyTo(destination)) { charsWritten = s.Length; return true; }
         charsWritten = 0; return false;
+    }
+
+    // The wire amount: invariant, at least the currency's decimal places and every one the amount has ("100.00", "5.899").
+    private bool TryFormatAmount(Span<char> destination, out int charsWritten)
+    {
+        var places = Math.Max(Currency.MinorUnitDigits, (int)_amount.Scale);
+        Span<char> format = stackalloc char[3];
+        format[0] = 'F';
+        var length = places < 10 ? 2 : 3;
+        if (places < 10) format[1] = (char)('0' + places);
+        else
+        {
+            format[1] = (char)('0' + places / 10);
+            format[2] = (char)('0' + places % 10);
+        }
+        return _amount.TryFormat(destination, out charsWritten, format[..length], CultureInfo.InvariantCulture);
+    }
+
+    private const NumberStyles WireAmount = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+
+    private string WireText()
+    {
+        Span<char> buffer = stackalloc char[64];
+        return TryFormatWire(buffer, out var written) ? new string(buffer[..written]) : throw new FormatException("Money wire text overflow.");
+    }
+
+    // "USD 100.00": the code, a space, the amount.
+    private bool TryFormatWire(Span<char> destination, out int charsWritten)
+    {
+        var code = Currency.Code;
+        charsWritten = 0;
+        if (destination.Length < code.Length + 1) return false;
+        code.CopyTo(destination);
+        destination[code.Length] = ' ';
+        if (!TryFormatAmount(destination[(code.Length + 1)..], out var written)) return false;
+        charsWritten = code.Length + 1 + written;
+        return true;
+    }
+
+    // "USD 100.00" (code, one space, an invariant amount, kept as written: the wire text loses no decimal place); false for
+    // anything else.
+    private static bool TryParseWire(ReadOnlySpan<char> s, out Money result)
+    {
+        result = default;
+        if (s.Length < 5 || s[3] != ' ' || !Currency.TryParse(s[..3], null, out var currency)) return false;
+        if (!decimal.TryParse(s[4..].Trim(), WireAmount, CultureInfo.InvariantCulture, out var amount)) return false;
+        result = new Money(amount, currency, false);
+        return true;
     }
 
     /// <summary>Invariant, fixed 2 decimals with a dot — the DF-e XML wire form.</summary>
@@ -233,8 +324,13 @@ public readonly record struct Money :
 
     public static bool TryParse([NotNullWhen(true)] string? s, out Money result) => TryParse(s.AsSpan(), null, out result);
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Money result) => TryParse(s.AsSpan(), provider, out result);
+    /// <summary>
+    /// Reads the wire text <c>USD 100.00</c> in its currency, every decimal place kept (filters ⚑FL87), or an amount in BRL,
+    /// rounded to its cents, as the culture writes it
+    /// (<c>R$ 1.234,50</c> in pt-BR) or invariant (<c>1234.50</c>).
+    /// </summary>
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Money result) =>
-        TryParse(s, Currency.BRL, provider, out result);
+        TryParseWire(s.Trim(), out result) || TryParse(s, Currency.BRL, provider, out result);
 
     public static bool TryParse(ReadOnlySpan<char> s, Currency currency, IFormatProvider? provider, out Money result)
     {

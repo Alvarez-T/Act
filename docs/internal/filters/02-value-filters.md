@@ -78,19 +78,24 @@ included ends, no empties, fixed partition). A rule's guard narrows a user's ran
 in interval notation `[a..b)`, `(a..b]`; instants also accept the ISO 8601 interval `a/b` (half-open, `..` for an open end,
 as `ValidityPeriod` writes it). Values use `T`'s own invariant format, ISO 8601 (`O`) for `DateOnly`, `TimeOnly`,
 `DateTime` and `DateTimeOffset`; `% | ( ) [ ]` inside an end are `%`-escaped (negative `Money` writes parentheses).
-Empties: suffix `|empty`; `empty`; `!empty`; `nothing`. Money text with no currency reads as BRL until step 6 spells the
-field's currency (⚑FL79, ⚑FL80).
+Empties: suffix `|empty`; `empty`; `!empty`; `nothing`. A partitioned `T` writes fixed ends with their partition and ends in
+the field's partition bare (⚑FL87): `BRL 10.00..BRL 20.00`, `USD 100.00..`, `10.00..20.00` (the field's currency); a bare end
+reads as the field's currency (⚑FL79), and one end with a currency fixes both (`USD 10..20`). `Money`'s wire text is format
+`W` (`USD 100.00`), which `Money.TryParse` reads; it and filter amounts keep every decimal place (`5.899..` is not `5.90..`,
+user 2026-12-07).
 
 **JSON** (05 §4). `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `100` (exactly), `{ "==": 100, "empty": true }`,
 `{ ">=": 100, "empty": true }`, `{ "empty": "only" }`, `{ "empty": false }`, `{ "nothing": true }`. Ends are written with
-`T`'s own JSON converter (Money writes its own shape).
+`T`'s own JSON converter (Money writes its own shape: a BRL number, else `{ "amount", "currency" }`); a range in the field's
+currency adds `"fieldPartition": true` (⚑FL87).
 
 **In memory.** Two `CompareTo` calls at most, in the threshold form of 09 §3; partitioned values (`Money`) check
 `CanCompare` first, and a range in the field's partition compares with `CompareIgnoringPartition` (01 §6). 0 B per row.
 
 **Term and hash** (05 §1, §2.4). `FilterTerm.Range(Low, LowIncluded, High, HighIncluded, AnyPartition, AcceptsEmpty)`, open
-end `RawValue.None`; the hash is the header, the flags byte and each end's `RawValue` bytes (type tag 2). Ends with no raw
-form throw `FilterTermUnavailableException` (⚑FL78).
+end `RawValue.None`; the hash is the header, the flags byte and each end's `RawValue` bytes (type tag 2). `Money`'s raw form
+carries its currency as the `RawValue.Unit` (none for BRL, ⚑FL86). Ends with no raw form throw
+`FilterTermUnavailableException` (⚑FL78).
 
 **SQL.** `col >= @f0 AND col < @f1`; an open end writes nothing; `exactly` writes `col = @f0`; `OR col IS NULL` when empties
 pass. `Money` adds `AND currency_col = @f2` when the mapping has a currency column, except for a range in the field's
@@ -135,7 +140,9 @@ mask. Lookup: a scan up to 16 values, then binary search when ordered, otherwise
 
 **Values' text and raw form (⚑FL82).** Chosen once per `T`: BCL values (numbers, `bool`, `Guid`, `string`, dates and times
 in ISO 8601), enums by their `[EnumCode]` (else the member name; a value no member has is its number), other `T` through
-`IRawValue<T>` (the invariant text of its storage, not its formatter for people). A `T` with none still matches, combines
+`IRawValue<T>` (the invariant text of its storage, not its formatter for people); a partitioned `T` writes each value with
+its partition and reads a bare one in `default(T)`'s (`BRL 12.50,USD 100.00`; a bare amount is BRL, a set has no field
+partition, ⚑FL87). Raw values are ordered by `RawValue.Unit` first, so a set of several currencies has one term and hash. A `T` with none still matches, combines
 and goes through JSON; its text, term and hash throw `FilterTermUnavailableException` (`TryParse` returns false).
 
 **Before → after.**
