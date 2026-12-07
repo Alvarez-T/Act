@@ -27,17 +27,27 @@ public class TextFoldingTests
     }
 
     [Fact]
-    public void Fold_char_agrees_with_fold_on_latin_greek_and_cyrillic()
+    public void Fold_char_agrees_with_fold_on_every_character()
     {
-        // Scripts whose vowel signs decompose into two spacing parts (Bengali U+09CB) keep only the first part in FoldChar.
-        for (var c = (char)0; c < 0x1F00; c++)
+        // A character that decomposes into more than one letter (a Hangul syllable, Bengali U+09CB) stays as it is in
+        // FoldChar, as Fold composes it back (filters FL-P1 step 5).
+        for (var c = (char)0; c < char.MaxValue; c++)
         {
-            if (c is >= (char)0x0530 and < (char)0x1E00) continue;
             if (char.IsSurrogate(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
             var whole = TextFolding.Fold(c.ToString());
             if (whole.Length != 1) continue;   // decomposes into more than one base letter (Fold keeps them all)
             Assert.True(whole[0] == TextFolding.FoldChar(c), $"U+{(int)c:X4}: Fold '{whole}', FoldChar '{TextFolding.FoldChar(c)}'");
         }
+    }
+
+    [Theory]
+    [InlineData("한국어")]
+    [InlineData("대한민국")]
+    [InlineData("ো")]
+    public void Characters_of_several_letters_fold_whole(string text)
+    {
+        Assert.Equal(TextFolding.Fold(text), TextFolding.FoldKeepingPositions(text));
+        Assert.Equal('한', TextFolding.FoldChar('한'));   // not its first jamo U+1112
     }
 
     [Fact]

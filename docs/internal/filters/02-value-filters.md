@@ -188,14 +188,17 @@ writes `col NOT IN (…)` only over non-null parameters and adds `OR col IS NULL
 **What.** How a text field must match, how case and accents count, and whether the match is negated.
 
 ```csharp
-public readonly struct TextMatch : IFilter<TextMatch, string>
+public readonly partial struct TextMatch : IFilter<TextMatch, string>, ILogValue<TextMatch>
 {
     public TextMatchMode Mode { get; }       // Contains, StartsWith, EndsWith, Equals, Words (all words, any order)
     public TextFold Fold { get; }            // Folded (default: case and accents ignored), IgnoreCase, Exact
     public bool IsNegated { get; }           // not contains…
-    public string Text { get; }
-    public static TextMatch Contains(string text); public static TextMatch StartsWith(string text); …
-    public static TextMatch Words(string text);    // "joão silva" matches "Silva, João"
+    public string Text { get; }              // as typed, trimmed; "" without a text
+    public static TextMatch Contains(string? text, TextFold fold = TextFold.Folded);   // StartsWith, EndsWith, EqualTo alike
+    public static TextMatch Words(string? text, TextFold fold = TextFold.Folded);     // "joão silva" matches "Silva, João"
+    public static TextMatch Create(TextMatchMode mode, string? text, TextFold fold = TextFold.Folded);
+    public bool Matches(in string? value);  public bool Matches(ReadOnlySpan<char> value);   // null, "": AcceptsEmpty
+    public const int MaxLength = 1000;      // FilterProblem.TextTooLong
 }
 ```
 
@@ -206,7 +209,7 @@ public readonly struct TextMatch : IFilter<TextMatch, string>
 if (!string.IsNullOrWhiteSpace(q.Customer)) sales = sales.Where(s => s.Customer.Name.Contains(q.Customer));
 
 // after
-public sealed partial record SalesSearch(TextMatch? CustomerName = null);
+public sealed partial record SalesSearch(TextMatch CustomerName = default);
 new SalesSearch(CustomerName: "sao paulo");               // finds "São Paulo"
 new SalesSearch(CustomerName: TextMatch.StartsWith("NF")); 
 sales = sales.Where(q.CustomerName, s => s.Customer.Name);
@@ -218,25 +221,22 @@ inside a word scores higher; matched runs for highlighting). Its users: Search (
 capability catalog), the UI's `SuggestionEngine` and `YSearchHighlight`, YFex.Domain's `CodeTable`. The data grid's quick
 search states the same rule ("each word anywhere in the row; case and accents ignored"). A core `TextMatch` cannot call
 Localization, and an extension `Matches` there would lose to any instance member. So **both are in core**, namespace
-`YFex.Text`, BCL only (moved from YFex.Localization in FL-P1). A type forward cannot change a namespace, so callers change
-their `using`:
-
-| In core | From | Change |
-|---|---|---|
-| `TextFolding` | YFex.Localization | adds `FoldKeepingPositions(ReadOnlySpan<char>, Span<char>)`, folding into a caller's buffer with 0 B (the `Matches` gate) |
-| `TextMatcher` | YFex.Localization | adds `Matches(tokens, candidateFolded)`, the yes/no half of `TryScore` without the score, 0 B |
-| `MatchRange(Start, Length)` | YFex.Search.Public | the one matched-run type |
-| ~~Localization's `TextMatch(Start, Length)`~~ | YFex.Localization | removed: the same thing as `MatchRange`, and its name is the filter's; `TryScore` fills a `List<MatchRange>` (breaking) |
-| ~~Search's `TextNormalization.Fold`, `Tokenize`~~ | YFex.Search | removed: copies of `TextFolding.Fold` and `TextMatcher.Tokenize`; `DigitsOnly` stays in Search |
+`YFex.Text`, BCL only: `TextFolding` (with `FoldKeepingPositions(ReadOnlySpan<char>, Span<char>)`, 0 B), `TextMatcher`
+(with `Matches(tokens, candidateFolded)`, the yes/no half of `TryScore`, 0 B) and `MatchRange(Start, Length)`, the one
+matched-run type. Localization's span `TextMatch` and Search's `TextNormalization.Fold`/`Tokenize` are gone.
 
 The fold (user, 2026-12-07): decompose, drop non-spacing marks, then lowercase (`İ` → `i` in `Fold` and `FoldChar` alike,
 09 §2); the one-letter letters without a decomposition fold too (`ø ł đ ħ ı` → `o l d h i`); letters that would become two
 (`ß æ œ`, ligatures such as `ﬁ`) stay, so the position-keeping fold keeps the length (`strasse` does not find `Straße`);
 surrogates stay as they are, so text with an emoji folds without throwing (⚑LZ71). `FoldChar` reads a table of 256
-characters per page, built on first use.
+characters per page, built on first use from `Fold` of the character alone, so the two agree on every character (a Hangul
+syllable stays whole; a noncharacter that `Normalize` refuses is only lowercased).
 
 - **`TextMatch.Words` is `TextMatcher.Matches`**: the grid's search box, the filter, suggestion lists and Search agree on
-  every row. `Contains`, `StartsWith`, `EndsWith`, `Equals` use the same fold and an ordinal comparison.
+  every row. `Contains`, `StartsWith`, `EndsWith`, `Equals` use the same fold and an ordinal comparison. `IgnoreCase`
+  lowercases both sides (invariant), `Exact` compares as typed.
+- Text trimmed and folded once; no text is no filter; factories reject empty fields; `!` is the complement (⚑FL83).
+  Equal when they match alike (`Contains("São") == Contains("sao")`); `Text` keeps what was typed. Algebra: 05 §2.1.
 - **Search keeps ranking**: scores, frecency, format detectors, the orchestrator. A filter is a yes/no test that must also
   become SQL; a score cannot become a `WHERE`.
 - Rejected: `TextMatch` in YFex.Search (contracts and the UI cannot reference an engine that pulls in Persistence);
@@ -246,20 +246,24 @@ characters per page, built on first use.
 **No regular expressions in `TextMatch`**: patterns are their own type, `TextPattern` (§3.1). Spreadsheet wildcards
 (`*`, `?`) belong to the Expressions filter dialect (⚑XS9).
 
-**Text.** `silva` contains; `=silva` equals; `silva*` starts with; `*silva` ends with; `~joão silva` all words; `!silva` not
-contains; `:exact` / `:case` suffix changes the folding; `|empty` as elsewhere. Same prefixes as the grid's filter row
-(⚑DG106: bare text = contains).
+**Text.** `silva` contains; `=silva` equals; `silva*` starts with; `*silva` ends with; `*silva*` contains; `~joão silva`
+all words; `!silva` not contains (empty fields still rejected, as `!12`); `:exact` / `:case` (ignore case) suffix changes
+the folding; `|empty` as elsewhere: `!=nf*:exact|empty`. `%XX` escapes `%`, `|`, a leading `= ~ ! *`, a trailing `*`, the
+colon of a trailing `:exact`/`:case`, a keyword. Same prefixes as the grid's filter row (⚑DG106: bare text = contains).
 **JSON.** `"silva"` (contains), `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "equals": "x", "fold": "exact" }`,
-`{ "words": "joão silva" }`, `{ "not": { "contains": "teste" } }` (`"fold"`: `"folded"`, `"ignoreCase"`, `"exact"`).
+`{ "words": "joão silva" }`, `{ "not": { "contains": "teste" } }` (`"fold"`: `"folded"`, `"ignoreCase"`, `"exact"`, beside
+the test); `"empty"` and `"nothing"` beside `"not"` or the test, as for sets: `!TextMatch.Contains("x")` is
+`{ "not": { "contains": "x" }, "empty": true }`.
 
-**In memory.** Folds the field once per row into a stack buffer, then `TextMatcher.Matches` (`Words`) or an ordinal
-search (other modes); `YSearchHighlight` marks the same runs with `FoldKeepingPositions` and `MatchRange`.
+**In memory.** Folds the field once per row into a stack buffer (pooled above 256 characters), dropping combining marks so
+decomposed text matches as precomposed, then `TextMatcher.Matches` (`Words`) or an ordinal search (other modes), 0 B;
+`YSearchHighlight` marks the same runs with `FoldKeepingPositions` and `MatchRange`.
 
 **SQL** (⚑FL19). Always a parameter, `%`/`_`/escape characters escaped in the value with an `ESCAPE` clause. Folded matching
 needs the database to fold: recommended is a **folded shadow column** maintained by YFex.Data's generated mapping
 (`customer_name_folded`, indexable, the same fold as memory on every engine); fallbacks per dialect (PostgreSQL `unaccent` +
 `lower`, SQL Server an accent- and case-insensitive collation, Oracle `NLSSORT(... 'BINARY_AI')`, SQLite a registered
-function). `Words` = one `LIKE` per word joined by `AND`.
+function). `Words` = one `LIKE` per word joined by `AND`. The `IgnoreCase` and `Exact` folds: ⚑FL84.
 
 **Privacy** (⚑FL59). Contains, starts-with and equality on a field the caller sees masked would let them probe the hidden
 value one character at a time; such filters are refused (`filter.field.masked`), presence stays allowed (06 §9).
@@ -267,7 +271,7 @@ value one character at a time; such filters are refused (`filter.field.masked`),
 **UI editor.** `YTextFilterEditor`: mode picker + text box; the grid's search box uses `TextMatch.Words` and
 `YSearchHighlight` marks the matches with the same folding.
 
-**Validation.** `filter.text.too-short` (cost guard: contains with fewer than N characters on a large source, 06 §7),
+**Validation.** `filter.text.too-long` (above `MaxLength`), `filter.text.too-short` (cost guard: contains with fewer than N characters on a large source, 06 §7),
 `filter.field.masked`.
 
 ### 3.1 Regular expressions: a type of their own (⚑FL67)

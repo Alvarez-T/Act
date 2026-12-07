@@ -210,6 +210,7 @@ public class EmptyMatchTests
             FilterTerm.Nothing => "nothing",
             FilterTerm.Range => "range",
             FilterTerm.In => "in",
+            FilterTerm.Text => "text",
         };
         Assert.Equal("all", Kind(EmptyMatch.Any.ToTerm()));
         Assert.Equal("nothing", Kind(EmptyMatch.Nothing.ToTerm()));

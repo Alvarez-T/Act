@@ -16,7 +16,7 @@ Projections that need another library live in that library (core holds types, li
 - **Resolve** turns a context-relative filter into a plain one with the caller's calendar, actor and scope (03 §1, 04 §1–2).
   Only resolved filters match, so `Matches` never sees "me".
 - **`FilterTerm`** (core, passive data) is the untyped twin of a resolved filter, as `RawValue` is of a typed value: a small
-  closed set of term kinds (`Range`, `In` (values distinct, in `RawValue` order, with `Negated`), `Text`, `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
+  closed set of term kinds (`Range`, `In` (values distinct, in `RawValue` order, with `Negated`), `Text` (mode, fold, the text in its fold's form, `Negated`), `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
   nested terms, `All`, `Nothing`), each with the empties bit, so presence needs no kind of its own (`EmptyMatch.Empty` is
   `Nothing(AcceptsEmpty: true)`, `NotEmpty` is `All(false)`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
   list anywhere). Every projection is written **once per term kind** instead of once per filter type and `T`; a
@@ -32,7 +32,7 @@ Projections that need another library live in that library (core holds types, li
 | `ValueRange<T>` | closed | → `RangeSet<T>` | → `RangeSet<T>` | ends compare |
 | `ValueSet<T>` | closed | closed | closed (in ↔ not in, empties bit flipped, ⚑FL83) | subset |
 | `RangeSet<T>` | closed | closed | closed | band containment |
-| `TextMatch` | `TryIntersect` (equal mode and fold only; else keep both) | — | negation flag | contains "sil" covers contains "silva"; starts "NF" covers starts "NF-1" |
+| `TextMatch` | `TryIntersect`: one covers the other; two starts (ends) that differ → nothing; equals with a same-fold test; contains/words → all the words; else keep both | — | closed (negation and empties bit flipped, ⚑FL83) | contains "sil" covers contains "silva"; starts "NF" covers starts "NF-1"; a looser fold covers a stricter one |
 | `EmptyMatch` | closed | closed | closed | trivial |
 | `FlagsMatch<TEnum>` | closed (merge masks) | any-of | — | mask containment |
 | `SetMatch<T>` | `TryIntersect` | — | contains none ↔ contains any | subset rules |
@@ -126,7 +126,7 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 |---|---|
 | `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "==": 100, "empty": true }`, `{ "empty": "only" }`, `{ "nothing": true }` |
 | `ValueSet<T>` | `[1, 2]`, `{ "in": [1, 2] }`, `{ "notIn": [3] }`, `{ "in": [1], "empty": true }`, `{ "nothing": true }` |
-| `TextMatch` | `"silva"`, `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "words": "joão silva", "fold": "exact" }`, `{ "not": {…} }` |
+| `TextMatch` | `"silva"`, `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "words": "joão silva", "fold": "exact" }`, `{ "not": {…}, "empty": true }`, `{ "empty": "only" }`, `{ "nothing": true }` |
 | `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }` |
 | `Period` | `"today"`, `{ "this": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "year" }` |
 | `Aging` | `{ "olderThan": { "days": 90 } }` |

@@ -22,4 +22,5 @@ internal enum FilterTypeTag : byte
     EmptyMatch = 1,
     ValueRange = 2,
     ValueSet = 3,
+    TextMatch = 4,
 }

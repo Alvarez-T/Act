@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL83 · open 2 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL84 · open 3 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
 - next: FL-P0 — answers to the decisions; spikes done (09, what they add: 09 §4)
-- waiting on user: ⚑FL22, ⚑FL46
+- waiting on user: ⚑FL22, ⚑FL46, ⚑FL84
 - blocked: FL-P2 by ⚑T17 (time)
 - blocked: FL-P6, FL-P7 by ⚑FL36
 - blocked: FL-P6 by ⚑FL36

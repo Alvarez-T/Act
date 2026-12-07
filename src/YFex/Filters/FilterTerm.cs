@@ -15,6 +15,7 @@ namespace YFex.Filters;
 ///     FilterTerm.Nothing none =&gt; none.AcceptsEmpty ? $"{column} IS NULL" : "1 = 0",
 ///     FilterTerm.Range range =&gt; …,
 ///     FilterTerm.In set =&gt; …,
+///     FilterTerm.Text text =&gt; …,
 /// };
 /// </code></example>
 public closed record FilterTerm(bool AcceptsEmpty)
@@ -60,6 +61,16 @@ public closed record FilterTerm(bool AcceptsEmpty)
             return hash.ToHashCode();
         }
     }
+
+    /// <summary>
+    /// Present text that matches (or, when <paramref name="Negated"/>, does not match) <paramref name="Pattern"/> the way
+    /// <paramref name="Mode"/> says: the term of <c>TextMatch</c> (02 §3). <paramref name="Pattern"/> is already in
+    /// <paramref name="Fold"/>'s form (folded, lowercased or as typed), so a projection compares it with the folded column,
+    /// <c>LOWER(column)</c> or the column itself without folding again; it is never empty. For
+    /// <see cref="TextMatchMode.Words"/> it holds the words, sorted, distinct and separated by one space.
+    /// </summary>
+    public sealed record Text(TextMatchMode Mode, TextFold Fold, string Pattern, bool Negated, bool AcceptsEmpty)
+        : FilterTerm(AcceptsEmpty);
 
     // Terms are immutable: the four fixed ones are shared instead of allocated per call.
     internal static readonly All Unrestricted = new(true);

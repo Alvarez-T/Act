@@ -24,4 +24,7 @@ public enum FilterProblem : byte
 
     /// <summary>A set with more values than the type or the query accepts.</summary>
     TooManyValues,
+
+    /// <summary>A text filter longer than the type or the query accepts.</summary>
+    TextTooLong,
 }

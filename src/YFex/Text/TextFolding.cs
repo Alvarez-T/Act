@@ -29,15 +29,30 @@ public static class TextFolding
         if (value.IsEmpty) return string.Empty;
         // Normalize throws on a lone surrogate; such text folds one character at a time instead.
         if (!Utf16.IsValid(value)) return FoldKeepingPositions(value.ToString());
+        // It also throws on the noncharacters U+FFFE and U+FFFF.
+        return TryFoldNormalized(value.ToString(), out var folded) ? folded : FoldKeepingPositions(value.ToString());
+    }
 
-        // Decompose before lowercasing, as FoldChar does: lowercasing first turned 'İ' into a capital 'I', so
-        // Fold("İstanbul") and FoldChar('İ') disagreed (filters 09 §2).
-        var decomposed = value.ToString().Normalize(NormalizationForm.FormD);
+    // Decompose before lowercasing, as FoldChar does: lowercasing first turned 'İ' into a capital 'I', so
+    // Fold("İstanbul") and FoldChar('İ') disagreed (filters 09 §2).
+    private static bool TryFoldNormalized(string value, out string folded)
+    {
+        string decomposed;
+        try
+        {
+            decomposed = value.Normalize(NormalizationForm.FormD);
+        }
+        catch (ArgumentException)
+        {
+            folded = "";
+            return false;
+        }
         var builder = new StringBuilder(decomposed.Length);
         foreach (var c in decomposed)
             if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
                 builder.Append(FoldBase(c));
-        return builder.ToString().Normalize(NormalizationForm.FormC);
+        folded = builder.ToString().Normalize(NormalizationForm.FormC);
+        return true;
     }
 
     /// <summary>
@@ -86,15 +101,31 @@ public static class TextFolding
         return page;
     }
 
+    // Fold of the character alone, when that is one character: so FoldChar and Fold agree on every character (a Hangul
+    // syllable stays whole instead of becoming its first jamo; Sinhala U+0DDD loses its mark and composes again).
+    // Otherwise the character lowercased: a lone combining mark, a noncharacter Normalize refuses.
     private static char Compute(char c)
     {
         if (c < 128) return char.ToLowerInvariant(c);
         if (char.IsSurrogate(c)) return c;
-        var decomposed = c.ToString().Normalize(NormalizationForm.FormD);
-        foreach (var part in decomposed)
-            if (CharUnicodeInfo.GetUnicodeCategory(part) != UnicodeCategory.NonSpacingMark)
-                return FoldBase(part);
-        return char.ToLowerInvariant(c);
+        return TryFoldNormalized(c.ToString(), out var folded) && folded.Length == 1 ? folded[0] : FoldBase(c);
+    }
+
+    /// <summary>
+    /// Folds <paramref name="value"/> into <paramref name="destination"/> for matching, dropping non-spacing marks as
+    /// <see cref="Fold"/> does, so decomposed text (a letter followed by a combining accent) folds as its precomposed form. Returns the length
+    /// written, at most <c>value.Length</c>; allocates nothing once the characters' tables are built (filters ⚑FL17).
+    /// </summary>
+    internal static int FoldForMatching(ReadOnlySpan<char> value, Span<char> destination)
+    {
+        var written = 0;
+        foreach (var c in value)
+        {
+            if (c >= 0x300 && !char.IsSurrogate(c) && CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+            destination[written++] = FoldChar(c);
+        }
+        return written;
     }
 
     // Lowercase, then the letters with no decomposition that are still one letter without their stroke or dot.
