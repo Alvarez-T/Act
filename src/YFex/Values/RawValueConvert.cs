@@ -26,6 +26,8 @@ public static class RawValueConvert
         if (typeof(T) == typeof(DateOnly)) return RawValue.From(Unsafe.As<T, DateOnly>(ref value));
         if (typeof(T) == typeof(TimeOnly)) return RawValue.From(Unsafe.As<T, TimeOnly>(ref value));
         if (typeof(T) == typeof(DateTime)) return RawValue.From(Unsafe.As<T, DateTime>(ref value));
+        // An instant: its UTC time (offsets do not change order or equality; filters ⚑FL78).
+        if (typeof(T) == typeof(DateTimeOffset)) return RawValue.From(Unsafe.As<T, DateTimeOffset>(ref value).UtcDateTime);
         if (typeof(T) == typeof(Guid)) return RawValue.From(Unsafe.As<T, Guid>(ref value));
         if (typeof(T) == typeof(RawValue)) return Unsafe.As<T, RawValue>(ref value);
         if (typeof(T) == typeof(string)) return RawValue.From(Unsafe.As<T, string?>(ref value));
@@ -36,7 +38,7 @@ public static class RawValueConvert
     public static bool IsSupported<T>()
         => typeof(T) == typeof(int) || typeof(T) == typeof(long) || typeof(T) == typeof(decimal) || typeof(T) == typeof(double)
         || typeof(T) == typeof(float) || typeof(T) == typeof(short) || typeof(T) == typeof(byte) || typeof(T) == typeof(bool)
-        || typeof(T) == typeof(DateOnly) || typeof(T) == typeof(TimeOnly) || typeof(T) == typeof(DateTime) || typeof(T) == typeof(Guid)
+        || typeof(T) == typeof(DateOnly) || typeof(T) == typeof(TimeOnly) || typeof(T) == typeof(DateTime) || typeof(T) == typeof(DateTimeOffset) || typeof(T) == typeof(Guid)
         || typeof(T) == typeof(RawValue) || typeof(T) == typeof(string) || RawConverterCache<T>.Get() is not null;
 
     /// <summary>The <see cref="RawType"/> of <typeparamref name="T"/> (null when unsupported).</summary>
@@ -49,7 +51,7 @@ public static class RawValueConvert
         if (typeof(T) == typeof(bool)) return RawType.Bool;
         if (typeof(T) == typeof(DateOnly)) return RawType.Date;
         if (typeof(T) == typeof(TimeOnly)) return RawType.Time;
-        if (typeof(T) == typeof(DateTime)) return RawType.DateTime;
+        if (typeof(T) == typeof(DateTime) || typeof(T) == typeof(DateTimeOffset)) return RawType.DateTime;
         if (typeof(T) == typeof(Guid)) return RawType.Guid;
         if (typeof(T) == typeof(string)) return RawType.Text;
         return RawConverterCache<T>.Get()?.Type;
@@ -100,6 +102,12 @@ public static class RawValueConvert
         if (typeof(T) == typeof(DateOnly)) return raw.TryGet(out Unsafe.As<T, DateOnly>(ref value));
         if (typeof(T) == typeof(TimeOnly)) return raw.TryGet(out Unsafe.As<T, TimeOnly>(ref value));
         if (typeof(T) == typeof(DateTime)) return raw.TryGet(out Unsafe.As<T, DateTime>(ref value));
+        if (typeof(T) == typeof(DateTimeOffset))
+        {
+            if (!raw.TryGet(out DateTime utc)) return false;
+            Unsafe.As<T, DateTimeOffset>(ref value) = new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc));
+            return true;
+        }
         if (typeof(T) == typeof(Guid)) return raw.TryGet(out Unsafe.As<T, Guid>(ref value));
         if (typeof(T) == typeof(RawValue)) { Unsafe.As<T, RawValue>(ref value) = raw; return true; }
         if (typeof(T) == typeof(string)) return raw.TryGet(out Unsafe.As<T, string?>(ref value));

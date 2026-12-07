@@ -96,6 +96,15 @@ public readonly struct ValidityPeriod :
     public ValidityPeriod CapEnd(DateTimeOffset latestEnd)
         => Until is { } end && end <= latestEnd ? this : new(From, latestEnd);
 
+    /// <summary>
+    /// The period as a filter over instants: <c>[From, Until)</c>, an open end unbounded (filters ⚑FL7). Empty fields do
+    /// not pass.
+    /// </summary>
+    public static implicit operator global::YFex.Filters.ValueRange<DateTimeOffset>(ValidityPeriod period)
+        => period.Until is { } until
+            ? global::YFex.Filters.ValueRange.From(period.From).Until(until)
+            : global::YFex.Filters.ValueRange.AtLeast(period.From);
+
     // ── Binary ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>Writes the canonical <see cref="BinarySize"/>-byte form (UTC ticks of From, then of Until or 0).</summary>

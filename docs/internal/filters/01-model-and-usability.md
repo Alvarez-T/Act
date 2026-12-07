@@ -286,7 +286,9 @@ new SalesSearch { Date = default };         // every date: the caller lifts the 
 - **The constraint is `IComparable<T>`**, not `IComparisonOperators<T, T, bool>`: `DateOnly`, `DateTime`,
   `DateTimeOffset`, `TimeOnly` and `TimeSpan` implement neither `IComparisonOperators<,,>` nor `IMinMaxValue<>` in .NET 11
   **(checked)**, and dates are the most filtered field there is. `CompareTo` through a constrained type parameter does
-  not box.
+  not box. `ValueRange<T>` also requires `ISpanParsable<T>, ISpanFormattable` (⚑FL77): its text form parses each end, and
+  only a constraint reaches `T.TryParse` without reflection. Every filtered type has both (BCL numbers and dates, `Money`,
+  `Percentual`, `Quantity`, `Mass`); `string` does not, so `ValueRange<string>` is CS0311 as well as ⚑FL14's CS0619.
 - Enums implement only the non-generic `IComparable`: ranges over enums are not offered (use `ValueSet<TEnum>`).
 - Features that need arithmetic are **C# 14 extension blocks with a stronger constraint**, so they appear only where they
   make sense **(checked: static extension members on a generic struct with an added `INumber<T>` constraint)**:
@@ -308,11 +310,12 @@ public static class ValueRangeMath
 ```
 
 - **Values comparable only within a partition.** `Money.CompareTo` throws for two currencies. A filter must never throw
-  per row and must never convert. Proposal: a core static-abstract interface `IPartitionedComparable<TSelf>`
-  (`static abstract bool CanCompare(in TSelf a, in TSelf b)`), implemented by `Money` (same currency). A range whose ends
-  differ in currency is a violation (`filter.range.incomparable`); a row in another currency does not match; the SQL
-  bridge adds the currency condition when the mapping stores one. Unconstrained generic code reaches the static member
-  through the same cached bridge core's `RawValueConvert` already uses for `IRawValue<T>`.
+  per row and must never convert. A core interface `IPartitionedComparable<T>` with the instance member
+  `bool CanCompare(in T other)`, implemented by `Money` (same currency). It has no self constraint, so `ValueRange<T>`
+  with any `T` can name it, and generic code tests it with `default(T) is IPartitionedComparable<T>`: constant for a
+  value-type `T`, and the cast costs 0 B (09 §3). A range whose ends differ in currency is a violation
+  (`filter.range.incomparable`); a row in another currency does not match; the SQL bridge adds the currency condition
+  when the mapping stores one.
 - **`ValueRange<string>` is not offered** (⚑FL14): `string.CompareTo` is culture-sensitive while SQL compares by
   collation, so memory and database would disagree. Text uses `TextMatch`; ordered codes are value objects with an ordinal
   `CompareTo`.

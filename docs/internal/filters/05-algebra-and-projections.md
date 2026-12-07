@@ -124,7 +124,7 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 
 | Type | JSON |
 |---|---|
-| `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "empty": "only" }` |
+| `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "==": 100, "empty": true }`, `{ "empty": "only" }`, `{ "nothing": true }` |
 | `ValueSet<T>` | `[1, 2]`, `{ "in": [1, 2] }`, `{ "notIn": [3] }` |
 | `TextMatch` | `"silva"`, `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "words": "joão silva", "fold": "exact" }`, `{ "not": {…} }` |
 | `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }` |

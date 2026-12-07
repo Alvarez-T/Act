@@ -21,6 +21,22 @@ public closed record FilterTerm(bool AcceptsEmpty)
     /// <summary>No present value passes: "empty only" when <see cref="FilterTerm.AcceptsEmpty"/>, nothing at all otherwise.</summary>
     public sealed record Nothing(bool AcceptsEmpty) : FilterTerm(AcceptsEmpty);
 
+    /// <summary>
+    /// Present values between two ends, each open (<see cref="RawValue.None"/>), included or excluded: the term of
+    /// <c>ValueRange&lt;T&gt;</c>. At least one end is set. <paramref name="AnyPartition"/>: the ends compare by value alone,
+    /// so a row in any partition matches by its value (money "in the field's currency": no currency condition in SQL,
+    /// ⚑FL80); otherwise the ends' partition is part of the filter.
+    /// </summary>
+    public sealed record Range(RawValue Low, bool LowIncluded, RawValue High, bool HighIncluded, bool AnyPartition,
+        bool AcceptsEmpty) : FilterTerm(AcceptsEmpty)
+    {
+        /// <summary>Whether the low end is set.</summary>
+        public bool HasLow => !Low.IsNone;
+
+        /// <summary>Whether the high end is set.</summary>
+        public bool HasHigh => !High.IsNone;
+    }
+
     // Terms are immutable: the four fixed ones are shared instead of allocated per call.
     internal static readonly All Unrestricted = new(true);
     internal static readonly All NotEmpty = new(false);

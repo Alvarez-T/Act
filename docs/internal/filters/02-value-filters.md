@@ -8,28 +8,40 @@ All types live in core, namespace `YFex.Filters` (⚑FL1), unless a section says
 ## 1. `ValueRange<T>` — two ends, each open, included or excluded (⚑FL13)
 
 **What.** One parameter covers `≥`, `>`, `≤`, `<`, between, exactly, open ends and mixes (`> 100 and ≤ 500`), plus the
-empties bit. `T : IComparable<T>` (01 §6).
+empties bit. `T : IComparable<T>, ISpanParsable<T>, ISpanFormattable` (⚑FL77, 01 §6). Built in core
+`src/YFex/Filters/ValueRange*.cs`.
 
 ```csharp
-public readonly struct ValueRange<T> : IFilter<ValueRange<T>, T> where T : IComparable<T>
+public readonly partial struct ValueRange<T> : IFilter<ValueRange<T>, T>, ILogValue<ValueRange<T>>
+    where T : IComparable<T>, ISpanParsable<T>, ISpanFormattable
 {
-    // T _low, T _high, byte _flags: low end (open | included | excluded), high end (same), empties, set
-    public bool HasLow { get; }  public T Low { get; }  public bool LowIncluded { get; }
+    // T _low, T _high, byte flags: has low, low excluded, has high, high excluded, rejects empty, no values, field partition
+    public bool HasLow { get; }  public T Low { get; }  public bool LowIncluded { get; }    // Low throws without HasLow
     public bool HasHigh { get; } public T High { get; } public bool HighIncluded { get; }
+    public bool IsInFieldPartition { get; }                                     // ⚑FL80
     public bool IsExactly(out T value);
-    public ValueRange<T> AtMost(T high);  public ValueRange<T> Below(T high);     // chain a second end
-    public ValueRange<T> OrEmpty();       public ValueRange<T> WithoutEmpty();    // the empties bit (01 §9)
+    public ValueRange<T> AtMost(T high);  public ValueRange<T> Below(T high);    // add the high end; throws if one is set
+    public ValueRange<T> OrEmpty();       public ValueRange<T> WithoutEmpty();   // the empties bit (01 §9)
+    public ValueRange<T> InFieldPartition();                                    // money "in the field's currency" (⚑FL79)
+    public bool TryGetLimits(out Limits<T> limits);
+    public FilterProblem Check();                                               // always None: every way in validates
 }
 
-public static class ValueRange           // non-generic factories, so T is inferred
+public static class ValueRange           // non-generic factories, so T is inferred; all reject empty fields
 {
     public static ValueRange<T> Exactly<T>(T value);
     public static ValueRange<T> AtLeast<T>(T low);   public static ValueRange<T> Above<T>(T low);
     public static ValueRange<T> AtMost<T>(T high);   public static ValueRange<T> Below<T>(T high);
     public static ValueRange<T> Between<T>(T low, T high);          // both included
     public static RangeStart<T> From<T>(T low);                     // .Until(high) half-open, .To(high) included
+    public static bool TryCreate<T>(RangeEnd<T> low, RangeEnd<T> high, out ValueRange<T> range, out FilterProblem problem);
+    [Obsolete(error: true)] public static void AtLeast(string low);  // and every other factory: CS0619 (⚑FL14)
 }
+// RangeEnd<T>.Open, RangeEnd.Included(v), RangeEnd.Excluded(v): one end for TryCreate (editors, readers).
 ```
+
+Factories throw `ArgumentException` for inverted, empty (`(5..6)` over integers too) or two-currency ends;
+`TryCreate`, `TryParse(…, out FilterProblem)` and the JSON reader refuse the same input.
 
 **Before → after.**
 
@@ -40,12 +52,12 @@ if (q.MinTotal is { } min) sales = sales.Where(s => s.Total >= min);
 if (q.MaxTotal is { } max) sales = sales.Where(s => s.Total <= max);      // < or ≤? the user can't choose
 
 // after: one parameter, the user chooses
-public sealed partial record SalesSearch(ValueRange<Money>? Total = null, ValueRange<DateTimeOffset>? At = null);
+public sealed partial record SalesSearch(ValueRange<Money> Total = default, ValueRange<DateTimeOffset> At = default);
 sales = sales.Where(q.Total, s => s.Total).Where(q.At, s => s.At);
 
 new SalesSearch(Total: ValueRange.Above(new Money(100)).AtMost(new Money(500)));   // > 100 and ≤ 500
 new SalesSearch(At: ValueRange.From(shiftStart).Until(shiftEnd));                  // [start, end)
-new SalesSearch(Total: ValueRange<Money>.Empty);                                   // sales with no total yet
+new SalesSearch(Total: Filter.Empty);                                              // sales with no total yet
 ```
 
 **Instants and days.** Instants use half-open ranges (`From(a).Until(b)`); `DateOnly` ranges include both days, as people
@@ -53,25 +65,36 @@ say them ("1 to 31 January"). A day range filters a timestamp column through the
 `range.ToInstants(calendar)` gives `[first day 00:00 in the zone, day after the last 00:00)`; the `Where` overloads that take
 a `CalendarContext` do it for the handler (03 §1).
 
-**Conversions and operators.** `T`, `Limits<T>`, `ValidityPeriod` (for `DateTimeOffset`) convert implicitly;
-`(ValueRange<T>)` → `Limits<T>` is explicit (01 §4). `&` intersects (always one range or `Nothing`); `|` and `!` give a
-`RangeSet<T>`.
+**Conversions and operators.** `T`, `Limits<T>`, `EmptyMatch`, `ValidityPeriod` (for `DateTimeOffset`, declared on
+`ValidityPeriod`) convert implicitly; `(ValueRange<T>)` → `Limits<T>` is explicit (01 §4). `&` intersects (always one
+range or `Nothing`); `|` and `!` give a `RangeSet<T>` (FL-P7). Equality, hash and term use the canonical form (05 §2.4).
 
 **`Limits<T>` stays** (⚑FL15; named `Bounds<T>` until 2026-12-04): it is the inclusive guard of rule parameters and input limits (`Contains`, `Clamp`,
-`IsValid`), a different job. Relation: implicit `Limits<T>` → `ValueRange<T>`, explicit back, `TryGetLimits`, and an
-extension `&` on `Limits<T>` so a rule's guard can narrow a user's range: `q.Discount & rule.Guard`.
+`IsValid`), a different job. Relation: implicit `Limits<T>` → `ValueRange<T>`, explicit back, `TryGetLimits` (two
+included ends, no empties, fixed partition). A rule's guard narrows a user's range with no extension operator:
+`q.Discount & rule.Guard` and `rule.Guard & q.Discount` compile through the implicit conversion.
 
 **Text.** `100..500` (both included), `100..`, `..500`, `>100`, `>=100`, `<500`, `<=500`, `=100` or `100`; exclusive ends
 in interval notation `[a..b)`, `(a..b]`; instants also accept the ISO 8601 interval `a/b` (half-open, `..` for an open end,
-as `ValidityPeriod` writes it). Values use `T`'s own invariant format. Empties: suffix `|empty`; `empty`; `!empty`.
+as `ValidityPeriod` writes it). Values use `T`'s own invariant format, ISO 8601 (`O`) for `DateOnly`, `TimeOnly`,
+`DateTime` and `DateTimeOffset`; `% | ( ) [ ]` inside an end are `%`-escaped (negative `Money` writes parentheses).
+Empties: suffix `|empty`; `empty`; `!empty`; `nothing`. Money text with no currency reads as BRL until step 6 spells the
+field's currency (⚑FL79, ⚑FL80).
 
-**JSON** (05 §4). `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `100` (exactly), `{ ">=": 100, "empty": true }`,
-`{ "empty": "only" }`. Ends are written with `T`'s own JSON converter (Money writes its own shape).
+**JSON** (05 §4). `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `100` (exactly), `{ "==": 100, "empty": true }`,
+`{ ">=": 100, "empty": true }`, `{ "empty": "only" }`, `{ "empty": false }`, `{ "nothing": true }`. Ends are written with
+`T`'s own JSON converter (Money writes its own shape).
 
-**In memory.** Two `CompareTo` calls at most; partitioned values (`Money`) check `CanCompare` first (01 §6).
+**In memory.** Two `CompareTo` calls at most, in the threshold form of 09 §3; partitioned values (`Money`) check
+`CanCompare` first, and a range in the field's partition compares with `CompareIgnoringPartition` (01 §6). 0 B per row.
+
+**Term and hash** (05 §1, §2.4). `FilterTerm.Range(Low, LowIncluded, High, HighIncluded, AnyPartition, AcceptsEmpty)`, open
+end `RawValue.None`; the hash is the header, the flags byte and each end's `RawValue` bytes (type tag 2). Ends with no raw
+form throw `FilterTermUnavailableException` (⚑FL78).
 
 **SQL.** `col >= @f0 AND col < @f1`; an open end writes nothing; `exactly` writes `col = @f0`; `OR col IS NULL` when empties
-pass. `Money` adds `AND currency_col = @f2` when the mapping has a currency column.
+pass. `Money` adds `AND currency_col = @f2` when the mapping has a currency column, except for a range in the field's
+partition (`AnyPartition`, ⚑FL80).
 
 **UI editor.** `YRangeFilterEditor`: operator picker (exactly, at least, more than, at most, less than, between) + one or two
 inputs of `T`'s own editor (a `Money` input for money), "include empty" check; the filter row's inline syntax (`>20`,

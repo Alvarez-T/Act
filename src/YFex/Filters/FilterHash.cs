@@ -20,4 +20,5 @@ internal static class FilterHash
 internal enum FilterTypeTag : byte
 {
     EmptyMatch = 1,
+    ValueRange = 2,
 }

@@ -40,6 +40,7 @@ public readonly record struct Money :
     IMinMaxValue<Money>,
     IAdditiveIdentity<Money, Money>,
     IAmount<Money>,
+    IPartitionedComparable<Money>,
     global::YFex.Diagnostics.ILogValue<Money>
 {
     /// <summary>Logs as its raw value: no boxing and no formatting on the caller (YFex.Diagnostics).</summary>
@@ -54,6 +55,7 @@ public readonly record struct Money :
     private readonly decimal _amount;
     private readonly Currency _currency;
     private Money(decimal amount, bool _) { _amount = amount; _currency = default; } // raw, no rounding (for bounds)
+    private Money(decimal amount, Currency currency, bool _) { _amount = amount; _currency = currency; } // raw, no rounding
 
     public Money(decimal amount) : this(amount, Currency.BRL) { }
 
@@ -177,6 +179,14 @@ public readonly record struct Money :
     public int CompareTo(Money other) => Currency == other.Currency
         ? _amount.CompareTo(other._amount) : throw new InvalidOperationException("Cannot compare different currencies.");
     public int CompareTo(object? obj) => obj is Money m ? CompareTo(m) : 1;
+
+    /// <summary>Same currency: only then are two amounts ordered (filters ⚑FL6).</summary>
+    bool IPartitionedComparable<Money>.CanCompare(in Money other) => _currency == other._currency;
+
+    int IPartitionedComparable<Money>.CompareIgnoringPartition(in Money other) => _amount.CompareTo(other._amount);
+
+    /// <summary>The same amount, unrounded, in <paramref name="other"/>'s currency: a label change, never a conversion.</summary>
+    Money IPartitionedComparable<Money>.WithPartitionOf(in Money other) => new(_amount, other._currency, false);
 
     // ── Formatting ───────────────────────────────────────────────────────────
 
