@@ -15,8 +15,12 @@ var facets = await SalesQueries.Facets(q, SalesSearch.Fields.Status, SalesSearch
 ```
 
 Generated per facet: the query with that parameter cleared, `GROUP BY field COUNT(*)` over the filtered source. Works for
-`ValueSet` fields, `FlagsMatch` (per flag), `ScopeFilter`/`HierarchyFilter` (per node, rolled up), `ActorFilter` (per
+`ValueSet` fields, `FlagsMatch` (per flag), `TenancyFilter`/`HierarchyFilter` (per node, rolled up), `ActorFilter` (per
 person, names from `IActorDirectory`) and, through buckets, numbers and dates. `YSetFilterEditor` shows the counts.
+
+**Loaded on demand, never awaited with the rows** (⚑FL52): the grid shows its rows first; a facet query runs only when
+its editor opens (or a facet panel is visible), shows a placeholder until it arrives, is cancelled when the filter changes
+again, and is cached by the query's stable hash (05 §2.4). A complete loaded list counts in memory with no query.
 
 ## 2. Buckets, histograms and aging (⚑FL20, ⚑FL29)
 
@@ -55,7 +59,7 @@ A list that stays open receives events. The generated `q.Matches(in row)` decide
 
 Context-relative filters are resolved once and again at `ValidUntil` (midnight for "today"). A paged list inserts only rows
 that sort inside the loaded pages and shows "N new rows" for the rest. Narrowing a complete loaded list uses `Covers`
-(05 §2.3). Messaging delivers the events; the filter only decides.
+(05 §2.3). Messaging delivers the events; the filter only decides. How a grid shows the change is the grid's concern.
 
 ## 5. "Why isn't this row shown?" (⚑FL55)
 
@@ -69,7 +73,7 @@ Sale 4521 is not in this list because:
 ```
 
 - One `WhyItem` per parameter, `WhyCheck.Holds` / `Fails` / `NotEvaluated` / `WouldHold`, text from the sentence projection.
-- Mandatory filters (04 §3) explain as "outside what you may see", never the rule's details.
+- access filters (04 §3) explain as "outside what you may see", never the rule's details.
 - Typical entry points: "I just saved this sale, where is it?" (a toast with *Why?* after a save that the current filter
   hides), the AI explaining an empty answer, support.
 
@@ -129,7 +133,7 @@ the row count and the sentence ("Sales — this month, store 7, total ≥ R$ 100
 | `FlagsMatch<TEnum>` | three-state checklist |
 | `TimeWindow`, `WeekdaySet` | 24-hour band, seven toggles |
 | `ActorFilter` | Me / My team / Anyone / people picker |
-| `ScopeFilter`, `HierarchyFilter<T>` | tree with "include below" |
+| `TenancyFilter`, `HierarchyFilter<T>` | tree with "include below" |
 | `Related<T>` | nested group of the child record's editors |
 
 - Each editor edits the filter **value** (two-way binding to `ValueRange<Money>` on the view model); the chip text is the
@@ -157,7 +161,7 @@ properties:
 | `Value` (two-way) | the filter; Clear sets `default` | the view model (01 §5.1) |
 | `Modes` | which operators are offered (only "at least" and "between", only "contains") | the developer, or the parameter's validation |
 | `Limits` | out-of-range or too-long choices disabled (`MaxSpan` one year) | `Limits<T>`, the cost guards (§7) |
-| `Allowed` | options the caller may not see are not offered | the mandatory filter (04 §3) |
+| `Allowed` | options the caller may not see are not offered | the access filter (04 §3) |
 | `Presets` | "this month", "last 30 days", aging bands, saved ranges | `Period`, `Aging` |
 | `Calendar` | the resolved preview ("this month = 1–31 Dec") and week start | `CalendarContext` (03 §1) |
 | `Facets` | counts beside each option or band | facet queries (§1) |
@@ -173,3 +177,20 @@ properties:
   filter JSON (server filters, rules not dates) **plus** a format version tag (a persisted format changes only with a new
   version and a golden test). Equality of two saved views uses the canonical hash.
 - "My open tasks" saved with `Assignee = me` opens correctly for whoever uses it; "this month" stays this month.
+
+## 12. Cheapest source first (⚑FL75)
+
+Every filtered read takes the cheapest place that can answer it completely, and says which one answered:
+
+| Order | Source | Answers when | Cost |
+|---|---|---|---|
+| 1 | rows already loaded | they are the **complete** result of a filter that covers the new one (05 §2.3), or the row searched is among them | memory only |
+| 2 | local cache (Persistence, offline) | an entry for the same canonical hash (05 §2.4) whose `ValidUntil` has not passed, or a complete cached result that covers it | local read |
+| 3 | server result cache (Cqrs) | the same hash, not expired, same caller access | one network call, no database |
+| 4 | database | always | one network call and a query |
+
+- Steps 1 and 2 never skip the access filters: they ran when those rows were loaded for the same caller.
+- Offline, step 4 is unavailable: a result from 1 or 2 is shown as "as of <time>"; a read nothing local can answer
+  becomes a `filter.offline` result, not an exception.
+- Live changes (§4) keep 1 and 2 current, so they stay valid longer.
+

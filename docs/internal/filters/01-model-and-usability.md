@@ -70,7 +70,7 @@ Bindable state in the view model holds the filter values themselves; the editor 
 
 ### 2.2 Handler
 
-One line per parameter (§1). Mandatory filters (who may see what) are intersected, not added as another `Where` the
+One line per parameter (§1). access filters (who may see what) are intersected, not added as another `Where` the
 developer might forget (04 §3):
 
 ```csharp
@@ -145,7 +145,7 @@ public interface IFilter<TSelf, TValue> : IFilter<TValue>, IValueObject, IEquata
 - `IValueObject.IsEmpty` is `IsUnrestricted`: a form shows no filter as an empty editor, and `[Required]` on a filter
   parameter means "the user must filter" (the cost guard of 06 §7).
 - Types whose intersection is always one value of the same type also declare `operator &` (§5).
-- Context-relative types (`Period`, `ActorFilter`, `ScopeFilter`, `HierarchyFilter`) implement `IContextualFilter<TSelf,
+- Context-relative types (`Period`, `ActorFilter`, `TenancyFilter`, `HierarchyFilter`) implement `IContextualFilter<TSelf,
   TResolved>` instead: `TResolved Resolve(in TContext)`; only the resolved value matches. `Matches` is never called on an
   unresolved "me" or "this month".
 - Rejected: an abstract base class (filters are structs, evaluated per row); the BCL `IBitwiseOperators<,,>` (it forces `^`
@@ -189,7 +189,7 @@ Traps found while compiling:
 
 | Operator | Meaning | Types | Result |
 |---|---|---|---|
-| `a & b` | intersection: both must hold | `ValueRange`, `ValueSet`, `RangeSet`, `FlagsMatch`, `ScopeFilter` (resolved), `WeekdaySet` | same type; `AllowsNothing` when they cannot both hold |
+| `a & b` | intersection: both must hold | `ValueRange`, `ValueSet`, `RangeSet`, `FlagsMatch`, `TenancyFilter` (resolved), `WeekdaySet` | same type; `AllowsNothing` when they cannot both hold |
 | `a \| b` | union: either holds | `ValueSet`, `RangeSet`, `FlagsMatch` (any of), `WeekdaySet`; `ValueRange \| ValueRange` | same type; ranges give a `RangeSet<T>` |
 | `!a` | complement | `ValueSet` (in ↔ not in), `RangeSet`, `TextMatch` (not contains…), `WeekdaySet`; `!ValueRange` | same type; a range gives a `RangeSet<T>` ("outside 10..20") |
 | `==`, `!=` | same canonical filter | all | `bool` |

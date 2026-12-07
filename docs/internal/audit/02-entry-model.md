@@ -4,7 +4,7 @@ All types in §1–§8 live in **YFex core, namespace `YFex.Auditing`** (⚑A2) 
 core namespaces (`YFex.Diagnostics` for trace/outcome/descriptors, `YFex.Privacy` declarations for sensitivity, `YFex` values for
 `RawValue`/`IRawValue<T>`/`FieldPath`/`StableHash64`).
 
-## 0. Vocabulary
+**Vocabulary**
 
 | Term | Meaning | Example |
 |---|---|---|

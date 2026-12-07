@@ -1,5 +1,40 @@
 # Filter value types — Log
 
+## 2026-12-06 · docs · decided
+
+- Decisions: user decided ⚑FL25, ⚑FL36, ⚑FL44, ⚑FL48, ⚑FL49, ⚑FL53, ⚑FL56, ⚑FL57, ⚑FL60–FL64, ⚑FL67, ⚑FL68, ⚑FL73, ⚑FL74, ⚑FL47, ⚑FL51, ⚑FL54, ⚑FL58, ⚑FL66, ⚑FL43, ⚑FL55, ⚑FL75; changed ⚑FL50 (ToExpression/TryFromExpression in YFex.Expressions (no 'Expr' abbreviation in n…), ⚑FL59 (filters on fields the caller sees masked are refused (presence allowed), ⚑FL24 (generic TopN<TRow> holding a typed FieldPath<TRow> (field symbol from ⚑FL73), c…), ⚑FL52 (generated facet queries (own parameter cleared, group count) over the filtered …), ⚑FL45 (add one additive FilterOperator.Rule whose Value is the filter's compact text (…); config…); deferred ⚑FL31, ⚑FL71, ⚑FL72; rejected ⚑FL76
+
+## 2026-12-05 · docs · decided
+
+- Decisions: user decided ⚑FL27–FL30, ⚑FL26, ⚑FL32–FL34, ⚑FL37–FL39, ⚑FL42; changed ⚑FL35 (`TenancyFilter` (core, over `TenancyPath`: mine, mine and below, up to a rank, …); deferred ⚑FL40
+
+## 2026-12-04 · FL-P0 · building
+
+- Built: the three FL-P0 spikes, notes in 09 (throwaway code in `C:\Dev\YFex\_ignore\filters-p0-spikes`): AOT JSON
+  with an open generic converter works (09 §1); folded `LIKE` through EF Core equals in-memory matching on SQLite,
+  SQL Server and PostgreSQL once the folded column has a binary collation (09 §2); `Matches` 3–6 % over hand-written
+  code with thresholds, 0 B (09 §3). FL-P0 stays open for the decisions; 09 §4 lists what the spikes add to them.
+- Deviations: EF Core 11.0.0 instead of YFex.Data's pinned 11.0.0-preview.4; a `SpikeMoney` stand-in instead of core
+  `Money` in the benchmark (core `Money` has no `IPartitionedComparable` yet); a copy of `TextFolding.Fold` instead of a
+  reference to YFex.Localization.
+- Gotchas: `TextFolding.Fold("İstanbul")` is `"Istanbul"` (lowercases before decomposing; `FoldChar` is right); SQL
+  Server's default collation and SQLite's `LIKE` compare more loosely than ordinal matching; a source-generated JSON
+  context that misses an end type fails only at run time; BenchmarkDotNet 0.15.8's disassembler fails on .NET 11;
+  `linuxKit.bat` started from a folder holding a project runs that project (`dotnet run file.cs` picks the project);
+  a container started by `linuxKit run` stops when the command ends.
+- Tests: spike 1 AOT publish win-x64 0 warnings, round trips equal; spike 2 20 cases × 2 forms on 3 engines, all equal
+  with binary collation (SQL Server 8 differ and SQLite 1 differs without it); spike 3 two BenchmarkDotNet runs, 12
+  benchmarks each.
+- Not verified: Oracle (07 §1 lists it for FL-P3); `varchar` columns with `_BIN2_UTF8`; machine code of `Matches`.
+- Next: FL-P0 decisions (09 §4 first)
+
+## 2026-12-04 · docs · changed
+
+- Built: 03 §6.1 follows unions ⚑UN14: `IFilterUnion` names `FilterKeyClassifier` with core's `[UnionJsonClassifier]`,
+  the union generator writes `[JsonUnion]` and uses the classifier in `GeneratedUnions`, and `YFex.Filters.Generator`
+  writes no `[JsonUnion]`
+- Decisions: followed unions ⚑UN14
+
 ## 2026-12-04 · ⚑FL70 · built
 
 - Built: the user chose generated unions for the whole ecosystem (⚑FL70: core markers `IUnionCases<…>`,

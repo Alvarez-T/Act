@@ -22,7 +22,8 @@ Switch exhaustively, with no discard arm, so a new case breaks the build. On a u
 
 Decided 2026-12-04 ([unions design](../../../internal/unions/README.md), ⚑UN1): a generator in the YFex repo writes non-boxing unions
 from a one-line declaration.
-**Not built yet**: until it ships, hand-write new ones in the shape of "Minimal non-boxing union" below.
+Built (UN-P1): reference the generator as an analyzer, `<ProjectReference Include="$(YFexRoot)YFex.Unions.Generator\YFex.Unions.Generator.csproj"
+OutputItemType="Analyzer" ReferenceOutputAssembly="false" />`; core already does. Never hand-write a new `[Union]` struct.
 
 | | C# union (the language feature) | Generated union (YFex) |
 |---|---|---|
@@ -43,7 +44,10 @@ Rules:
   `IUnionCases<…>` when `default` means "not set" and must be handled or refused (results, verdicts, fail-closed).
 - Each case is its own type; name the union after what it holds (`SellerFilter`, `Verdict`), never `AOrB`.
 - Libraries add their own marker on top: filters' `IFilterUnion<A, B>` is `IUnionCasesWithDefault<NoFilter, A, B>`,
-  and `YFex.Filters.Generator` adds the filter members to the same declaration.
+  and `YFex.Filters.Generator` adds the filter members to the same declaration. A library marker names its JSON
+  classifier with core's `[UnionJsonClassifier(typeof(FilterKeyClassifier))]` on the interface (`[JsonUnion]` cannot go
+  on an interface); the union generator then adds `[JsonUnion]` and uses the classifier in `GeneratedUnions`. Library
+  generators write no `[JsonUnion]` (unions ⚑UN14, ⚑UN16; misuse is YFU0007).
 
 Traps:
 - `closed` is not transitive. Mark intermediate bases `closed` too. It implies `abstract` and can't be combined with `sealed`, `static` or `abstract`.
@@ -68,17 +72,22 @@ JSON of unions (System.Text.Json 11.0, checked 2026-12-04; nothing of it in .NET
 - Writing: the active case, untagged (`{"Name":"Tom","Lives":9}`, `5`, `"x"`); a union with no case writes `null`, and `null` reads back as no case.
 - Reading: the built-in `JsonUnionTypeStructuralClassifier` picks the case by JSON value kind (number, string, object, array…). Two cases of the same kind (two record cases are both objects) fail with `JsonException` at run time and warning SYSLIB1227 in a source-generated context. Then give `[JsonUnion(TypeClassifier = typeof(MyFactory))]`: a `JsonTypeClassifierFactory` returning a `JsonTypeClassifier` delegate (`ref Utf8JsonReader` → case `Type`, reading a copy of the reader).
 - Works in a `JsonSerializerContext`. The contract passes cases as `(Type, object)`, so value-type cases box during serialization. AOT not checked.
-- Generated unions get JSON with no code of their own (checked with a hand-written struct of the same shape, also under
-  Native AOT with a `JsonSerializerContext`, 0 trim/AOT warnings). The generator adds only `[JsonUnion(TypeClassifier = …)]`:
+- Source generators never see each other's output (they run side by side over the code you wrote). So the JSON source
+  generator sees a generated union as a plain object: in a `JsonSerializerContext` it writes `{}` with no warning
+  (checked). Reflection JSON, the compiler (`switch`, CS8509) and analyzers do see it. Combine the generated
+  `GeneratedUnions` resolver first, `JsonTypeInfoResolver.Combine(GeneratedUnions.Default, AppJson.Default)`, and list
+  the case types in the context (unions ⚑UN9). A hand-written union needs neither.
+- Reading and writing rules for generated unions (otherwise as above). The generator adds only `[JsonUnion(TypeClassifier = …)]`:
   - `IUnionCases<…>` whose cases differ in JSON kind (number, string, object…): nothing; the built-in classifier reads them.
   - cases of the same JSON kind (two records are both objects): a classifier is required; the generator warns at the
     declaration, as SYSLIB1227 does only in source-generated contexts.
   - `IUnionCasesWithDefault<D, …>`: the default case writes `null` (its own converter, as `NoFilter` has) and a core
     `DefaultCaseClassifier` reads `null` back as `D`. Without them `D` is written as `{}`, which does not read back.
+  - YFU0005 also checks unions declared through a library marker that names no classifier.
   - A property never set reads back as `default`; `JsonIgnoreCondition.WhenWritingDefault` leaves it out when writing.
 - How it is built: one generic `JsonUnionConverter<T>` does all the JSON work from a metadata object (`JsonUnionInfoValues<T>`: case list, a constructor `(Type, object) → T`, a deconstructor `T → (Type, object)`, the classifier). The JSON source generator emits only that metadata; without it `DefaultJsonTypeInfoResolver` builds the same by reflection, reading cases through `TryGetValue` when the union has it. To change how a union's JSON reads, plug a classifier; don't write a converter.
 
-Minimal non-boxing union (the shape the generator writes; hand-write it only until the generator ships):
+Minimal non-boxing union (the shape the generator writes; for reading existing hand-written ones):
 
 ```csharp
 [Union]

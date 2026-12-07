@@ -26,7 +26,7 @@ public readonly partial struct Verdict : IUnionCases<Allowed, Warned, Denied>;
 // default IS a case: the first type argument
 public readonly partial struct FieldState : IUnionCasesWithDefault<Pristine, Validating, Valid, Invalid>;
 
-// your own members are allowed; fields are not
+// your own members are allowed; fields are not (core's Rate also keeps its own equality and classifier, §7)
 public readonly partial struct Rate : IUnionCases<PercentRate, FixedRate>
 {
     public static Rate Percent(Percentual percent) => new PercentRate(percent);
@@ -35,7 +35,8 @@ public readonly partial struct Rate : IUnionCases<PercentRate, FixedRate>
 
 - `readonly partial struct`, no instance fields of its own: the generator owns the storage.
 - The markers live in core, namespace `YFex`: `IUnionCases<T1, T2>` … `<T1, …, T8>` and
-  `IUnionCasesWithDefault<TDefault, T1>` … `<TDefault, T1, …, T7>` (arity ⚑UN8).
+  `IUnionCasesWithDefault<TDefault, T1>` … `<TDefault, T1, …, T7>` (arity ⚑UN8); `TDefault` is a value type
+  (`where TDefault : struct`, ⚑UN10).
 - Case types are any types; a case may not appear twice and may not be the union itself.
 - Using it is ordinary C#: `Verdict v = new Denied(…);`, `v switch { Allowed => …, Warned w => …, Denied d => … }`,
   `v is Denied d`.
@@ -78,6 +79,11 @@ public readonly partial struct Shape : IUnion, IEquatable<Shape>
   C# spec). Checked: `default` then matches the `D =>` arm, and a switch missing it gets CS8509.
 - Storage (⚑UN3): reference-type cases share one `object` field (no boxing: they are references already); each value-type
   case gets its own field. A union of only reference types is as small as a C# union.
+- A struct case declared in the same compilation with no instance fields (`NoFilter`, `Allowed`) stores nothing. A
+  type-parameter case (`Result<T> : IUnionCases<T, Error>`) gets a field of its own. A reference case refuses `null`
+  (`ArgumentNullException`) unless its type is annotated nullable (`string?`).
+- A `ToString()` you declare replaces the generated one; so does `Equals(X)` or `GetHashCode()` for the whole equality
+  group (`Equals`, `GetHashCode`, `==`, `!=`, `IEquatable<X>`).
 - Not generated: conversion operators (each case already converts through its constructor), `Match`/`Switch` helper
   methods (C# `switch` is the API), anything about what the cases mean.
 
@@ -91,29 +97,55 @@ public readonly partial struct Shape : IUnion, IEquatable<Shape>
 Choose `IUnionCases` when "not set" must be handled or refused (results, verdicts, fail-closed checks such as
 `AuthorizationVerdict`). Choose `IUnionCasesWithDefault` when `default` means something real (`Pristine`, `NoFilter`).
 On hand-written `[Union]` structs whose `HasValue` can be false YFU0001 is a warning, not an error, so the existing ones
-get the check without breaking builds before they move.
+get the check without breaking builds before they move; only structs declared in the same compilation are checked, since
+a referenced assembly's `HasValue` body is not visible. YFU0001 checks switch expressions (a switch statement that
+misses a case runs no branch and does not throw); an arm with `null`, `_`, `var x` or `… or null` handles "no case", an
+arm with `when` does not.
 
 Other diagnostics (all errors): **YFU0002** not a `readonly partial struct`, or it declares instance fields;
 **YFU0003** a marker on a C# `union` declaration, or `[Union]`/`IUnion` written by hand on a generated union;
 **YFU0004** a case listed twice or the union itself as a case; **YFU0005** (warning) two cases of the same JSON kind
-and no classifier (§5).
+and no classifier (§5), also through a library marker without `[UnionJsonClassifier]`; **YFU0007** (⚑UN15) an invalid
+JSON classifier: a type named by `[UnionJsonClassifier]` or `[JsonUnion(TypeClassifier = …)]` that is not a
+non-abstract `JsonTypeClassifierFactory` with a public parameterless constructor reachable from the union's assembly,
+the attribute on an interface that extends no core marker, a public marker with a non-public classifier, or two markers
+at the same level naming different classifiers (on the attribute when the marker is in the compilation, else on the
+union, which is still generated without a classifier); **YFU0006** (warning, ⚑UN9) a `JsonSerializerContext` lists a generated union, or a type with a
+property of one, and the compilation never uses that assembly's `GeneratedUnions` (checked at compilation end, so not
+live in the IDE; generic unions are not covered, as the resolver skips them).
+Generator diagnostics are reported on the source tree, so `#pragma warning disable` and `[SuppressMessage]` apply.
 
 ## 5. JSON (⚑UN5)
 
-System.Text.Json 11 treats every `IUnion` as a union contract (`JsonTypeInfoKind.Union`): generated unions serialize with
-no code of their own, by reflection, in a `JsonSerializerContext`, and under Native AOT. Checked 2026-12-04 with a
-hand-written struct of the generated shape (`dotnet publish -r win-x64`, 0 trim/AOT warnings).
+System.Text.Json 11 treats every `IUnion` as a union contract (`JsonTypeInfoKind.Union`). Checked 2026-12-04:
+
+- **Reflection** (`JsonSerializerOptions.Default`): a generated union serializes with no code of its own (checked with a
+  real generator).
+- **Source-generated contexts and Native AOT**: the JSON source generator runs beside the union generator and never sees
+  its output (§8), so a `[JsonSerializable(typeof(Shape))]` context treats the union as a plain object with no
+  properties and **writes `{}` without any warning** (checked with a real generator). The fix (⚑UN9): the union
+  generator also emits one `GeneratedUnions : IJsonTypeInfoResolver` per assembly, built on the public, AOT-safe
+  `JsonMetadataServices.CreateUnionInfo`, and the app puts it first:
+  `JsonTypeInfoResolver.Combine(GeneratedUnions.Default, AppJson.Default)`; the case types are listed in the app's
+  context. Checked: the union, and a record holding it, then write and read through the context, also published Native
+  AOT with 0 warnings (UN-P1). The resolver lives in a namespace named after the assembly (⚑UN13) and leaves out
+  generic unions and unions nested in a private type.
+  A hand-written union of the same shape needs none of this, because the JSON source generator sees it (also under
+  Native AOT, 0 warnings).
 
 | Union | Writing | Reading | The generator adds |
 |---|---|---|---|
 | cases differ in JSON kind (number, string, object…) | the active case, untagged | the built-in classifier picks the case by kind | nothing |
-| two cases of the same kind (two records: both objects) | works | fails ("ambiguous") | YFU0005: declare `[JsonUnion(TypeClassifier = …)]` yourself |
+| two cases of the same kind (two records: both objects) | works | fails ("ambiguous") | YFU0005: declare `[JsonUnion(TypeClassifier = …)]` yourself, or the marker names one with `[UnionJsonClassifier]` |
+| declared through a library marker with `[UnionJsonClassifier(typeof(C))]` | the active case | `C` picks the case | `[JsonUnion(TypeClassifier = typeof(C))]`, and `new C()` in `GeneratedUnions` |
 | `IUnionCases`, `default` | `null` | `null` → no case | nothing |
-| `IUnionCasesWithDefault<D, …>`, `default` | `null` (`D` writes `null` with its own converter) | `null` → `D` through core `DefaultCaseClassifier<D>` | `[JsonUnion(TypeClassifier = typeof(DefaultCaseClassifier<D>))]` |
+| `IUnionCasesWithDefault<D, …>` through a core or library marker, `default` | `null` (`D` writes `null` with its own converter) | `null` → `D` through core `DefaultCaseClassifier<D>` | `[JsonUnion(TypeClassifier = typeof(DefaultCaseClassifier<D>))]` |
 
 - Without the `null` converter `D` is written as `{}` and does not read back; with a converter of its own the built-in
   classifier treats `D` as any kind (SYSLIB1227), which is why the default case needs `DefaultCaseClassifier<D>`:
-  `null` → `D`, otherwise the built-in rules over the other cases.
+  `null` → `D`, any other value → the one case that reads that JSON kind (⚑UN12). It has rules of its own because the
+  built-in classifier's context cannot leave `D` out. A `D` without a converter competes for the object kind like any
+  other case (it writes `{}`).
 - A property never set reads back as `default`; `JsonIgnoreCondition.WhenWritingDefault` leaves it out when writing.
 - How System.Text.Json does it: one generic `JsonUnionConverter<T>` over metadata (case list, constructor and
   deconstructor delegates, classifier) that its source generator emits or reflection builds. YFex writes no converter.
@@ -130,12 +162,25 @@ public interface IFilterUnion<T1, T2> : IUnionCasesWithDefault<NoFilter, T1, T2>
 // an app
 public readonly partial struct SellerFilter : IFilterUnion<ActorFilter, ValueSet<ActorReference>>;
 // union generator → storage, constructors, TryGetValue, equality, NoFilter at tag 0
-// YFex.Filters.Generator → Matches, Resolve, Covers, text, [JsonUnion(TypeClassifier = typeof(FilterKeyClassifier))]
+// union generator → also [JsonUnion(TypeClassifier = typeof(FilterKeyClassifier))], named by IFilterUnion below
+// YFex.Filters.Generator → Matches, Resolve, Covers, text
 ```
 
 The union generator finds the core marker through the interface's base list, so any library marker works without the
-union generator knowing the library. When a library classifier is present, the union generator does not add
-`DefaultCaseClassifier<D>`.
+union generator knowing the library. JSON stays with the union generator (⚑UN14): `[JsonUnion]` cannot go on an
+interface, so a library marker names its classifier with core's `[UnionJsonClassifier]`, and the union generator emits
+`[JsonUnion]` and uses the same classifier in `GeneratedUnions`. A library generator writes no `[JsonUnion]`.
+
+```csharp
+[UnionJsonClassifier(typeof(FilterKeyClassifier))]
+public interface IFilterUnion<T1, T2> : IUnionCasesWithDefault<NoFilter, T1, T2>;
+```
+
+Which classifier a union gets (⚑UN16): a `[JsonUnion]` written on the declaration; else the nearest marker's
+`[UnionJsonClassifier]`, searched level by level from the union's base list, so intermediate marker interfaces work;
+else, for a default-case union, `DefaultCaseClassifier<D>`, whether its marker is a core or a library one; else
+System.Text.Json's built-in classifier, which YFU0005 checks. The classifier is public with a public parameterless
+constructor (YFU0007).
 
 ## 7. Which unions move (⚑UN7)
 
@@ -143,6 +188,25 @@ union generator knowing the library. When a library classifier is present, the u
 |---|---|
 | C# `union` declarations with record cases, always built with a case (results) | stay: boxing does not matter for references and `default` does not occur |
 | hand-written `[Union]` structs (about 30) | move when their file is next touched; their behaviour is equal by construction, tests stay |
-| new unions with value-type cases, a hot path or a meaningful `default` | generated from the start; hand-writing them is a review finding once UN-P1 ships |
+| new unions with value-type cases, a hot path or a meaningful `default` | generated from the start; hand-writing them is a review finding |
+| core's `Rate` | moved in UN-P2 (⚑UN17): keeps its own equality (the percentage value), `ToString` and `Kind`, because the generated ones differ, and an internal `RateClassifier` for its two object cases; reading `Rate` from JSON, which always failed, now works |
 
 Rules for agents and developers: yfex-csharp skill § Generated unions, and all-projects § Types.
+
+## 8. Generators do not see each other's output
+
+Roslyn runs every source generator once, side by side, over the code the developer wrote; none of them sees what another
+one adds, and no generator runs over generated code. What that means here (checked 2026-12-04 with a real generator):
+
+| Sees the generated union | Why |
+|---|---|
+| the C# compiler: `switch`, `is`, CS8509 on the `NoFilter` arm | generated files are compiled with the rest |
+| analyzers (YFU0001) | analyzers run on the finished compilation |
+| System.Text.Json by reflection | it reads the compiled type at run time |
+| **not** another source generator: the JSON source generator, `YFex.Filters.Generator` | they run in the same pass |
+
+- Two generators therefore read the same one-line declaration (the marker's case list) and each writes its own part;
+  `YFex.Filters.Generator` may write code that calls members the union generator writes (they compile together), but it
+  cannot inspect them.
+- Types generated in a referenced assembly are visible: they arrive as compiled metadata.
+- The JSON source generator is the one consumer that needs them at generation time, hence `GeneratedUnions` (§5, ⚑UN9).

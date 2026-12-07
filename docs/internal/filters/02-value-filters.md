@@ -348,5 +348,5 @@ Not for child **rows** with several fields: that is `Related<TFilter>` (04 §5).
 | list of scalars | `SetMatch<T>` | — |
 | child rows | `Related<TFilter>` (04 §5) | — |
 | actor stamp / actor reference | `ActorFilter` (YFex.Actors, 04 §1) | `ValueSet<ActorReference>` |
-| `TenancyPath` | `ScopeFilter` (04 §2) | — |
+| `TenancyPath` | `TenancyFilter` (04 §2) | — |
 | anything else | `EmptyMatch` | — |

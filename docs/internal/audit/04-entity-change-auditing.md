@@ -1,6 +1,6 @@
 # 04 — Entity change auditing (`[AuditChanges]`)
 
-"Who changed the price of this product from 10 to 12?" is the most frequent audit question (logging 09 §2.2). It needs **field-level
+"Who changed the price of this product from 10 to 12?" is the most frequent audit question (logging 09 section 2.2). It needs **field-level
 before/after** captured where the authoritative write happens, with no reflection and no per-member attributes.
 
 ## 1. Who knows "before" and "after"
@@ -189,7 +189,7 @@ before-image read entirely; the row's key and concurrency token still guard the 
 ### 3.3 What is not covered
 
 - **Raw SQL** (`connection.Execute("UPDATE PRODUTO SET …")`) is invisible to the generator. YFA0050 flags the obvious cases; the trigger
-  mode (§4) catches the rest when enabled. This is documented as pitfall 10 §2.4.
+  mode (§4) catches the rest when enabled. This is documented as pitfall 10 §2 item 2.4.
 - **Bulk updates** of audited entities through `IBulkWriter` are inserts only (`Created` targets); one entry per write call, continuation
   entries beyond the cap (§6).
 

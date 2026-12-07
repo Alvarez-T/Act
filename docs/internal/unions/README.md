@@ -1,12 +1,12 @@
 # Unions — generated non-boxing unions for the whole ecosystem — Design
 
-> Status: approved 2026-12-04 · prefix ⚑UN1–UN8 · open 3 · next UN-P1
+> Status: building 2026-12-04 · prefix ⚑UN1–UN18 · open 1 · next user
 > Kind: infrastructure · Repos: YFex · Origin: 2026-12-04, the filters design needed unions whose default is a real case, and the user chose a generator for the whole ecosystem
 
 ## Now
 
-- next: UN-P1 — core markers, `DefaultCaseClassifier<D>`, `YFex.Unions.Generator` with YFU0001–YFU0005
-- waiting on user: ⚑UN3, ⚑UN7, ⚑UN8
+- next: commit UN-P1 and UN-P2; later unions move when touched (⚑UN7), filters' in FL-P1
+- waiting on user: commit; ⚑UN18
 - incoming: ⚑UN1 ← ⚑FL70
 
 ## Goal
@@ -23,16 +23,16 @@ System.Text.Json's own union support, 01 §5).
 
 | File | Answers |
 |---|---|
-| [01-generated-unions.md](01-generated-unions.md) | why; what you write; what is generated; the two `default` policies and the analyzer; JSON; library members; which unions move |
+| [01-generated-unions.md](01-generated-unions.md) | why; what you write; what is generated; the two `default` policies and the analyzer; JSON; library members; which unions move; what other generators see |
 | [decisions.md](decisions.md) | every ⚑UN decision |
 | [log.md](log.md) | how the design came about, what was built, when |
 
 ## Phases
 
-| Phase | State | Builds | Done when |
-|---|---|---|---|
-| UN-P1 | planned | core markers `IUnionCases<…>`, `IUnionCasesWithDefault<D, …>`, `DefaultCaseClassifier<D>`; `YFex.Unions.Generator` (shape, equality, `ToString`, JSON attribute) and YFU0001–YFU0005; core references it | generator snapshot and diagnostic tests; a generated union and a hand-written twin behave the same (switch, `is`, CS8509, equality, JSON round trip); 0 B per construction and match; Native AOT JSON with 0 warnings |
-| UN-P2 | planned | core's `Rate` moved; filters' `DateFilter`, `InstantFilter` and `IFilterUnion` on it (filters FL-P1, FL-P2); other hand-written unions per ⚑UN7; after UN-P1 | each moved type keeps its tests green; no hand-written `[Union]` left in core |
+| Phase | State | Needs | Builds | Done when |
+|---|---|---|---|---|
+| UN-P1 | built 2026-12-04 | — | core markers `IUnionCases<…>`, `IUnionCasesWithDefault<D, …>`, `DefaultCaseClassifier<D>`; `YFex.Unions.Generator` (shape, equality, `ToString`, JSON attribute) and YFU0001–YFU0005; core references it | generator snapshot and diagnostic tests; a generated union and a hand-written twin behave the same (switch, `is`, CS8509, equality, JSON round trip); 0 B per construction and match; JSON by reflection and through `GeneratedUnions` in a source-generated context, Native AOT with 0 warnings |
+| UN-P2 | built 2026-12-04 | — | core `UnionJsonClassifierAttribute`, YFU0007 (⚑UN14, ⚑UN15); core's `Rate` moved (⚑UN17). Filters' `DateFilter`, `InstantFilter`, `IFilterUnion` come in filters FL-P1/FL-P2, other unions when touched (⚑UN7) | each moved type keeps its tests green; no hand-written `[Union]` left in core |
 
 ## Ecosystem fit
 

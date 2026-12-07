@@ -35,7 +35,7 @@ Projections that need another library live in that library (core holds types, li
 | `EmptyMatch` | closed | closed | closed | trivial |
 | `FlagsMatch<TEnum>` | closed (merge masks) | any-of | — | mask containment |
 | `SetMatch<T>` | `TryIntersect` | — | contains none ↔ contains any | subset rules |
-| `Period`, `Aging`, `ActorFilter`, `ScopeFilter`, `HierarchyFilter` | after resolution | after resolution | after resolution | after resolution (`ValidUntil` limits reuse) |
+| `Period`, `Aging`, `ActorFilter`, `TenancyFilter`, `HierarchyFilter` | after resolution | after resolution | after resolution | after resolution (`ValidUntil` limits reuse) |
 | `WeekdaySet` | closed | closed | closed | mask |
 | `TimeWindow` | `TryIntersect` (two wrapping windows may give two pieces) | — | → wrapped window | arc containment |
 | `Related<T>` | `TryIntersect` (same quantifier, child records intersected) | — | Any ↔ None | child record covers |
@@ -130,7 +130,7 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 | `Period` | `"today"`, `{ "this": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "year" }` |
 | `Aging` | `{ "olderThan": { "days": 90 } }` |
 | `ActorFilter` | `"me"`, `"team"`, `{ "kinds": ["Job"] }`, `{ "in": ["user:…"] }` |
-| `ScopeFilter` | `"mine"`, `{ "upTo": 1 }`, `{ "in": ["0=acme/1=sul"], "below": true }` |
+| `TenancyFilter` | `"mine"`, `{ "upTo": 1 }`, `{ "in": ["0=acme/1=sul"], "below": true }` |
 | `Related<T>` | `{ "any": { …child record… } }`, `{ "none": {…} }`, `{ "count": { ">": 10 } }` |
 | empties on any type | `"empty": true` (include), `"empty": "only"`, `"empty": false` (exclude, the default for a restricting filter) |
 

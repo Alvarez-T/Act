@@ -4,91 +4,82 @@ Part of the [filter value types design](README.md).
 
 ## 1. `ActorFilter` — me, my team, anyone, these people (YFex.Actors, ⚑FL33, ⚑FL34)
 
-**What.** Who did or owns something, relative to who asks. Lives in **YFex.Actors**, beside `ActorIdentity`,
-`ActorReference` and `ActorStamp` (core cannot name them), and resolves the caller from `ActorContext`: the owner reads
-its own ambient value, so nobody else touches Actors' state.
+Owned by YFex.Actors: the shape is [⚑AC19](../actors/README.md) (`ActorFilter`) and [⚑AC20](../actors/README.md)
+(`IActorTeams`), built in actors phase AC5. What this design relies on:
 
 ```csharp
-public readonly struct ActorFilter : IContextualFilter<ActorFilter, ValueSet<ActorReference>>
-{
-    public static ActorFilter Anyone { get; }        // no filter
-    public static ActorFilter Me { get; }            // the effective actor (ActorScope.Actor), not the real one
-    public static ActorFilter NotMe { get; }
-    public static ActorFilter MyTeam { get; }        // needs a team source (⚑FL34)
-    public static ActorFilter Unassigned { get; }    // the empties bit: no actor
-    public static ActorFilter Kinds(params ReadOnlySpan<ActorKind> kinds);   // "done by jobs", "done by AI agents"
-    public static ActorFilter Specific(params ReadOnlySpan<ActorReference> actors);
-    public ValueSet<ActorReference> Resolve(in ActorScope caller, IActorTeams? teams);
-}
-```
-
-```csharp
-// before: each screen fills "SellerId = currentUser.Id" itself, and "my team" is a hand-made list per app
+// before: each screen fills "SellerId = currentUser.Id" itself
 var mine = await TaskQueries.Search(new(AssigneeId: session.UserId)).Send(ct);
-
-// after: the filter says "me"; a saved view "My open tasks" works for whoever opens it
+// after: a saved view "My open tasks" works for whoever opens it
 var mine = await TaskQueries.Search(new() { Assignee = ActorFilter.Me, Status = TaskStatus.Open }).Send(ct);
 ```
 
-- **"Me" under impersonation** is the effective actor (support acting as João sees João's tasks); the real actor is what
-  the audit records. Decided in ⚑FL33.
-- **"My team"** needs to know who belongs to the caller's team. YFex.Actors has no such concept; teams come from
-  Authorization groups or from the app's organisation. Proposal: a small contract `IActorTeams` in YFex.Actors
-  (`ValueTask<ValueSet<ActorReference>> MembersOf(ActorIdentity, CancellationToken)`) with sources in Authorization and
-  the app (request to Actors, README#requests). Without a source, `MyTeam` is a violation (`filter.actor.no-teams`), never
-  "everyone".
-- Text `me`, `!me`, `team`, `unassigned`, `kind:job,agent`, or actor references; JSON `"me"`, `{ "kinds": ["Job"] }`,
-  `{ "in": ["user:8f3a…@0=farmaviva"] }`; sentence "assigned to me". SQL after resolution: `ValueSet<ActorReference>` over
-  the stamp column (its storage form is the AC3 stamp convention of YFex.Data). UI: `YActorFilterEditor` (Me, My team,
-  Anyone, people picker with names from `IActorDirectory`).
-- Union with app ids when a field stores a user id rather than an actor: `public union PartyFilter(ActorFilter, ValueSet<UserId>);`.
+- It implements core `IContextualFilter<ActorFilter, ValueSet<ActorReference>>`, so records, access filters (§3),
+  text/JSON and the SQL bridge treat it like any filter after resolution.
+- App union when a field stores a user id rather than an actor: `public union PartyFilter(ActorFilter, ValueSet<UserId>);`.
 
-## 2. `ScopeFilter` — this store, my region, this store and below (core + Tenancy, ⚑FL35)
+## 2. `TenancyFilter` — this store, my region, this store and below (core + Tenancy, ⚑FL35)
 
 **What.** Where in the tenancy tree, relative to the caller's home `TenancyPath`. The type is core (it names only
 `TenancyPath`); resolving rank names ("region") and the caller's home is YFex.Tenancy's job.
 
 ```csharp
-public readonly struct ScopeFilter : IContextualFilter<ScopeFilter, ResolvedScope>
+public readonly struct TenancyFilter : IContextualFilter<TenancyFilter, TenancyPathSet>
 {
-    public static ScopeFilter Anywhere { get; }
-    public static ScopeFilter Mine { get; }                       // exactly the caller's home
-    public static ScopeFilter MineAndBelow { get; }               // the caller's home and every level under it
-    public static ScopeFilter UpTo(byte rank);                    // "my region": the caller's path cut at rank, and below
-    public static ScopeFilter Specific(params ReadOnlySpan<TenancyPath> paths);   // each with or without descendants
-    public ResolvedScope Resolve(in TenancyPath callerHome);
+    public static TenancyFilter Anywhere { get; }
+    public static TenancyFilter Mine { get; }                       // exactly the caller's home
+    public static TenancyFilter MineAndBelow { get; }               // the caller's home and every level under it
+    public static TenancyFilter UpTo(byte rank);                    // "my region": the caller's path cut at rank, and below
+    public static TenancyFilter Specific(params ReadOnlySpan<TenancyPath> paths);   // each with or without descendants
+    public TenancyPathSet Resolve(in TenancyPath callerHome);
 }
 
-new SalesSearch(Place: ScopeFilter.UpTo(TenantRanks.Region));    // rank symbol generated by the app's Tenancy setup
+new SalesSearch(Place: TenancyFilter.UpTo(TenantRanks.Region));    // rank symbol generated by the app's Tenancy setup
 ```
 
 In memory: `TenancyPath.IsWithin` (exists). SQL: `path = @p` or `path LIKE @p || '/%' ESCAPE …` (the TenancyPath grammar
 escapes `%` and `/` in values but not `_`, so the bridge escapes `_` for `LIKE`). Text `mine`, `mine+below`, `upto:1`,
 `0=acme/1=sul+below`; JSON `"mine"`, `{ "upTo": 1 }`, `{ "in": ["0=acme/1=sul"], "below": true }`. UI: the scope tree with
-"include below". App union: `public union PlaceFilter(ScopeFilter, ValueSet<StoreId>, HierarchyFilter<StoreId>);`.
+"include below". App union: `public union PlaceFilter(TenancyFilter, ValueSet<StoreId>, HierarchyFilter<StoreId>);`.
 
-## 3. Mandatory filters: what the caller may see (⚑FL36)
+## 3. Access filters: what the caller may see (⚑FL36)
 
 A context-relative filter is also how a **permission** reads: "a store manager sees their store and below" is
-`ScopeFilter.MineAndBelow`; "a seller sees their own sales" is `ActorFilter.Me`. The user's filter and the permission
-filter **intersect**; they are never two `Where` calls a developer might forget, and an empty intersection never reaches
-the database.
+`TenancyFilter.MineAndBelow`; "a seller sees their own sales" is `ActorFilter.Me`. An access filter is applied on every
+call: the caller may narrow it, never remove or widen it. The user's filter and the access filter **intersect**; they are
+never two `Where` calls a developer might forget, and an empty intersection never reaches the database.
+
+The verb is `FilterByAccess` (proposed; `Mandatory` was unclear, `Limit` clashes with `Limits<T>` and numeric limits).
+`a` is the caller's **access**, one per request, built by YFex.Authorization (permissions, numeric limits such as an
+approval ceiling) and YFex.Tenancy (visible tenancy); the app does not define it per query.
 
 ```csharp
-// declared once, in the query configuration (Cqrs), not in each handler
+// once per row type: every query whose rows are SaleRow gets it (a new query cannot forget it)
+b.Rows<SaleRow>()
+    .FilterByAccess(r => r.Place, a => a.VisibleTenancy);
+
+// per query, added to the row type's
 b.Query<SalesSearch, PagedList<SaleRow>>()
-    .Mandatory(q => q.Place, access => access.VisibleScope)       // ScopeFilter from Authorization/Tenancy
-    .Mandatory(q => q.Seller, access => access.CanSeeOthers ? ActorFilter.Anyone : ActorFilter.Me);
+    .FilterByAccess(q => q.Seller,   a => a.Has(Sales.ViewAll) ? ActorFilter.Anyone : ActorFilter.Me)
+    .FilterByAccess(q => q.Date,     a => a.Has(Sales.ViewHistory) ? Period.Unrestricted : Period.LastDays(90))
+    .FilterByAccess(q => q.Discount, a => ValueRange.AtMost(a.Limit(Sales.DiscountApproval)))
+    .FilterByAccess(q => q.Status,   a => a.Has(Sales.ViewDrafts) ? default : ValueSet.NotIn(SaleStatus.Draft));
 
 // what the Cqrs pipeline does before the handler runs (generated, no reflection)
-q = q with { Place = q.Place & visibleScope };                    // null & scope == scope (01 §5)
-if (q.AllowsNothing) return PagedList<SaleRow>.From([], 0, q.Page, q.PageSize);   // AllowsNothing: generated over every filter parameter
+q = q with { Place = q.Place & access.VisibleTenancy, Seller = q.Seller & …, Date = q.Date & …, … };
+if (q.AllowsNothing) return PagedList<SaleRow>.From([], 0, q.Page, q.PageSize);   // AllowsNothing: over every filter parameter
 ```
 
+A seller with no extra rights asks `new SalesSearch(Total: ValueRange.AtLeast(1000), Date: Period.ThisYear)`; the handler
+receives Place = their store, Seller = Me, Date = this year ∩ last 90 days, Status = not Draft, Total ≥ 1000 (untouched:
+parameters without an access filter pass as sent).
+
 - The handler receives the narrowed query and stays one line per filter.
-- Row-level security in YFex.Data (`ROW-LEVEL-SECURITY.md`, `RowSecurityKey`) stays the floor: mandatory filters make
+- Row-level security in YFex.Data (`ROW-LEVEL-SECURITY.md`, `RowSecurityKey`) stays the floor: access filters make
   results smaller and explainable; RLS makes a missing filter harmless.
 - "Why isn't this row shown?" says "outside what you may see" without naming the rule (06 §5).
+- The caller's effective limits are readable (`SalesSearch.LimitsFor(caller)`): locked chips in the UI, a per-caller AI
+  tool schema.
 
 ## 4. `HierarchyFilter<T>` — a node, with or without what is under it (⚑FL37)
 
@@ -155,7 +146,7 @@ Generated on each `partial` filter record:
 | `WhyReport Explain(in TRow row, …)` | per parameter: kept or why not, as core `WhyReport` items (06 §5) |
 | `bool AllowsNothing` | any parameter allows nothing → the whole query is empty (short-circuit, §3) |
 | `bool Covers(in TSelf other)` | every parameter covers the other's (narrowing without a round trip, 05 §2.3) |
-| `TSelf Intersect(in TSelf other)` | parameter by parameter (mandatory filters, §3) |
+| `TSelf Intersect(in TSelf other)` | parameter by parameter (access filters, §3) |
 | `void AppendTo(ref StableHash64)` | canonical hash of all parameters (cache keys, saved views, audit) |
 | `static TSelf FromView(ViewSpec view, out ViewSpec leftovers)`, `ViewSpec ToView()` | the `ViewSpec` translator (05 §6) |
 | `static FilterShape Shape` | which parameter filters which field with which filter type (catalog, UI form, AI schema) |
@@ -197,12 +188,13 @@ The same generator writes the body of filter unions the app declares (03 §6.1).
 Result shaping, not a field filter: a reserved parameter name `Top`.
 
 ```csharp
-public readonly record struct TopN(int Count, FieldPath By, SortDirection Direction = SortDirection.Descending, bool WithTies = false);
+public readonly record struct TopN<TRow>(int Count, FieldPath<TRow> By, SortDirection Direction = SortDirection.Descending, bool WithTies = false);
 
 new SalesSearch(Top: new(10, SaleRow.Fields.Total));              // the 10 largest sales
+new SalesSearch(Top: new(10, CustomerRow.Fields.Credit));         // compile error: not a SaleRow field
 ```
 
-`By` is a core `FieldPath` taken from the row's generated field symbol (no field-name string; Validation's `FieldId` is not
+`By` is a typed core `FieldPath<TRow>` taken from the row's generated field symbol (⚑FL73) (no field-name string; Validation's `FieldId` is not
 nameable from core); text `10:-Total` (minus = descending), JSON `{ "count": 10,
 "by": "Total", "descending": true }` with `by` parsed against the row shape at the boundary (unknown = violation). SQL:
 `ORDER BY … FETCH FIRST @n ROWS [WITH TIES]` through the dialect (SQL Server `TOP (n) WITH TIES`, SQLite with `RANK()`;
@@ -224,7 +216,9 @@ query ever accepts it.
 - **`GeoArea` waits** (⚑FL40). It needs a core coordinate type; `GeoPosition(double Latitude, double Longitude)` already
   exists inside YFex.Devices' NMEA parser and is the candidate to move to core. `GeoArea` = circle (center + `Length`
   radius) | box | polygon; in memory with haversine; SQL with spatial types where present (PostGIS, SQL Server
-  `geography`), otherwise a box prefilter plus the in-memory check. Later phase.
+  `geography`), otherwise a box prefilter plus the in-memory check. Later phase. The geography design proposes the
+  core types (`GeoPoint`, `GeoArea` in core `YFex.Geography`) and the SQL and in-memory rules (⚑FL72,
+  [geography 05 §3](../geography/05-core-types-and-filters.md)).
 
 ## 10. The handler shape that unlocks most of 06 (⚑FL43)
 
@@ -244,5 +238,68 @@ public sealed class SearchSales(SalesDb db) : IFilteredSource<SalesSearch, SaleR
 // paging, PagedList, facets, buckets, totals, top N, export: generic over Filter(), in Cqrs / Datasets
 ```
 
-`FilterContext` bundles what resolution needs (calendar, caller scope; the actor is read by YFex.Actors itself). A handler
-that cannot express its read as one filtered source keeps the plain `IQuery` handler and loses only these extras.
+The handler is not tied to EF. `Filter` returns a `RowSource<TRow>`, one of three kinds, and every generic feature
+(page, count, facets, buckets, totals, top N, export) is written once per kind:
+
+| Kind | Built from | Paging and count | Facets |
+|---|---|---|---|
+| LINQ | `IQueryable<TRow>` (EF or another provider) | `Skip/Take`, `Count()` | `GroupBy` |
+| raw SQL | `SqlQueryBuilder` + `.Filter(…)` (05 §3.2) and a row reader | the dialect's `OFFSET/FETCH` around it, `SELECT COUNT(*) FROM (…)` | `SELECT f, COUNT(*) FROM (…) GROUP BY f` |
+| in memory | `IEnumerable<TRow>` or a `RowView` (08) | in memory | in memory |
+
+`FilterContext` bundles what resolution needs (calendar, caller tenancy; the actor is read by YFex.Actors itself). A
+handler that cannot express its read as one filtered source keeps the plain `IQuery` handler and loses only these extras.
+
+Who is who: the query record (`SalesSearch`) is the contract and does not change; the **handler** implements
+`IFilteredSource<SalesSearch, SaleRow>` instead of `IQueryHandler<SalesSearch, PagedList<SaleRow>>`; Cqrs supplies run,
+page and return.
+
+### 10.1 Running without filters
+
+`new SalesSearch()` sends no filter (every parameter's default is `Unrestricted`, 01 §5.1). What is configured by default
+still applies on every call, in this order, whether the query came with filters or not:
+
+| Applied | From |
+|---|---|
+| access filters of the row type and of the query (§3) | Authorization, Tenancy |
+| parameter defaults declared on the record (`init` initializer, 01 §5.1), e.g. `Status = Active` | the record |
+| tenancy and actor of the call (`ActorContext`, run-as = effective actor) | Actors, Tenancy |
+| row-level security | YFex.Data |
+
+Server code that really needs every row runs under a system actor whose access is unrestricted, never by skipping the
+pipeline.
+
+### 10.2 Parameters only some callers may set (⚑FL74)
+
+Some filters must not be offered to every caller: `IncludeDeleted` and `IncludeArchived` (sync jobs, support), `Ids` with
+50 000 keys (a batch job, one library loading the rows another refers to), `ImportBatch` (technical fields). The query
+stays **one contract**; who may set a parameter is configuration beside the access filters:
+
+```csharp
+b.Query<SalesSearch, PagedList<SaleRow>>()
+    .SettableBy(q => q.IncludeDeleted, a => a.InProcess || a.Has(Support.ViewDeleted))
+    .SettableBy(q => q.Ids,            a => a.InProcess);           // in process = the call did not cross RPC/HTTP
+```
+
+- A caller who may not set it does not see it: the RPC/JSON boundary rejects a value (`filter.not-allowed`); that caller's
+  `FilterShape`, AI tool schema and `ViewSpec` translator leave it out.
+- In-process callers (handlers, jobs, other libraries) set it as any parameter.
+- A **separate query** is still right when the purpose or result differs (a sync feed with tombstones and a cursor, a
+  batch export); both may share one `IFilteredSource` row source.
+
+### 10.3 A filtered source is still a query handler
+
+Cqrs registers an `IFilteredSource<TQuery, TRow>` as the query's handler through a generic adapter, so every stage of the
+dispatcher (authorization, validation, the `IHandlerInvoker` decorator, cache, timeout, logging) runs around it as around
+any handler: an event after each call, metrics or a cache are added the same way as elsewhere, with no filter-specific
+hook. A handler that needs its own last step implements `IQueryHandler<TQuery, PagedList<TRow>>` as well and calls the
+generic paging on its own source (`await Filter(q, ctx).Page(q, ct)`), then does what it needs.
+
+### 10.4 Testing access filters and filters without a database
+
+`FilterPreview` (YFex.Filters.Cqrs) runs stages 1–4 of a query for a given caller and returns what would be sent: the
+effective filter record after access filters, its sentence (05 §5.2), the reason for each change ("Seller: me — no
+Sales.ViewAll") and, for SQL sources, the SQL text with its parameters. No handler runs, no database is read. Uses:
+unit tests of `.FilterByAccess` and `.SettableBy` per role, the configuration screen ("what does a cashier see?"), and an
+AI tool that checks a filter before running it.
+

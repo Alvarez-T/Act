@@ -1,0 +1,195 @@
+# 15 — Overview: layers, projects, core types, constraints
+
+**Normative vs sketch:** type names, member names and signatures in code blocks are **normative**
+unless the block is marked `// (sketch)`. Comments inside code explain *how it works* — keep them
+(adapted) as XML docs when implementing.
+
+## 1. Why this exists
+
+Today the ecosystem has **four unrelated validation result types** and a half-built, unused
+validation seed inside YFex.State (details: [01-current-state-and-migration.md](01-current-state-and-migration.md)).
+At the same time, business modules (sales, fiscal, finance) need **rule enforcement**, not just
+field validation: *"which discount rules apply to this sale, which installment limits, what needs a
+manager, and exactly what was applied"*.
+
+This design delivers one reusable foundation for both, usable by UI (Avalonia via YFex.State) and
+server (YFex.Cqrs / YFex.Messaging), AOT-ready, reflection-free and allocation-conscious.
+
+## 2. The mental model — three layers, two principles
+
+| Layer | Question | Example | Owner |
+|---|---|---|---|
+| **1. Shape validation** | Is the input well-formed? | Name 2–80 chars, document is a valid CPF/CNPJ, installments 1–48 | **YFex.Validation** (generated, pure, sync; runs on client *and* server) |
+| **2. Rule enforcement** | Which business rules apply here, and what do they allow/require/adjust? | Credit card ≥ R$1000 → max 12x; Gold → 5% stackable up to 20%; seller discount > 5% → manager approval | **YFex.Rules** (evaluates a typed **Situation**) |
+| **3. Domain invariants** | Can this aggregate make this state change? | Cannot refund more than paid | Domain model / handler (`Result`) — **not** this library |
+
+**Principle A — gather async, decide sync.** Everything that needs I/O (customer tier, stock, rule
+tables, the logged-in actor) is loaded *before* evaluation into an immutable **Situation**. The rules
+engine is pure, synchronous and deterministic → testable, cacheable, replayable (offline), cheap
+enough for every UI change.
+
+**Principle B — rules produce constraints; validation checks values against them.** An installment
+rule doesn't answer "valid/invalid"; it outputs *"Installments ≤ 6, installment ≥ R$50"*. The UI
+uses that to configure the picker; the server checks the command against the same output. Static
+constraints (attributes/fluent) and dynamic constraints (rules) reach controls through **one
+channel** (`IValidationSource`), so auto-binding handles both.
+
+## 3. Projects
+
+```
+YFex.Validation/
+  YFex.Validation              runtime core (refs YFex core only)
+  YFex.Validation.Generator    netstandard2.0 incremental generator (bundled as analyzer of YFex.Validation)
+  YFex.Rules                   rules engine (refs YFex core for Money/Percentual/EnumCode + YFex.Validation)
+  YFex.Rules.Generator         netstandard2.0 generator (bundled as analyzer of YFex.Rules)
+  YFex.Rules.Dynamic           runtime-authored rules: JSON spec → type-checked → postfix program; functions (built-in, [RuleFunctions], contracts);
+                               authoring catalog + spec JSON Schema for editors/AI (→ Rules, Persistence)
+  YFex.Rules.Admin             RuleAdmin module: publish/history/what-if/approvals, publish pipeline, client sync + device cache (→ Rules, Cqrs, Messaging.Rpc)
+  YFex.Rules.Data              SQL IRuleStore over YFex.Data (C:\Dev\YFex\YFex.Data) — SQLite/Postgres/SQL Server/Oracle
+  YFex.Validation.Testing      assertion helpers + rule scenario helpers
+  YFex.Validation.Tests / YFex.Rules.Tests / *.Generator.Tests
+YFex.Cqrs/
+  YFex.Cqrs.FluentValidation   optional adapter (the ONLY place FluentValidation is referenced)
+YFex/src/YFex/                 (existing YFex core) — receives the reusable base types listed below
+```
+
+Thin integrations live **inside the owning libraries** (no extra packages):
+YFex.State (+Generator, +Mvvm), YFex.Cqrs, YFex.Messaging.Rpc, YFex.Avalonia (YFex.UI repo).
+
+**Why not one project per scenario (UI / server / …):** each integration is a few hundred lines that
+needs internals of the owning library (State's setter pipeline, Cqrs's dispatch pipeline); separate
+adapter packages would only create a diamond of tiny packages. The real split is **validation vs
+rules**: validation is small, hot-path and used by everyone; rules are bigger, versioned, data-driven
+and only needed by business modules. Separate projects exist only where a dependency must stay
+optional (FluentValidation adapter, Dynamic rules) or a generator is required.
+
+**Dependency layers** (extends the table in `YFex/CLAUDE.md`):
+
+```
+Layer 0   : YFex (core)                           ecosystem base types (Money, Percentual, RawValue, FieldPath, …)
+Layer 0.5 : YFex.Validation (→ YFex core)         must NOT reference YFex.State/Cqrs/Rules
+Layer 1   : YFex.Rules (YFex + YFex.Validation), YFex.State (→ YFex.Validation), YFex.UI.Abstractions
+Layer 1.5 : YFex.Rules.Dynamic
+Layer 2   : YFex.Cqrs (→ YFex.Validation, YFex.Rules), YFex.State.Mvvm …
+UI repo   : YFex.Avalonia (→ YFex.Validation, YFex.Rules)
+```
+
+## 4. What lives in YFex core (D20)
+
+YFex core (`YFex/src/YFex`, `net11.0`, AOT-compatible) is the home of the ecosystem's **base types**.
+Every library in this design may reference it. **Rule:** a type goes to core when it is useful
+beyond validation/rules (Composer, Capabilities/AI, Persistence, Xml, UI, Finance/Fiscal…); types
+whose meaning is validation- or rules-specific stay in YFex.Validation / YFex.Rules.
+
+**New types added to YFex core by this work** (Phase 1 creates them there):
+
+| Type | Namespace | Why core | Defined in |
+|---|---|---|---|
+| `ValueKind`, `RawValue` (+ `Payload16`) | `YFex` | non-boxing scalar for any boundary: rule args, situation schema, decision tables, Composer slots/field types (`RawType` + `FieldConstraints`), AI tool I/O | 02 §1.1 |
+| `FieldPath`, `IndexPath` | `YFex` | member path with indices into an object graph: violations, Composer bindings, Xml/fiscal paths, UI | 02 §2 |
+| `Limits<T>` | `YFex` | inclusive [Min, Max] pair (guards, input limits, facets) | 04 §3.2 |
+| `OptionSet` | `YFex` | compact set of discrete values (bitset ≤ 64, else array): allowed options, enum facets, filters | 02 §7 |
+| `Rate` ([Union] `PercentRate(Percentual)` \| `FixedRate(Money)`) | `YFex` | "percent or amount" used by discounts, fees, interest, commissions (Finance/Payment/Fiscal) | 04 §5 |
+| `RoundingPolicy` | `YFex` | money rounding rules (decimals + `MidpointRounding`) shared by Rules, Finance, Fiscal | 04 §4 |
+| `StableHash64` | `YFex.Helpers` | deterministic 64-bit hash (own XxHash64-style implementation — **no** `System.IO.Hashing` package) for fingerprints, cache keys, situation hashes | 04 §8 |
+| `IMessageSource`, `IMessageCatalog`, `MessageCatalog` (code + `RawValue` args → text) | `YFex.Localization` | message catalogs are needed by any library that shows coded messages (Cqrs errors, notifications, Composer, receipts), not only validation | 10 §2 |
+
+**Existing YFex core types this design reuses** (do not re-create):
+
+| Existing | Used for |
+|---|---|
+| `Money`, `Percentual` (`namespace YFex`), `Quantity`, `Mass`, `Length` | `RawValue` kinds, bounds, adjustments, cells — `RawValue.From(Money)` etc. live directly on `RawValue` |
+| `YFex.Extensions.EnumExtensions` / `EnumCodeAttribute` (`GetCode`/`FromCode`/`GetCodeMap`) | `ValueKind.EnumCode`, schema enum options, stable wire codes |
+| `YFex.Collections.RefArrayPoolBufferWriter<T>` / `ArrayPoolBufferWriter<T>` / `IBuffer<T>` | `Situation.WriteTo` buffers, serialization payloads |
+| `YFex.Guard` | argument checks in public APIs |
+| `YFex.Helpers.HashHelpers` | sizing of any custom hash tables |
+
+Stays **out** of core (validation/rules meaning only): `RuleCode`, `Severity`, `Violation`,
+`ViolationWriter`/`Collector`/`List`, `ValidationResult`, `FieldConstraints`, `IValidationSource`,
+all rule-engine types. (`FieldConstraints` depends on `OptionSet`/`RawValue` from core.)
+
+## 5. Hard constraints (apply to every file)
+
+1. **AOT & trimming:** `IsAotCompatible=true`, `EnableTrimAnalyzer=true`. No reflection
+   (`GetCustomAttributes`, `Activator`, `MakeGenericType`), no `Expression<>`/`Expression.Compile`,
+   no `dynamic`. All metadata comes from generators.
+2. **Unions:** use the **`[Union]` attribute + `IUnion` tagged struct** pattern (as in
+   `YFex.Cqrs/src/YFex.Cqrs/Result.cs`, `QueueableResult.cs`), **not** the native `union` keyword
+   (it stores cases as `object` → boxes value-type cases). Pattern:
+
+   ```csharp
+   [Union]
+   public readonly struct Verdict : IUnion
+   {
+       private readonly ViolationList _violations;   // payload fields, one per distinct payload
+       private readonly ApprovalRequest _approval;
+       private readonly byte _tag;                    // 0 = none, 1..n = case
+
+       public object? Value => _tag switch { … };     // required by IUnion; BOXES — never call it in library code
+       public bool HasValue => _tag != 0;
+       public VerdictKind Kind => (VerdictKind)_tag;   // cheap switch without pattern matching
+       public bool TryGetValue(out Allowed v)  { … }   // one overload per case → the compiler uses these for
+       public bool TryGetValue(out Denied v)   { … }   // non-boxing pattern matching: `v switch { Allowed a => … }`
+   }
+   ```
+   Every case must be a **distinct type** (wrap payloads: `Warned(ViolationList)` and
+   `Denied(ViolationList)` are two different structs), otherwise `TryGetValue` overloads collide.
+3. **Spans & own types:** text rules take `ReadOnlySpan<char>`; prefer `SearchValues<char>`,
+   `Ascii.*`, `[InlineArray]`, `ArrayPool<T>`, own struct enumerators. **No LINQ in library code**
+   (tests may use it).
+4. **`unsafe`** only where it measurably pays: `delegate*` validation slots (09), bitset scanning (04).
+5. **No new third-party dependencies.** Allowed references: BCL, YFex core (whatever it already
+   brings), and the YFex libraries named in each file. Existing libraries are *inspiration only* (11).
+   FluentValidation only inside `YFex.Cqrs.FluentValidation`. When a base type is reusable, add it to
+   YFex core instead of duplicating it (D20).
+6. **Generators:** `netstandard2.0`, `LangVersion 12`, `Microsoft.CodeAnalysis.CSharp 4.11.0` pinned
+   (copy `YFex.State.Generator.csproj`), incremental (`ForAttributeWithMetadataName`, equatable
+   models, `EquatableArray`), bundled into the runtime package via `OutputItemType="Analyzer"`.
+7. **Runtime projects:** `net11.0`, `LangVersion preview`, `Nullable enable`, `AllowUnsafeBlocks`
+   (copy `YFex.State.csproj`).
+8. **YFex conventions (from `YFex/CLAUDE.md`):** `[Observable]` on **partial properties**;
+   CQRS messages carry only marker interfaces and **configuration lives in
+   `IAggregateConfiguration<T>`** — so for commands/queries, validation is declared with the fluent
+   API by default (attributes on messages are supported but not the convention, see D14).
+
+## 6. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Violation** | One failed check: `FieldPath` + `RuleCode` + `Severity` + up to 2 args + origin. |
+| **RuleCode** | Stable, namespaced string id of a check or rule (`"len"`, `"br.document"`, `"sale.discount.cap"`, `"nfe.539"`). Persisted, sent over the wire, used as message key. |
+| **FieldPath** | Where a violation belongs: a constant template (`"Lines[].Quantity"`) + indices (`[3]`) — no string concatenation. |
+| **Shape rule** | Pure, sync, per-field or per-object check declared by attribute/fluent (layer 1). |
+| **Invariant** | Cross-field shape rule (`[Invariant]` method). Still layer 1 — not a domain invariant. |
+| **Context rule** | Async server-side check that needs I/O (unique email, stock). `IContextRule<T>`. |
+| **Situation** | Immutable struct snapshot that business rules evaluate (layer 2). |
+| **Directive** | What a business rule outputs (Deny, Warn, Limit, Grant, Adjust, RequireApproval). |
+| **Decision** | The resolved result of evaluating a rule set on a Situation: verdict, limits, options, adjustments, totals, fingerprint, trace. |
+| **Stage** | Ordered phase of evaluation (Items → Subtotal → Payment → Limits). Each stage's base is the running total left by the previous one. |
+| **Group** | Set of rules competing for the same thing, with a **resolution strategy** (Exclusive, Stack, MostRestrictive, First…). |
+| **Hit policy** | How a decision table picks rows (First, Unique, Priority, Collect…) — DMN vocabulary. |
+| **Layer / EditScope** | Who defines/overrides a rule: Code (sealed), Tenant, Store, User discretion. |
+| **Guardrail** | Sealed limit that editable rules/rows cannot exceed (checked at publish and at evaluation). |
+| **Fingerprint** | 64-bit hash of a Decision's outcome. Equality check only ("same decision?"). |
+| **Trace** | Opt-in record of why: applied/skipped/superseded/capped rules with reasons. |
+| **AppliedAdjustment** | Always-recorded line of "this rule (code+version+layer) adjusted this target by this amount from this base". Persisted with the sale. |
+| **Constraint / FieldConstraints** | Machine-readable limits for a field (required, lengths, bounds, options) used by UI controls. |
+| **IValidationSource** | UI-neutral interface a VM exposes: constraints + violations per path + touch notifications. |
+| **Profile** | Named strictness level for `[ValidatesAs]` (e.g. `"draft"` vs `"final"`). |
+
+## 7. Proposals made while writing the design (P1–P9)
+
+Proposed while writing the design and confirmed later; each now lives in the ⚑D row that answered it (P1, P4, P5 →
+⚑D21; P2 → ⚑D23; P3 → ⚑D20; P6 → ⚑D22; P7 → ⚑D24; P8 → ⚑D31; P9 → ⚑D32). The part files cite those rows.
+
+| # | Proposal | Why |
+|---|---|---|
+| P1 → ⚑D21 | Validation value-rule contracts are `IValueRule<T>` / `ITextRule` and the attribute is `[ValidateWith<T>]` (the conversation used `[Rule<T>]`/`IRule<T>`). | `IRule<TSituation>` + `[Rule("code")]` belong to YFex.Rules; same names would collide. `[ValidateWith]` also continues the existing State name. |
+| P2 → ⚑D23 | Fluent method is `.Validation(v => …)` (conversation used `.Rules(r => …)`). | Avoids confusion with YFex.Rules / `.Enforce(ruleSet)`. |
+| P3 → ⚑D20 | *Resolved by D20:* `RawValue`/`ValueKind` live in **YFex core**; Composer reuses them. | — |
+| P4 → ⚑D21 | Severity has 3 levels (Info, Warning, Error); "needs approval" is a Directive, not a severity. | Keeps severity orthogonal; fiscal `Blocking→Error`, `Alarm→Warning`. |
+| P5 → ⚑D21 | Required-from-nullability inference is **off** by default (MSBuild `YFexValidationInferRequired=true` to enable). | Empty string ≠ null surprises. |
+| P6 → ⚑D22 | Generators coordinate via `partial void` hooks (State emits declaration + call; Validation implements). | Generators cannot see each other's output. |
+| P7 → ⚑D24 | New opt-in handler interfaces receive `Valid<T>` and `Decision<TS>`; existing handler interfaces unchanged. | Non-breaking. |
+| P8 → ⚑D31 | `[SituationSource<TS>]` can generate `BuildSituation()` on a VM by name convention (optional convenience). | Same convention as `[ValidatesAs]`. |
+| P9 → ⚑D32 | Subtotal-stage discounts are allocated to lines (proportional, remainder to the largest line) inside the engine. | NF-e needs `vDesc` per item. |

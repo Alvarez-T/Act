@@ -42,6 +42,13 @@ actor; generated code is AOT-clean.
 
 Diagnostics: `ActorContext.Enter/SetSession/Restore` outside allowed writer types (configurable list); string literals starting with a
 kind prefix (`"user:"`, `"job:"`) passed where an actor is expected.
+## AC5 — filters over actors (⚑AC19, ⚑AC20)
+
+Needs AC2 (directory, for names in the editor) and filters FL-P1 (core `IContextualFilter`, `ValueSet<T>`).
+
+- `ActorFilter` with text, JSON, `ILogValue`, hash and `Resolve` (⚑AC19); `IActorTeams` contract and the DI slot (⚑AC20).
+- Done when: "me" resolves to the effective actor under run-as; `MyTeam` without a source is `filter.actor.no-teams`;
+  intersecting with a mandatory `Me` never widens; text and JSON round-trip golden files; `Matches` allocates 0 B.
 
 ## Implementation log
 

@@ -12,7 +12,7 @@
 They are not one-to-one:
 
 - `PC-GERENTE` is **one machine with two installations**: the "YFex Site Broker" Windows service (role `SiteBroker`, machine key
-  store) and the manager's desktop app (role `Terminal`, user key store). Each has its own id, keys and certificate (offline 07 §2).
+  store) and the manager's desktop app (role `Terminal`, user key store). Each has its own id, keys and certificate ([offline 07 §2](../offline/07-what-runs-where.md)).
 - `NOTEBOOK-REGIONAL` is **one installation in several scopes' rosters**: enrolled at `0=farmaviva/1=regiao-sul`, listed as a visitor
   in the rosters of the stores of that region.
 - Central is **ten cloud instances**: each container is an installation with role `Central` (they share the tenant CA operation and
@@ -20,7 +20,7 @@ They are not one-to-one:
 - A reinstalled Windows on `CAIXA-02` is a **new installation** with a new id; the old one is revoked. The hint says "looks like the
   old CAIXA-02".
 
-**Enrollment pins an installation to a scope** (offline 06 §9, unchanged): the certificate carries `urn:yfex:scope:…`, central refuses
+**Enrollment pins an installation to a scope** ([offline 06 §9](../offline/06-offline-authority.md), unchanged): the certificate carries `urn:yfex:scope:…`, central refuses
 any envelope **or online call** (⚑I11) whose scope is not within the installation's scope.
 
 ## 2. Roles are authority levels, not form factors
@@ -33,7 +33,7 @@ public enum InstallationRole : byte { Central = 1, SiteBroker = 2, Terminal = 3 
 | Role | Authority | Not to confuse with |
 |---|---|---|
 | `Central` | runs the app's server code; issues certificates, rosters, bundles (through its `.Central` packages) | Logging `NodeKind.Server` (a form factor: a Jobs worker is a `Server` node but may be a `Terminal`-role installation of another app) |
-| `SiteBroker` | the more trusted machine of a site (offline 02 §3): coordinator for Offline, always runs a peer endpoint | — |
+| `SiteBroker` | the more trusted machine of a site ([offline 02 §3](../offline/02-topologies-and-configuration.md)): coordinator for Offline, always runs a peer endpoint | — |
 | `Terminal` | where people work; offline decisions run here | `NodeKind.Desktop/Device/Mobile` |
 
 A kiosk, a handheld or a back-office PC are all `Terminal`s; what they may do is permissions (Authorization) and app configuration,
@@ -104,7 +104,7 @@ public static class LocalInstallation
 }
 ```
 
-Moved from offline 05 §2 (⚑I9), format unchanged except `KeyId`:
+Moved from [offline 05 §2](../offline/05-protecting-offline-data.md) (⚑I9), format unchanged except `KeyId`:
 
 ```csharp
 // YFex core, namespace YFex.Installations — the header of everything central signs for installations
@@ -152,7 +152,7 @@ OfflineFlags flags = LocalInstallation.Current!.Status switch
 **Deliberately not in core:** the URN format, the state file, keys, certificates, the roster, friends, channels — they need logic,
 crypto or I/O (⚑K2 rule "types only").
 
-### 4.1 What other libraries read
+### 4.2 What other libraries read
 
 | Reader | Reads | Instead of |
 |---|---|---|

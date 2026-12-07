@@ -1,12 +1,12 @@
 # YFex databases and backups — Design
 
-> Status: building 2026-11-12 · prefix ⚑DB1–DB33 · open 3 · next DB-P2
+> Status: building 2026-11-12 · prefix ⚑DB1–DB34 · open 4 · next DB-P2
 > Kind: infrastructure library · Repos: YFex.Backup, YFex.Data (package YFex.Data.Placement) · Origin: 2026-11-11, while discussing YFex.Cluster "Several databases in the cloud": tenant placement and backups are not Cluster's job
 
 ## Now
 
 - next: DB-P2 — off-site through Files, Jobs bridge, restore drills, platform-owned records
-- waiting on user: ⚑DB31, ⚑DB32, ⚑DB33
+- waiting on user: ⚑DB31–DB34
 - blocked: DB-P4 by ⚑EG4 (ecosystem-fit review 2026-11-12: Orchestration for the in-place tenant restore)
 - todo: ⚑EG12 (policies as `[Validatable]` specs) and ⚑EG2 (the full ecosystem-fit table) in the ecosystem-fit review
 - todo: the owners of the requests below have not acknowledged them

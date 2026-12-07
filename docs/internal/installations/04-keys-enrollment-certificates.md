@@ -2,7 +2,7 @@
 
 Every key, signature and certificate goes through **YFex.Cryptography** (its architecture test bans `ECDsa.Create`, `CngKey.Create`
 and friends outside that repo, `ArchitectureTests.cs:13`). This file names **what** Installations asks the library to do; the
-mechanisms are the library's (crypto 12 §5 handoff, now addressed to this library).
+mechanisms are the library's ([crypto 12 §5](../cryptography/12-phases-and-acceptance.md) handoff, now addressed to this library).
 
 ## 1. Installation keys (⚑I4 = ⚑O5 re-homed)
 
@@ -10,10 +10,10 @@ mechanisms are the library's (crypto 12 §5 handoff, now addressed to this libra
 |---|---|---|---|
 | `installation/transport` | TLS 1.3 handshakes (its public key is in the installation certificate) | with the certificate (new key at each renewal, 90 days) | until the certificate expires |
 | `installation/evidence` | enrollment and renewal requests, installation assertion, beacons, offline envelopes and receipts (Offline), device/site approval tokens (Authorization), audit node-chain heads (Audit), offline consent (Privacy) | only on re-enrollment | **forever** in the central registry (years of audit retention) |
-| `installation/key-agreement` *(Phase I5, ⚑I4)* | nothing — ECDH P-256 so central can seal a secret **to this installation** (an A1 certificate for offline NFC-e, crypto 13 §6). Kept in an `IRecipientKeyStore` (crypto 14 §10, built 2026-10-27), not in the `ISigningKeyStore` | yearly | while sealed secrets reference it |
+| `installation/key-agreement` *(Phase I5, ⚑I4)* | nothing — ECDH P-256 so central can seal a secret **to this installation** (an A1 certificate for offline NFC-e, [crypto 13 §6](../cryptography/13-document-signatures-and-certificates.md)). Kept in an `IRecipientKeyStore` ([crypto 14 §10](../cryptography/14-platform-signing-key-stores.md), built 2026-10-27), not in the `ISigningKeyStore` | yearly | while sealed secrets reference it |
 
 ```csharp
-// YFex.Installations — the thin typed layer over YFex.Cryptography (was planned in YFex.Offline, offline 03 §2)
+// YFex.Installations — the thin typed layer over YFex.Cryptography (was planned in YFex.Offline, [offline 03 §2](../offline/03-trust-enrollment-pairing.md))
 public interface IInstallationKeyStore
 {
     ValueTask<ISigningKey> GetTransportKeyAsync(CancellationToken cancellationToken);
@@ -26,13 +26,13 @@ public interface IInstallationKeyStore
 | Platform | `ISigningKeyStore` | Configured by |
 |---|---|---|
 | Windows | `CngSigningKeyStore(keyNamePrefix: "YFex.Installations.{app}.", machineScope, preferHardware: true)` (`CngSigningKeyStore.cs:29`) | `.UseWindowsKeyStore()` (user scope) / `.UseWindowsKeyStore(machine: true)` (broker service, kiosks) |
-| macOS | Keychain / Secure Enclave store (`YFex.Cryptography.Apple` `AppleSigningKeyStore`, spike later: crypto 14 §5; 09 §2, §4 R2) for the **evidence** key in signed apps; transport key and unsigned builds: `FileSigningKeyStore` | `.UsePlatformKeyStore()` |
-| Linux | v1: `FileSigningKeyStore` (crypto 14 §2): software keys sealed under the root key (`FileRootKeyProvider`, 0600) = `KeyProtection.File`; later TPM 2.0 (`.Linux` through `tpm2-openssl`, native dependency: crypto 14 §6, crypto 12 §4 question 8) | `.UsePlatformKeyStore()` / `.UseFileKeyStore(directory)` |
-| Android *(Phase I6)* | `AndroidKeystoreSigningKeyStore` (`YFex.Cryptography.Android`, crypto 14 §9, built 2026-10-27): StrongBox → TEE → software KeyMint; both keys stay in the Keystore (it is an `ICertificateKeyStore`, TLS client verified on emulators) | `.UseAndroidKeyStore()` (`YFex.Installations.Android`, 11 §1) |
-| ~~gap~~ | **Closed:** `FileSigningKeyStore` built 2026-10-18 (crypto 14 §2). `YFex.Cryptography.Apple` and the Linux TPM store are **written but not yet run** on their OS (crypto 14 §8), opt-in only | — |
+| macOS | Keychain / Secure Enclave store (`YFex.Cryptography.Apple` `AppleSigningKeyStore`, spike later: [crypto 14 §5](../cryptography/14-platform-signing-key-stores.md); 09 §2, §4 R2) for the **evidence** key in signed apps; transport key and unsigned builds: `FileSigningKeyStore` | `.UsePlatformKeyStore()` |
+| Linux | v1: `FileSigningKeyStore` ([crypto 14 §2](../cryptography/14-platform-signing-key-stores.md)): software keys sealed under the root key (`FileRootKeyProvider`, 0600) = `KeyProtection.File`; later TPM 2.0 (`.Linux` through `tpm2-openssl`, native dependency: [crypto 14 §6](../cryptography/14-platform-signing-key-stores.md), [crypto 12 §4](../cryptography/12-phases-and-acceptance.md) question 8) | `.UsePlatformKeyStore()` / `.UseFileKeyStore(directory)` |
+| Android *(Phase I6)* | `AndroidKeystoreSigningKeyStore` (`YFex.Cryptography.Android`, [crypto 14 §9](../cryptography/14-platform-signing-key-stores.md), built 2026-10-27): StrongBox → TEE → software KeyMint; both keys stay in the Keystore (it is an `ICertificateKeyStore`, TLS client verified on emulators) | `.UseAndroidKeyStore()` (`YFex.Installations.Android`, 11 §1) |
+| ~~gap~~ | **Closed:** `FileSigningKeyStore` built 2026-10-18 ([crypto 14 §2](../cryptography/14-platform-signing-key-stores.md)). `YFex.Cryptography.Apple` and the Linux TPM store are **written but not yet run** on their OS ([crypto 14 §8](../cryptography/14-platform-signing-key-stores.md)), opt-in only | — |
 | Tests | `InMemorySigningKeyStore` (YFex.Cryptography.Testing) | `YFex.Installations.Testing` |
 
-**Key-agreement key stores (crypto 14 §10):** Windows `CngRecipientKeyStore` (`StoreRecipientKeysInCng()`, TPM first, classic P-256
+**Key-agreement key stores ([crypto 14 §10](../cryptography/14-platform-signing-key-stores.md)):** Windows `CngRecipientKeyStore` (`StoreRecipientKeysInCng()`, TPM first, classic P-256
 because a TPM has no ML-KEM; ≈ 47 ms per agreement, open in batches); every other OS, **Android included**, `SealedRecipientKeyStore`
 over files (`StoreRecipientKeysInFiles(…)`, sealed under the root key, `KeyProtection.File`, hybrid ML-KEM when the host runs it).
 There is no Keystore recipient store yet (`PURPOSE_AGREE_KEY` needs API 31+), so on Android the file is sealed under the Keystore-wrapped
@@ -64,7 +64,7 @@ subkey pattern documented in crypto 06 (software key certified by the evidence k
 
 `InstallationCertificate.Read(trustedLeaf)` parses the three URNs **only after** `CertificateTrust.Validate` returned
 `CertificateTrusted` (`CertificateTrust.cs:20,35`) — X.509 name constraints do not cover URN SANs, so scope/role checks are ours
-(offline 03 §4.2 note, kept).
+([offline 03 §4.2](../offline/03-trust-enrollment-pairing.md) note, kept).
 
 Hierarchy (built by `CertificateAuthority`, tested in crypto: root → installation issuing CA → site issuing CA → terminal):
 

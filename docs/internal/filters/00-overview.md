@@ -30,7 +30,7 @@ Alternative: a foundation library `YFex.Filters` once that tier is decided.
 | `ChangedSince` | exclusive change cursor | relates to Messaging's `EventCursor` | core | 03 §5 | P9 |
 | `DateFilter`, `InstantFilter` | non-boxing `[Union]` fields | — | core | 03 §6 | P2 |
 | `ActorFilter` (+ `IActorTeams`) | me, my team, anyone, these people | hand-filled "current user id" parameters | **YFex.Actors** | 04 §1 | P6 |
-| `ScopeFilter` | this scope, my region, and below | — | core (resolution with YFex.Tenancy) | 04 §2 | P6 |
+| `TenancyFilter` | this scope, my region, and below | — | core (resolution with YFex.Tenancy) | 04 §2 | P6 |
 | `HierarchyFilter<T>` (+ `IHierarchyKey<T>`, `IHierarchySource<T>`) | node with or without descendants | — | core | 04 §4 | P7 |
 | `Related<TFilter>` | `EXISTS` over child rows | — | core | 04 §5 | P7 |
 | `IFilterOf<TRow>` + generator | filter records: `Matches`, `Explain`, `Covers`, translator, shape | — | core marker; generator ⚑FL41 | 04 §6 | P4 |
@@ -50,7 +50,7 @@ What a separate `YFex.Filters` would contain, part by part:
 |---|---|---|
 | filter types, algebra, `Matches`, parse/format, JSON converters, `Period` resolution | BCL only (`TimeZoneInfo`, `System.Text.Json`); no services, storage, I/O or DI | the types' home |
 | filter-record generator (`IFilterOf<TRow>`) | a Roslyn generator; core ships none today (`YFex.csproj` references no analyzer) | `YFex.Filters.Generator` (⚑FL41) |
-| SQL, IQueryable, sentences, `Expr`, `ActorFilter`, editors, mandatory filters, `IFilteredSource` | dialects, language files, actors, Avalonia, the Cqrs pipeline | Data.Filtering, Localization, Expressions, Actors, UI, Cqrs (table above) |
+| SQL, IQueryable, sentences, `Expr`, `ActorFilter`, editors, access filters, `IFilteredSource` | dialects, language files, actors, Avalonia, the Cqrs pipeline | Data.Filtering, Localization, Expressions, Actors, UI, Cqrs (table above) |
 
 - **Datasets has no generator** and needs none: it reads the members the filter-record generator emits (`FilterShape`,
   `Matches`, `FromView`) through the query record (§3).

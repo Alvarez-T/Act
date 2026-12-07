@@ -384,3 +384,9 @@ Emits per-method:
 - Poll support: `Task.Delay(PollMs)` loop during activation
 
 > **⚠️ Warning:** The `DependsOn` wiring subscribes to observable property changes via `[ReactsTo]`-equivalent generated code. If a `DependsOn` property name is misspelled, the generator emits `YFLIV0001` — but only if the property doesn't exist at all. A property that exists but isn't `[Observable]` will silently fail to trigger refreshes.
+
+## Pending requests from other designs
+
+| From | Request | Breaking | Blocks |
+|---|---|---|---|
+| Change feeds ([change-feeds](change-feeds/README.md), ⚑CF14, ⚑CF15, 2026-12-06) | (1) **Event channel epoch and reset**: `IEventChannel<TEvent>.GetEventsAsync(EventFilter, ChangeCursor after)` answers core `ChangePage<TEvent>`; `EventChannelHost` takes a new epoch per process and answers `Reset` after a restart, on another node of a farm, or when the client is behind the ring (today these lose events silently: `EventChannel.cs:118-130`, `:330`); `FusionEventStream` publishes a local `EventStreamReset<TEvent>` on `Reset`; a shared `IChangeLog<TEvent>` may back the channel in farms. (2) **`[Live]` catch-up**: opt-in `LiveSuspendBehavior.CatchUpOnResume` with a `Changes` method; the generated code keeps `PagedList<T>.Cursor`, applies changes by key on resume and reconnect, re-fetches on `Reset` or more than a page of changes (change-feeds 04 §4, §5) | yes (`EventCursor<T>` and the `GetEventsAsync` signature on the wire); (2) no | change-feeds CF-P6 |

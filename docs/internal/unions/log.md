@@ -1,5 +1,67 @@
 # Unions — Log
 
+## 2026-12-04 · UN-P2 · built
+
+- Built: core `Unions/UnionJsonClassifierAttribute.cs`; generator `Classifiers.cs`, `UnionJsonClassifierAnalyzer.cs`
+  (YFU0007) and the classifier rules in `UnionParser.cs`; core `Rate.cs` as a generated union with `RateClassifier`; tests
+  in `YFex.Unions.Generator.Tests` (library-marker snapshot, YFU0007, the harness can reference a compiled library),
+  `YFex.Tests/Unions` (two object cases told apart by the marker's classifier) and `YFex.Tests/Values/RateJsonTests.cs`;
+  the AOT smoke covers a library marker. Done in two sessions sharing this checkout, then checked together.
+- Decisions: followed ⚑UN14; taken ⚑UN15 (YFU0007), ⚑UN16 (classifier order), ⚑UN17 (Rate keeps its equality, own
+  classifier); ⚑UN18 open
+- Deviations: `[JsonUnion(TypeClassifier = typeof(object))]` on a declaration made `GeneratedUnions` emit
+  `new global::System.Object()`, which did not compile; YFU0007 now reports it. `Rate`'s generated equality would compare
+  `DecimalPlaces` and its `ToString` would print the record, so `Rate` keeps its own.
+- Gotchas: a generic union whose default case is a type parameter would get `typeof(DefaultCaseClassifier<T>)` in an
+  attribute (CS0416), not tested; a `[JsonUnion]` without `TypeClassifier` still skips YFU0005.
+- Tests: combined, clean artifacts: Release builds of `src/YFex`, `src/YFex.Tests`, `src/YFex.Unions.Generator.Tests` 0
+  warnings; YFex.Unions.Generator.Tests 61/61; YFex.Tests 402/402; AOT smoke win-x64 0 warnings, `ok`; no hand-written
+  `[Union]` left in `src/YFex`.
+- Not verified: Linux and macOS; `dotnet pack`; YFU0006 and YFU0007 in the IDE.
+- Next: commit; then unions move when their files are touched (⚑UN7), filters' in FL-P1
+
+## 2026-12-04 · ⚑UN14 · decided
+
+- Built: the filters design (its `03-time-filters.md`, section 6.1) updated to match: `IFilterUnion` names
+  `FilterKeyClassifier`, the filters generator writes no `[JsonUnion]`
+- Decisions: user decided ⚑UN14 (core `[UnionJsonClassifier]` on library markers); ⚑UN11 superseded by it
+- Next: UN-P2 (attribute and generator change)
+
+## 2026-12-04 · UN-P1 · built
+
+- Built: YFex core `Unions/IUnionCases.cs` (markers, arity 2–8), `Unions/DefaultCaseClassifier.cs`; new
+  `src/YFex.Unions.Generator` (union, `GeneratedUnions` resolver, YFU0001–YFU0006, packable analyzer-only),
+  `src/YFex.Unions.Generator.Tests`, `src/YFex.Unions.AotSmoke`; core and `YFex.Tests` reference the generator as an
+  analyzer; all in `yfex.slnx`.
+- Decisions: user decided ⚑UN3, ⚑UN7, ⚑UN8, ⚑UN9; taken ⚑UN10 (default case is a value type), ⚑UN11 (library markers
+  own their `[JsonUnion]`), ⚑UN12 (classifier rules of its own), ⚑UN13 (resolver namespace = assembly name); ⚑UN14 open
+- Deviations: 01 §5 had `DefaultCaseClassifier<D>` reuse the built-in rules; the built-in classifier refuses a `D` with a
+  converter and its context cannot be built without `D`, so it classifies by JSON kind itself (⚑UN12). YFU0006 is
+  "the resolver is never used in this compilation", since how options are combined cannot be seen statically. YFU0001
+  covers switch expressions only (01 §4).
+- Gotchas: a generator diagnostic built with `Location.Create(path, …)` ignores `#pragma`: report on the compilation's
+  tree; Roslyn 4.11 cannot parse `union` or match custom unions, so those checks build a fixture with the SDK compiler
+  (5.12); a reference default case is null at `default`; nullable warnings came from generic case fields and from the
+  resolver's `out` locals.
+- Tests: YFex.Unions.Generator.Tests 38/38 (4 snapshots, YFU0002–YFU0006, one fixture built with the SDK compiler:
+  conversions, patterns, CS8509, YFU0001 error and warning, YFU0003 on a `union` declaration); YFex.Tests 390/390 (21
+  union tests: hand-written twin, 0 B for construction and matching, JSON by reflection and through `GeneratedUnions` in a
+  source-generated context); AOT smoke win-x64 published with 0 warnings, ran `ok`.
+- Not verified: Linux and macOS; the generator package layout (`dotnet pack`); IDE behaviour of YFU0006; benchmarks of the
+  `castclass` on shared reference cases.
+- Next: UN-P2
+
+## 2026-12-04 · ⚑UN9 · built
+
+- Built: 01 §8 (generators do not see each other's output) and ⚑UN9, after a spike with a real incremental generator.
+- Deviations: 01 §5 claimed source-generated and AOT JSON worked for generated unions; that was checked with a
+  hand-written union only. With a generated union the JSON source generator sees a plain object and writes `{}`; corrected.
+- Tests: spike with a minimal union generator (netstandard2.0, Roslyn 4.11): `switch` and CS8509 on the generated union
+  work; reflection JSON writes the case; a `JsonSerializerContext` gives kind `Object`, no cases, `{}`; making the
+  marker extend `IUnion` does not help; a hand-written `IJsonTypeInfoResolver` over `CreateUnionInfo`, combined first,
+  writes and reads the union and a record holding it (the case types listed in the context).
+- Not verified: the `GeneratedUnions` path under Native AOT publish.
+
 ## 2026-12-04 · docs · decided
 
 - Built: design written from the filters work (filters ⚑FL11, ⚑FL70): the user chose generated unions declared by a core

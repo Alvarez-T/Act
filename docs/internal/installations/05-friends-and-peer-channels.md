@@ -55,12 +55,12 @@ public enum MeshMode : byte { BrokerOnly = 1, AllInstallations = 2 }
 - Published by `.Central` whenever an installation of the scope is enrolled, revoked, renamed or changes address; pushed while online,
   pulled at reconnect, **gossiped between friends** (§3). Never applied if older than the floor.
 - The roster is **who**; Offline's `SiteManifest` keeps **how the site operates** (topology, route, `OfflineLimits`) and cites
-  `RosterVersion`. The fields `SiteManifest.Installations` and `RevokedInstallations` (offline 02 §5) move here.
+  `RosterVersion`. The fields `SiteManifest.Installations` and `RevokedInstallations` ([offline 02 §5](../offline/02-topologies-and-configuration.md)) move here.
 - `LastKnownAddresses` come from each installation's own report to central while online; they are the first candidates (§6).
 
 ## 3. Signed bundles and version floors (⚑I9)
 
-Format exactly as offline 05 §2, with the header in core (02 §4):
+Format exactly as [offline 05 §2](../offline/05-protecting-offline-data.md), with the header in core (02 §4):
 
 ```csharp
 // YFex.Installations
@@ -79,7 +79,7 @@ public interface IBundleStore                             // persisted bundles +
 }
 ```
 
-- Signature: `SignedPayload` with domain `yfex.bundle.v1` over the canonical header (crypto 05 §9); bundle signing keys = central
+- Signature: `SignedPayload` with domain `yfex.bundle.v1` over the canonical header ([crypto 05 §9](../cryptography/05-formats-and-canonical-encoding.md)); bundle signing keys = central
   `SigningKeyRing` `installations/bundles` (yearly, public keys in the state file and refreshed by a signed key-list bundle).
 - **Owners keep meaning**: Offline registers `OfflineBundleKinds.Manifest/Allowance/CredentialVerifiers/SiteAuthorization`,
   Authorization 3b `PermissionSnapshot`, Rules.Admin `RuleData` — they call `IBundleStore.AcceptAsync` and read payloads they
@@ -90,7 +90,7 @@ public interface IBundleStore                             // persisted bundles +
   `PullableBundles(...)` are now additive (+ a `PullableBundles(Func<IServiceProvider, …>)` overload), and
   `CentralInstallations.TryGetBundleKey(tenant)` exposes the tenant's bundle key for endorsements. Tests: Installations 125, Central 25.
   Details: authorization-consolidation 09 "Phase 3b".
-- **Same version, different hash** = `ConflictingSameVersion`, a security finding (offline 05 §6, unchanged).
+- **Same version, different hash** = `ConflictingSameVersion`, a security finding ([offline 05 §6](../offline/05-protecting-offline-data.md), unchanged).
 
 ## 4. The peer endpoint and channels (⚑I10)
 
@@ -145,7 +145,7 @@ authenticated id and scope (§3 "audience check before sending").
 
 ### 4.1 TLS helpers for other hosts
 
-Offline's broker may keep Fusion RPC over a WebSocket (offline 04 §3), and Devices remoting has its own RFC 2217 port. Both use the
+Offline's broker may keep Fusion RPC over a WebSocket ([offline 04 §3](../offline/04-connectivity-and-failover.md)), and Devices remoting has its own RFC 2217 port. Both use the
 same identity and validator through:
 
 ```csharp
@@ -159,7 +159,7 @@ SslClientAuthenticationOptions client = installationTls.CreateClientOptions(Inst
 broker, the same code path for terminal-to-terminal mesh traffic. Offline keeps the message contracts and handlers either way.
 **Constraint (Offline session, 2026-10-05):** whatever carries custody, the envelope's idempotency key must reach central
 **unchanged**. Central deduplicates through the `yfex-idempotency` header and `IdempotentExecution` inside `ValidatingHandlerInvoker`
-(offline Phase 0, offline 11 §5). The `relay` and `offline.custody` channels forward the signed envelope bytes as they are, and the
+(offline Phase 0, [offline 11 §5](../offline/11-phases-and-acceptance.md)). The `relay` and `offline.custody` channels forward the signed envelope bytes as they are, and the
 broker's forward to central sends the key from the envelope, never a new one.
 
 ## 5. Sharing scopes per channel (⚑O29)
@@ -183,7 +183,7 @@ Order of candidates for a friend: (1) the address that worked last time; (2) `Ro
 ("we look like Loja Centro's LAN, try PC-GERENTE first"). **Every** candidate still goes through §1.
 
 ```csharp
-// As built in YFex.Networking Phase 3 (networking 02 §10.2): Networking writes canonical evidence bytes, Installations keys them
+// As built in YFex.Networking Phase 3 ([networking 02 §10.2](../networking/02-api-and-examples.md)): Networking writes canonical evidence bytes, Installations keys them
 var evidence = new NetworkFingerprintEvidence(gatewayMac, ssid, nlmNetworkId, dnsSuffix);   // INeighborTable.FindAsync(gateway),
                                                                                          // IWiFiInformation.ReadAsync() → WiFiConnected.Ssid,
                                                                                          // WindowsNetworkList.Read().Connections[adapter].NetworkId
@@ -234,6 +234,6 @@ ordering of (1)–(2) is **not built** (needs the per-tenant fingerprint key del
 | terminal of Loja Norte brought to Loja Centro | chain valid, scope differs, not in roster → `OtherSite`: only `Tenant` channels (time, relay); never feed, budgets, sessions |
 | rogue DHCP/ARP redirects CAIXA-02 to a fake broker | fake broker has no tenant certificate → refused → Offline falls to Standalone |
 | replayed old roster | `OlderThanFloor` |
-| central compromise | out of scope: central is the trust root (same as offline 05 §1) |
+| central compromise | out of scope: central is the trust root (same as [offline 05 §1](../offline/05-protecting-offline-data.md)) |
 </content>
 </invoke>

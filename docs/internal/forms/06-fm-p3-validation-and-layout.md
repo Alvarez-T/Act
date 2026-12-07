@@ -1,8 +1,7 @@
-# FM-P3 (part 1) Validation wiring, and the form layout reworked: built 2026-11-19
+# 06 — Forms: layout grid and responsive flow
 
-> Status: **built and committed 2026-11-19** (YFex.UI `4feeef7`). Asked by the user 2026-11-19: start FM-P3 with the decisions left for later
-> (⚑FM50 summaries, ⚑FM19 `YDetails` masks, ⚑FM33 placement stay pending), and improve the visual distribution of fields
-> (holes between fields, structure, responsiveness), following web form conventions.
+> Part of the [forms design](README.md). The uniform layout grid that replaced the first unit flow (asked by the user
+> during FM-P3); how fields fill rows, how sections sit on the grid, phone widths.
 
 ## 1. Layout: what was wrong and what the web does
 
@@ -34,32 +33,3 @@ sections are a heading on the same grid, separated by a divider, not an indented
 | Sections | indented, start border | **on the form's grid**, hairline divider above the heading |
 
 Shots: `artifacts/shots/fm-p3` (1440 light/dark, 820 tablet, 460 phone, Save clicked).
-
-## 3. FM-P3 part 1: validation wiring
-
-| Piece | Where | What |
-|---|---|---|
-| Wiring | `AvaloniaEditorFactory.Validated` | every text-based generated editor (text, numbers, parsed and registered value inputs, dates) gets `ValidationSource` = the model when it is an `IValidationSource` (a validated YFex.State view model) and `ValidationPath` = the field; a child model validates its own fields. The input already reads constraints (max length, required), visible messages (`INotifyDataErrorInfo`), status and calls `Touch` on blur |
-| Required mark | `YTextInput.DisplayDescription`, `:required` | required fields read "Name *" (the template binds `DisplayDescription`); the accessible name stays the label, the peer reports IsRequiredForForm. Applies to every `YTextInput`, generated or not |
-| Focus first invalid | `YForm.FocusFirstInvalid()` | after `ValidateAll()` (or server results), focuses the first field in form order with an invalid draft or an Invalid status; opens collapsed sections and builds a section waiting to be shown when it holds the error |
-| Server violations | existing `ApplyServer<TContract>(…)` on validated view models | lands on the same fields through `ViolationsChanged`; **not covered by a Forms test yet** |
-| Gallery | Forms page "Validation" | validated model + Save (`ValidateAll` then `FocusFirstInvalid`), code sample `Forms.Validation` |
-
-Not built (waiting on decisions): summaries per section/form and error dots on collapsed sections (⚑FM50), `YDetails` with
-`[Sensitive]` masks (⚑FM19). Not wired: `YComboBox` and `YSwitch` (no helper line or error state of their own yet).
-
-## 4. Checks
-
-- `FormsAndPickersTests`: layout tests rewritten for the new rules (row fill, small rows, Large shrinking, even gaps, any-track start, narrow screens fill the width).
-- `FormsValidationTests` (5): constraints and required mark, messages after `ValidateAll`, focus first invalid, opening and building the section with the error, all valid → false.
-- Suite: Avalonia 412/413 (the known `GeometryEditorTests.Renderer_FallsBackWhenThemeBrushesAreTransparent`), generator 18/18.
-
-## 5. Findings and what is left
-
-| # | Finding | Next |
-|---|---|---|
-| P3-1 | Grown fields no longer line up across rows (Code ends at track 2, Kind at 6): the price of rows without holes | acceptable; designers keep alignment by choosing sizes that add up |
-| P3-2 | Validation messages use the field key ("Name é obrigatório"), not the catalog label | ⚑FM61 ([08](08-fm-p3-part2-summaries.md) P3b-1) |
-| P3-3 | `YComboBox`/`YSwitch` have no validation display | **done in part 2** ([08](08-fm-p3-part2-summaries.md)) |
-| P3-4 | Server violations through `ApplyServer` not tested at form level; collection paths (`Contacts[2].Phone`) wait for FM-P6 | **form level done in part 2** (bag `ApplyServer`; the `[ValidatesAs]` path mapping is Validation's own test); collections FM-P6 |
-| P3-5 | AOT spike still covers FM-P0 features only (P2-3) | **done**: sections 5 (FM-P4) and 6 (validation, part 2) |

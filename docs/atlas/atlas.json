@@ -267,12 +267,14 @@
       "name": "Cryptography",
       "group": "identity",
       "status": "integrating",
-      "progress": 90,
+      "progress": 67,
       "summary": "The one crypto library: key rings and rotation, root-key providers (CNG/TPM, Linux TPM/Secret Service, Apple, Android Keystore), sealed values, MACs, signatures, recipient sealing incl. hybrid ML-KEM, CA and certificates, hash chains/Merkle, secret stores, XML-DSig.",
-      "next": "Run .Linux/.Apple on their OS (14 §8), Android real handheld, adoption Phase 4 (Audit, Privacy).",
+      "next": "K-P5b — YFex.Cryptography.Linux: TPM store through tpm2-openssl, Secret Service root key",
       "pending": [
-        "Linux/macOS verification",
-        "Android real-device run"
+        "⚑K20 Verifying YFex.Inference model files",
+        "⚑K24 Web.Data tenants with their own key lifecycle",
+        "⚑K29 State of K-P5b (Linux) and K-P5c (Apple): written and compi…",
+        "⚑K30 K-P1b (Web.Data sealed secrets) and K-P1d (Payment fingerpr…"
       ],
       "docs": [
         "YFex/docs/internal/cryptography",
@@ -330,12 +332,23 @@
       "name": "Privacy",
       "group": "identity",
       "status": "building",
-      "progress": 45,
+      "progress": 27,
       "summary": "Data classification on value-object types ([Sensitive], DataSensitivity in core), masks, scrubbing; later consent by purpose, pseudonyms, crypto-shredding and data-subject rights.",
-      "next": "Tier 1 done 2026-11-05 (TextScrubber, logging Redaction, IExtractable, PropertyRedactor in Profiling, Web credential and PortableSecretStore leaks) except the UI mask presenter (last). Next: Phase 2 Pseudonymizer (Profiling hashing, logging Hash mode). Runtime types live in core; the repo holds the generator and the runtime engines.",
+      "next": "waiting on user: ⚑P5, ⚑P6, ⚑P8–P17, ⚑P19–P23, ⚑P25–P29",
       "docs": [
         "YFex/docs/internal/privacy",
         "YFex.Privacy/README.md"
+      ],
+      "pending": [
+        "⚑P5 How members are classified",
+        "⚑P6 Unions (CpfCnpj, PartyName)",
+        "⚑P8 Consent model",
+        "⚑P9 Consent records",
+        "⚑P10 Data subject identity",
+        "⚑P11 Pseudonyms",
+        "⚑P12 Keys",
+        "⚑P13 Encryption format",
+        "+14 more (ydoc ask privacy)"
       ]
     },
     {
@@ -619,12 +632,19 @@
       "name": "Offline",
       "group": "ops",
       "status": "building",
-      "progress": 60,
+      "progress": 87,
       "summary": "Offline operating model: modes, site broker, signed offline envelopes, offline sign-in, site manifest/limits/allowances, signed rule data, central reconciliation, durable stores.",
-      "next": "Phase 4 (broker services on Installations peer channels; needs Hosting H0 for 4f), Phase 5.",
+      "next": "O-P4f — broker choice (ranking, Active/Standby, pinning, hysteresis), site time table + time.* findings, YFex.Hosting with the architecture test, 3…",
       "pending": [
-        "AN-P5 MFA roles offline",
-        "Hosting H0"
+        "⚑O4 LAN trust",
+        "⚑O5 Installation keys",
+        "⚑O6 Discovery",
+        "⚑O7 Pairing while central is unreachable",
+        "⚑O8 Format for offline data from central",
+        "⚑O10 Device time",
+        "⚑O33 A local model for site terminals",
+        "⚑O42 Confirm ⚑O4, ⚑O5, ⚑O6, ⚑O8 and ⚑O10: built by YFex.Installa…",
+        "+1 more (ydoc ask offline)"
       ],
       "docs": [
         "YFex/docs/internal/offline",
@@ -804,16 +824,23 @@
       "name": "Studio",
       "group": "ui",
       "status": "building",
-      "progress": 2,
+      "progress": 0,
       "summary": "End users compose screens, change developer pages within declared limits (overlays, copies, eject to CustomLogic) and set up Reactions (event, condition, steps) from the developer-exposed catalog. Renamed from YFex.Composer 2026-11-26 (C33).",
-      "next": "Skeleton only (2026-11-26): repo YFex.Studio with studio.slnx, empty YFex.Studio.Public + YFex.Studio.Reactions, one test — no first commit yet. Next: CR1 reactions (plan studio/06, 2026-11-27) after CP0 groundwork in owning repos; ⚑C16, C36 pending.",
+      "next": "C-P0 — catalog and access (was CP0): [Readable] / [Buildable], invoker table, capability uses incl. events, Studio catalog adapter (⚑LB33), YFex.R…",
       "docs": [
         "YFex/docs/internal/studio/README.md",
         "YFex.Studio"
       ],
       "pending": [
-        "⚑C16",
-        "⚑C36"
+        "⚑C6 User-defined questions in steps",
+        "⚑C16 Where the developer says what may change",
+        "⚑C19 The shield (field access)",
+        "⚑C20 How overlays reach controls",
+        "⚑C21 Design-mode surface",
+        "⚑C22 Copy of a page",
+        "⚑C23 Route to a copy",
+        "⚑C24 Eject",
+        "+19 more (ydoc ask studio)"
       ]
     },
     {
@@ -872,11 +899,14 @@
       "name": "Backup",
       "group": "data",
       "status": "building",
-      "progress": 25,
+      "progress": 18,
       "summary": "Tenant-aware encrypted backup sets (database + files), verify/restore drills, GFS retention, erasure ledger replay; platform PITR where it exists.",
-      "next": "DB-P2. DB-P0 skeleton + DB-P1 local encrypted SQLite/SQL Server sets built and committed 2026-11-12; ⚑DB31–DB33 pending.",
+      "next": "DB-P2 — off-site (YFex.Backup.Files), YFex.Backup.Jobs, two-destination rule, immutability, restore drills, PlatformOwned checks, backup.sets, gaug…",
       "pending": [
-        "⚑DB31–DB33"
+        "⚑DB31 Time of a set (YFex.Time)",
+        "⚑DB32 Retries and timeouts on remote destinations (YFex.Resilienc…",
+        "⚑DB33 Diagnostics and audit (core Diagnostics probe; YFex.Audit r…",
+        "⚑DB34 New change-feed epoch on restore and move"
       ],
       "docs": [
         "YFex/docs/internal/databases-and-backups",
@@ -890,9 +920,17 @@
       "status": "proposed",
       "progress": 0,
       "summary": "One cluster per region: nodes, leases and fencing, work classes and priority, health/drain/upgrades, site engine.",
-      "next": "Answer remaining ⚑CL decisions (CL27–CL33 pending); then first phase.",
+      "next": "CL-P0 — the user answers the open ⚑CL rows; Data asked for DA1 (unblocks Installations' durable registry)",
       "pending": [
-        "⚑CL27–CL33"
+        "⚑CL10 Per-tenant spread",
+        "⚑CL11 Per-tenant fairness (noisy neighbour)",
+        "⚑CL12 Cross-node notices",
+        "⚑CL15 Node-to-node traffic",
+        "⚑CL16 Health, readiness, drain",
+        "⚑CL17 Shared counters (later)",
+        "⚑CL18 Duplicate filter (later)",
+        "⚑CL19 Sticky sessions (WebSocket RPC)",
+        "+14 more (ydoc ask cluster)"
       ],
       "docs": [
         "YFex/docs/internal/cluster"
@@ -2059,6 +2097,88 @@
       "evidence": [
         "YFex.UI/src/Avalonia/YFex.Avalonia.Gallery/YFex.Avalonia.Gallery.csproj",
         "YFex.Cqrs/src/YFex.Cqrs/YFex.Cqrs.csproj"
+      ]
+    },
+    {
+      "id": "F53",
+      "severity": "low",
+      "category": "duplication",
+      "status": "open",
+      "title": "Tree rules written several times: 'within a path', ancestor walks, SQL 'under a path', lazy children",
+      "components": [
+        "YFex",
+        "YFex.Tenancy",
+        "YFex.Rules",
+        "YFex.Offline",
+        "YFex.Jobs",
+        "YFex.Logging",
+        "YFex.AgentTelemetry",
+        "YFex.UI"
+      ],
+      "detail": "D1: TenancyPath.IsWithin, ScopeIdentity.IsWithin, RuleTierPath.Covers and a private Offline IsWithin wrapper implement one rule. D2: Jobs, Logging, Rules and the tenancy design each walk a scope's ancestors by hand. D3: AgentTelemetry ReadsStore filters paths with LIKE root + '/%' without ESCAPE ('_' in a folder name matches any character; SQLite LIKE ignores ASCII case). D5: YTreeView and the planned YTreeDataGrid each plan their own lazy children. Surveyed 2026-12-05 in the hierarchies design (06).",
+      "recommendation": "Core IHierarchyKey with SelfAndAncestors and HierarchyRange; TenancyPath and RuleTierPath implement it; the Data descendant predicate (ordinal range) replaces hand LIKE; one ITreeSource and ObservableTree for tree controls. Decisions hierarchies HR29-HR32, HR24.",
+      "evidence": [
+        "YFex/src/YFex/Tenancy/TenancyPath.cs",
+        "YFex.Tenancy/src/YFex.Tenancy/ScopeIdentity.cs",
+        "YFex.Rules/src/YFex.Rules/Situations/RuleTierPath.cs",
+        "YFex.Offline/src/YFex.Offline.Central/Reconciliation/OfflineReconciliation.cs",
+        "YFex.AgentTelemetry/src/YFex.AgentTelemetry/Store/ReadsStore.cs",
+        "YFex.Jobs/src/YFex.Jobs/Configuration/JobSettingsResolver.cs",
+        "YFex.Logging/src/YFex.Logging/Engine/ScopedOverrides.cs"
+      ]
+    },
+    {
+      "id": "F54",
+      "severity": "low",
+      "category": "duplication",
+      "status": "open",
+      "title": "Coordinates and postal addresses modelled several times; great-circle math inside a device parser",
+      "components": [
+        "YFex.Devices",
+        "YFex.Brain",
+        "YFex.UI",
+        "YFex.Data",
+        "YFex.Payment",
+        "YFex.Farma",
+        "YFex.Domain"
+      ],
+      "detail": "D1: four coordinate shapes: GeoPosition in the NMEA parser, EntityAddress Latitude/Longitude doubles, the chat plan's LocationPart, DataMining Latitude/Longitude semantic types. D2: postal addresses as strings in Brain EntityAddress, Payment Address and Farma models while Cep, City and UF exist typed in YFex.Location.Public. D3: DataMining BrCep/BrUf/BrMunicipioCode validate the same codes as the Domain types. D4: haversine, bearing and offset only in YFex.Devices. D5: shelf location codes built as free strings (YFex.UI gallery Warehouse shelves). Surveyed 2026-12-05 in the geography design (01, 09).",
+      "recommendation": "Core GeoPoint/GeoArea (namespace YFex.Geography) with the math in a YFex.Geography package; a structured Address in YFex.Location.Public; owners move to them. Decisions geography GEO2, GEO3, GEO31, GEO32.",
+      "evidence": [
+        "YFex.Devices/src/YFex.Devices/Protocols/Nmea/NmeaData.cs",
+        "YFex.Brain/YFex.Brain.Entity/Entities/EntityAddress.cs",
+        "YFex.Payment/src/YFex.Payment.Public/Payer.cs",
+        "YFex.Farma/app/YFexFarma.Desktop.Presentation/Customers/Models/CustomerModel.cs",
+        "YFex.UI/docs/plans/chat/05-contracts-structure-and-phases.md",
+        "YFex.Data/docs/PROJECT-CONFIG.md",
+        "YFex.Domain/src/YFex.Location.Public/Cep.cs"
+      ]
+    },
+    {
+      "id": "F55",
+      "severity": "medium",
+      "category": "duplication",
+      "status": "open",
+      "title": "Resume positions re-implemented per library; event channel and async projections lose events",
+      "components": [
+        "YFex.Messaging",
+        "YFex.Rules",
+        "YFex.Data",
+        "YFex.Persistence",
+        "YFex.Installations",
+        "YFex.Offline",
+        "YFex.EventSourcing"
+      ],
+      "detail": "D5: 'append with MAX+1 under the primary key, read > after ordered' is written for rule data (SqlRuleStore), message texts (SqlMessageTextStore) and the installations registry; 'the client keeps the last number' in RuleSetSync, KeyValueMessageTextCache, FusionEventStream and the broker client, with four names (sinceSequence, AfterVersion, afterRevision, afterSequence); only the Offline broker detects a reset (epoch). D1-D3: Messaging.Rpc EventChannelHost numbers events per process in a 10 000-event ring with no epoch, so a server restart, another farm node or a long gap loses events silently. D4: EventSourcing ProjectionHost folds from the bus with no stored position, so events committed while it is down are never folded. Surveyed 2026-12-06 in the change-feeds design (01).",
+      "recommendation": "Core ChangeCursor (epoch + commit-ordered position), ChangePage<T> with Reset, Change<TKey,T> tombstones; Persistence ICursorStore and IChangeLog<T> (with F09); Data change-tracked tables; Messaging channel epoch and reset; ES projection checkpoints. Decisions change-feeds CF1-CF26.",
+      "evidence": [
+        "YFex.Messaging/src/YFex.Messaging.Rpc/EventChannel.cs",
+        "YFex.Rules/src/YFex.Rules.Data/SqlRuleStore.cs",
+        "YFex.Messaging/src/YFex.Rules.Admin/RuleAdminSetup.cs",
+        "YFex.Data/src/YFex.Data.Localization/SqlMessageTextStore.cs",
+        "YFex.Installations/src/YFex.Installations.Central.Data/SqlInstallationRegistry.cs",
+        "YFex.Offline/src/YFex.Offline.Broker/BrokerStores.cs",
+        "YFex.EventSourcing/src/YFex.EventSourcing/Projections/ProjectionHost.cs"
       ]
     }
   ]

@@ -1,7 +1,7 @@
 # 11 — Mobile handhelds: QR enrollment, offline work, presence and revocation
 
 > **Status:** DESIGN, decisions ⚑I26–I32 **confirmed by the user on 2026-10-20** (README §6.4). Installations: I6a built (below), I6b started (revocation, 2026-10-28).
-> **2026-10-27:** the crypto part is built (`YFex.Cryptography.Android`, crypto 14 §9; emulators only, real handheld pending). Phase I6
+> **2026-10-27:** the crypto part is built (`YFex.Cryptography.Android`, [crypto 14 §9](../cryptography/14-platform-signing-key-stores.md); emulators only, real handheld pending). Phase I6
 > is split into I6a (Android package, attestation, online QR path; not blocked) and I6b (broker path, presence, revocation; after I5), 08 §3.
 > **2026-10-27 (I6a built, 08 §5):** `YFex.Installations.Android`, attestation at enrollment (§6), lost-key → `KeysLost` + wipe (§6),
 > `EnrollmentLink` v1 (§3) and the online sponsor path (§4.1, with a commit/reveal before the SAS). I6b (§4.2, §5, §7): revocation from a site terminal through central and self-revocation are built (2026-10-28, §7); the offline site
@@ -188,7 +188,7 @@ Their only job is to say "you are probably in store 12, try its broker now". The
   list yet, so a recorded chain is only a claim and the admin UI shows "not verified". The checking policy comes after the real-handheld
   run, opt-in and central-only (README §6.5).
 - Transport key and TLS (09 §4 R7): **both keys stay in the Keystore.** `CopyWithPrivateKeyAsync` gives a TLS 1.3 client credential
-  from a Keystore key (emulators, crypto 14 §9.5). Every key allows `DIGEST_NONE`, because Conscrypt signs the handshake hash with
+  from a Keystore key (emulators, [crypto 14 §9.5](../cryptography/14-platform-signing-key-stores.md)). Every key allows `DIGEST_NONE`, because Conscrypt signs the handshake hash with
   `NONEwithECDSA`. The software transport key (⚑I22/R2, ⚑I25 pattern) is kept only as a fallback, in case the real handheld disagrees.
 - Signing takes 4–6 ms on the emulator (software KeyMint). StrongBox can be much slower. Measure it on the real handheld. If an offline
   sale or count must sign faster than the device allows, use the session subkey pattern (crypto 06, 04 §1).
@@ -223,14 +223,14 @@ Their only job is to say "you are probably in store 12, try its broker now". The
 | **"Same network" taken as proof** | never: presence only from a witness signature bound to the handheld's own TLS session (§5) |
 | **Presence relayed by an accomplice inside the store** | bound to the handheld certificate in the handshake, central's challenge and 15 min validity; needs a live insider on the LAN — accepted residual risk |
 | **Person confirms without looking** | SAS on both screens, device model and time shown, audit "confirmed by Ana on CAIXA-01" |
-| **Shared handheld, many people** | one person per session, quick switch, never "remember me" on shared devices (`SharedTerminal()`, Authentication 10 §2) |
+| **Shared handheld, many people** | one person per session, quick switch, never "remember me" on shared devices (`SharedTerminal()`, [Authentication 10 §2](../authentication/10-desktop-offline-installations.md)) |
 | **Slow hardware signatures offline** | measured in the spike; session subkey only if needed (§6) |
 
 ## 9. What each library adds (smallest set)
 
 | Library | Additions |
 |---|---|
-| YFex.Cryptography | ✅ **built 2026-10-27** — `YFex.Cryptography.Android` (⚑K19): `AndroidKeystoreSigningKeyStore` (`ICertificateKeyStore`, attestation on the store: `GetOrCreateAsync(name, challenge)` + `ReadAttestationChain`, record only), `AndroidKeystoreRootKeyProvider`, `AndroidKeyPaths` (`NoBackupFilesDir`), `AndroidKeystoreKeyLostException`; key-agreement keys through the file-based `IRecipientKeyStore` (crypto 14 §10) |
+| YFex.Cryptography | ✅ **built 2026-10-27** — `YFex.Cryptography.Android` (⚑K19): `AndroidKeystoreSigningKeyStore` (`ICertificateKeyStore`, attestation on the store: `GetOrCreateAsync(name, challenge)` + `ReadAttestationChain`, record only), `AndroidKeystoreRootKeyProvider`, `AndroidKeyPaths` (`NoBackupFilesDir`), `AndroidKeystoreKeyLostException`; key-agreement keys through the file-based `IRecipientKeyStore` ([crypto 14 §10](../cryptography/14-platform-signing-key-stores.md)) |
 | YFex.Installations | `.Android` package; attestation challenge at key creation + chains in the enrollment request; lost-key → re-enroll; `EnrollmentLink` v1 codec; sponsor + pending/confirm at central and at the broker (shares the SAS of I5); `SitePresence` + `installations.presence` channel + `PresenceWitness` roster switch; presence in the assertion (**built 2026-10-29**, 08 §5 "I6b step 2"; binding = the transport key id, online validity = central's challenge); revoke from any trusted terminal and self-revocation (**built 2026-10-28**; offline site revocation ⚑I42 built 2026-10-29) |
 | YFex.Authentication | optional per-application session profile (⚑AN26); optional off-site rule + `presence_at` claim (⚑AN27); end the sessions of a revoked installation (⚑AN28); Android token storage over the crypto package |
 | YFex.Authorization | `RequireSitePresence(maxAge)` + `DenialKind.SitePresenceRequired` (⚑Z20) |

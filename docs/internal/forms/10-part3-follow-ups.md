@@ -1,9 +1,8 @@
-# Forms part 3: follow-ups after the part 2 review (2026-11-26)
+# 10 — Forms: part 3 follow-ups (FM-P8)
 
-> Status: **plan** (2026-11-26; ⚑FM70 and ⚑FM71 accepted 2026-11-27). Builds on `Agent/forms-part2` ([09](09-part2-build-log.md)), or on main once that branch is
-> merged. Comes from the user's answers to the part 2 "decisions to confirm" (09 §8): ⚑FM43 confirmed with an option to add,
-> ⚑FM63 changed to opt-in. Two questions the user asked became ⚑FM70 (`[FormCommand]`) and ⚑FM71 (generated
-> registration of form configurations). Decisions ⚑FM68–⚑FM71 are new.
+> Part of the [forms design](README.md). Follow-ups after the part 2 review: tab page retention, sensitive display
+> opt-in, page commands, generated registration of configurations, required from configuration. Decisions in
+> decisions.md (⚑FM68–FM74, ⚑FM76); what was built in the log.
 
 | § | Step | Repos | ⚑ |
 |---|---|---|---|
@@ -15,8 +14,7 @@
 
 All four steps can be built (⚑FM68–FM71 accepted 2026-11-27).
 
-## 1. `YTabView` hidden pages option (⚑FM43 ✅, ⚑FM68)
-
+## 1. `YTabView` hidden pages option (⚑FM43, ⚑FM68)
 **Confirmed (user, 2026-11-26):** the default stays as built: only the selected page is in the visual tree, every page's
 content stays a logical child of its page (editors, values and validation kept). **New:** an option to keep built pages in
 the visual tree.
@@ -68,7 +66,6 @@ A `Route` page keeps NavigatR's suspend-while-hidden in both modes (the view mod
 - Gallery: Tabs › "Tab view" gets a retention picker; probe light, dark, 1280×720; StressKit tab case in both modes.
 
 ## 2. Sensitive display is opt-in (⚑FM63 changed, ⚑FM69)
-
 **Decided (user, 2026-11-26): masking `[Sensitive]` values on screen is not on by default; an app, a value type, a model or a
 field turns it on.** Built in part 2 the other way (lists, exports and one record masked by default), so this step changes
 the defaults, not the mechanism.
@@ -115,15 +112,14 @@ choice; "optional" applies to how a person sees personal data on screen. Rejecte
 
 | Where | Shown |
 |---|---|
-| any screen, by default (new §2.1) | **in clear** (`111.444.777-35`) |
+| any screen, by default (new 10 §2.1) | **in clear** (`111.444.777-35`) |
 | an app that turned masking on (`MaskSensitive()`) but wants CPF in clear | `defaults.Sensitive<Cpf>(DisplayContext.Record, SensitiveDisplay.Clear)` (and `List`, `Export`): the app-defaults layer is the first one, so a later layer can still mask it (only stricter) but nothing below it forces a mask |
 | logs, traces, AI messages | masked (`***.444.777-**`), forced by ⚑FM69 |
 
 Finding CPF-1: `default(Cpf).ToString()` is `"00000000000"` and `Cpf` has no `IsEmpty` (`Cnpj`/`CpfCnpj` have `IsDefault`,
-`EmailAddress`/`PhoneNumber` `IsEmpty`): an empty CPF field may show zeros. Settled by §6.3.
+`EmailAddress`/`PhoneNumber` `IsEmpty`): an empty CPF field may show zeros. Settled by 10 §6.3.
 
-## 3. Page commands (⚑FM70 ✅)
-
+## 3. Page commands (⚑FM70)
 `[FormCommand]` was designed (02 §4.1) as methods **on the model** that appear on the page's command bar. It was not built.
 
 ### 3.1 Use cases
@@ -194,8 +190,7 @@ Placement (part of ⚑FM70): page commands are
 not a Forms concept, so `PageCommand` belongs in YFex.Mvvm (`PageViewModel`) and `YFex.UI.Public` (the contract the views read),
 not in YFex.UI.Forms.
 
-## 4. Generated registration of form configurations (⚑FM71 ✅)
-
+## 4. Generated registration of form configurations (⚑FM71)
 Today (part 2) every configuration class is registered by hand at startup:
 
 ```csharp
@@ -239,23 +234,9 @@ Rejected: an assembly-level attribute listing the classes; a `[FormConfiguration
 already says it); reflection scanning (not AOT-safe); registering through DI (`FormConfigurations` is read by controls without
 a service provider).
 
-## 5. Decisions
+## 5. (removed, see decisions.md: ⚑FM43, ⚑FM63, ⚑FM68–FM74, ⚑FM76)
 
-| ⚑ | Topic | Proposal | Rejected | See |
-|---|---|---|---|---|
-| FM43 ✅ | Tab pages in the visual tree | **Confirmed 2026-11-26 (user):** only the selected page in the visual tree by default; keeping pages is an option (§1) | — | §1 |
-| FM68 ✅ | Name and shape of the option | **Accepted 2026-11-27 (user).** `PageRetention = Detached \| Kept` on `YTabView`, nullable per `YTabPage`, `YForm.TabRetention` passes it on | a bool `KeepPagesLoaded`; a third mode that releases a page's content when hidden (later if a case needs it) | §1.2 |
-| FM63 ✅ (changed) | Sensitive display | **Decided 2026-11-26 (user): not by default, optional.** Screens show `[Sensitive]` values in clear unless the app, a value type, a model or a field asks for masking | masked by default (part 2) | §2 |
-| FM69 ✅ | What stays forced | **Accepted 2026-11-27 (user)**; a type such as `Cpf` can still be shown in clear on screen (§2.4). logs always masked and secrets always hidden (Privacy's rules) | everything optional, logs included | §2.1 |
-| FM70 ✅ | `[FormCommand]` | **Accepted 2026-11-27 (user), option A, and configurable in the form configuration like fields (§3.4).** Replace with page commands on the page view model (`[PageCommand]` beside `[StateCommand]`, in YFex.Mvvm + `YFex.UI.Public`), shown in the page header and the command palette; field actions stay with the value type's input | commands on the model; by hand only; a XAML slot only | §3 |
-| FM71 ✅ | Registering configurations | **Accepted 2026-11-27 (user).** The Forms generator emits `AddGeneratedFormConfigurations()` per assembly from the classes' interfaces; no attributes; parameterless classes; repeatable order | attributes; reflection; DI | §4 |
-| FM62-1 ✅ | Required from configuration | **Accepted 2026-11-27 (user).** §6: the contract declares which fields a configuration may make required (`[Requirable]`); the generated validator checks them on client **and** server from one lookup; value objects say what "empty" is (`IsEmpty`, core) | a hook for extra required paths (UI only); the form checks it (as built in part 2) | §6 |
-| FM72 ✅ | Which fields a tenant may require | **Accepted 2026-11-27 (user).** Only fields marked `[Requirable]` on the command (tenant JSON naming another field is ignored and logged) | every optional field of a `[ValidatesAs]` command | §6.2 |
-| FM73 ✅ | "Empty" on value objects | **Accepted 2026-11-27 (user)** (contract name still to pick when built). A core contract with `bool IsEmpty` that every value object implements (`Cpf`, `Cnpj`, `CpfCnpj`, `EmailAddress`, `PhoneNumber`…); Validation's presence checks, the Forms inputs and display use it | keep `Checks.IsDefault` (`default` struct = empty) and the mixed `IsDefault`/`IsEmpty` names | §6.3 |
-| FM74 ✅ | Conditional requirements ("CPF required above R$ 10.000") | **Accepted 2026-11-27 (user).** YFex.Rules: a `Require` directive, and `Decision.ConstraintsFor` sets `Required`, so a rule both marks and enforces | Forms conditions only (UI); `[Required(When = …)]` (the client controls the condition) | §6.4 |
-
-## 6. Required from configuration (⚑FM62-1 reopened and decided 2026-11-27, with ⚑FM72–FM74)
-
+## 6. Required from configuration (⚑FM76, ⚑FM72–FM74)
 **Problem (part 2, 09 FM62-1):** a tenant setting says "Billing code is required here". Only the form checks it: a summary
 line and focus, no message under the field, and **the server does not enforce it**, so another client (an API call, an old
 app, an import) can skip it. The user asked to look at attributes and core value objects instead of a hook.
@@ -337,84 +318,37 @@ YFex.Rules already runs such rules per tenant and on the server. Missing piece: 
 | YFex.Tenancy | settings key `validation.{Command}.required`, read on the server | no | FM62-1 |
 | YFex.UI | Forms' `ValidateRequired()` removed; `FieldRuleBuilder.Required()` writes the requirement; tenant JSON `required` moves from `forms.{Model}` to `validation.{Command}` | yes (part 2 API, not merged) | FM62-1 |
 
-## 7. Build log (2026-11-27)
+### 6.6 How the server gets the tenant's lookup (not built)
 
-Built on `Agent/forms-part2` (worktrees `C:\Dev\YFex\.claude\worktrees\forms\`), one commit per step. YFex.UI main (data
-views, YKanban, YScheduler) was merged into the branch first (**b7bf93b**; conflicts only in `IconKey.cs` and `Icons.axaml`,
-both sides appending icons). The §6 lower layers were built in parallel by another session on `Agent/required-fields`
-([11](11-required-fields-build-log.md)).
+(Written by the lower-layers build of ⚑FM76, see log.md.)
+Stage 1 (`YFex.Cqrs` `MessagePipeline.CheckShape`) opens `ViolationWriter.Begin(out var w)` without a lookup today. The change
+(**not built**: it touches 14 call sites in two repos, YFex.Cqrs and YFex.Messaging, whose main checkouts have other sessions'
+uncommitted work):
 
-| Step | Repo | Commit | What |
-|---|---|---|---|
-| §1 ⚑FM68 | YFex.UI | 2ba651e | `TabPageRetention` (`Detached` default, `Kept`); `YTabView.PageRetention` (inherited; `YForm` and `YDetailPresenter` add it as owners), `YTabPage.Retention` per page. `YTabView` hosts page contents itself (one presenter for the selected detached page, one per kept page) instead of TabControl's single presenter; content stays a logical child of its page and is listed once |
-| §2 ⚑FM63/FM69 | YFex core | 67afbc9 | `SensitiveDisplays.Default`: clear on Record, List, Export; logs masked and secrets hidden stay forced. `SensitiveDisplays.Masking` = the set an app opts into. `Masks.TryWriteSpec` applies a `[Sensitive(Mask)]` spec at run time |
-| §2 | YFex.UI | cf441ff | `FormDefaultsBuilder.MaskSensitive()`; FM63-1a: the Forms generator records a property's own `[Sensitive]` (`IFieldShape.Sensitivity`, `SensitiveMask`), so a raw `string` is masked with its spec; FM63-1b: `YDataGrid` generated columns apply `DisplayContext.List` from the row model's rules |
-| ⚑FM64 | YFex.UI | 0f44b96 | `IFormConfiguration` → `IViewConfiguration<T>` (+ Module/Client/Server), `FormConfigurations` → `ViewConfigurations`, `FormBuilder` → `ViewBuilder`, `FormRuleSet` → `ViewRuleSet`, `FormLayer` → `ViewLayer` (`Composer` → `Studio`). `FormRules`, `IFormDefaults`, `FormOptionsBuilder` keep their names |
-| ⚑FM64 | YFex.Mvvm | 416ddbf | doc names |
-| §3 ⚑FM70 | YFex.State | 553a0e3 | the State generator reads YFex.Mvvm's `[PageCommand]` by metadata name (the FM49-1 pattern): a key per command in the page's nested `Commands` class and an override of `PageViewModel.PageCommands` (base page's first), each command bridged with `MvvmCommandAdapter` |
-| §3 | YFex.Mvvm | 625f0cf | `[PageCommand(label, Icon, Placement, Primary)]`; `PageViewModel.PageCommands` (virtual, empty) |
-| §3 | YFex.UI | 561309d | `YFex.UI.Public`: `PageCommand`, `PageCommandKey`, `CommandPlacement`, `IHasPageCommands` (`IFormPage`, `ICrudPage` extend it). Forms: `ViewBuilder.Command(key)` → `CommandRuleBuilder` (Hidden, Disabled, VisibleWith, EnabledWith, Label, Icon, Order, Placement, Primary, ConfirmFirst), kept as rules under `command:{Name}` so the layers and tenant JSON apply; `FormRules.Commands`; `ViewConfigurations.For(Type)` for page view models; `PageCommandSuggestions` (command palette). `YFormPage` and `YCrudPage` show bar commands and a "more" menu, ask first when configured, rebuild when the configurations change |
-| §4 ⚑FM71 | YFex.UI | e5cb2f0 | `ViewConfigurationGenerator`: `AddGeneratedViewConfigurations()` per assembly (namespace = assembly name), classes found by interface, ordered by full name; YFFORM009 (no parameterless constructor: left for hand registration), YFFORM010 (one model and layer, two labels for one field or command); private nested classes skipped |
+```csharp
+// YFex.Cqrs Runtime/MessagePipeline.cs
+public static bool CheckShape<T>(in T message, IRequiredFields? required, out ValidationResult violations)
+{
+    using var scope = ViolationWriter.Begin(out var w, required);
+    bool valid = ValidationSlot<T>.Validate(in message, ref w);
+    violations = w.Count == 0 ? default : w.ToResult();
+    return valid;
+}
+// + the object overload; the old overloads call these with null.
+```
 
-Names that differ from §1–§4 of this plan: `PageRetention` is also the name on `YForm` (an inherited property cannot be
-renamed per owner), not `TabRetention`; the list of a page's commands is `PageViewModel.PageCommands` (the nested key class is
-`Commands`, so the list cannot share the name); app-wide masking is `defaults.MaskSensitive()` and a type's clear display
-`defaults.For<Cpf>().Sensitive(DisplayContext.Record, SensitiveDisplay.Clear)`; the generated method is
-`AddGeneratedViewConfigurations()` (after the FM64 rename).
+Callers pass `Services.GetService(typeof(IRequiredFields)) as IRequiredFields` from the **request scope**:
+`CqrsDispatcher` (3 sites), YFex.Messaging `LocalDispatcher` (3), `FusionMessageBus` (5), `ValidatingHandlerInvoker` (the server
+invoker decorator), `CallContextMiddleware`, `WolverineLocalDispatcher`. The server registers it **scoped**:
 
-Checks: tab, form, detail, wizard, grid, page-command and configuration filters pass (126 + 113 + 15 + 10); YFex.Tests Privacy
-29/29; YFex.State 435/435; generator test for FM71 passes. Probes (light, dark, 1280×720): `tab-retention.probe`,
-`sensitive-opt-in.probe`, `page-commands.probe` (header button, "more" menu ordered by the configuration, the confirmation
-asked and the command run after "Sim").
+```csharp
+services.AddScoped<IRequiredFields>(sp => new RequiredFieldSettings(
+    key => sp.GetRequiredService<ITenantSettings>().Get(key),        // the caller's tenant, resolved on the server
+    (message, path) => log.IgnoredRequirement(message, path)));
+```
 
-Findings:
+The client cannot turn a requirement off: the lookup is built on the server from the caller's resolved tenant, and the same
+generated `Validate` runs there. `ValidationSlot<T>.Validate(in m, ref w)` and `ObjectValidation.Validate` need no change (the
+writer carries the lookup).
 
-- FM68-1: Avalonia's `ScrollViewer` keeps its offset when it leaves the visual tree, so a scroll position is not what `Kept`
-  adds (§1.1 said it was). What differs: a detached page is attached again on every switch back (templates, `OnAttached`,
-  animations, native hosts); a kept one joins once. The gallery shows an attach counter.
-- FM63-3: a masked list column still sorts by the raw value (the order reveals a little about the hidden values).
-- FM70-1: `[PageCommand]` takes its label as a plain string (like `[FormPage(Title)]`), not a catalog key: localizing page
-  command labels needs a key form (a later decision).
-- FM70-2: the State generator names YFex.Mvvm and YFex.UI.Public types by metadata name (same pattern as FM49-1).
-- FM70-3: `PageCommandSuggestions` is ready but no gallery shell wires a command palette to the active page yet.
-- Pre-existing, not from this work: the Tabs gallery page's older `YTabStrip` examples report `corner` lints; the Forms page
-  reports a `covered-text` lint on an example header; `ViewMapGeneratorTests` (YFex.UI.SourceGenerator.Tests) fail when built
-  with `--artifacts-path` (they load the generator from a fixed `C:\Temp\YFex.UI.SourceGenerator` path).
-
-### 7.1 §6 YFex.UI part (2026-11-27)
-
-The four `Agent/required-fields` branches ([11](11-required-fields-build-log.md)) were brought in: core merged into the forms
-core branch (**fd9e30e**); Validation, Domain and Rules through the forms folder's junctions, now pointing at the
-`required-fields` worktrees (no merge into main yet). Four Validation additions were needed for the UI side and committed on
-`Agent/required-fields`:
-
-| Commit | What |
-|---|---|
-| f08be60 | `RequiredFields.Default` (a client app's lookup when a view model's `ValidationServices` gives none); `ContractMaps` (view-model member → contract path, from the module initializer) |
-| 02bf7a4 | `IValidationSource.RequiredFields` (set by the screen showing the model; raises `ConstraintsChanged`) and `IValidationSource.ValidateAll()` (default members; generated view models implement them) |
-| 506d295 | a view model's own `[Requirable]` member with no other rule gets its constraints case, a field runner and its `Check` call; view models join `RequirableFields` and `ContractMaps` |
-
-YFex.UI **302dc40**, **e807adf**: `ViewConfigurations.Requirements` = the code layers' `Field(…).Required()`, written when a
-configuration is added, in the command's terms (`ContractMaps`) or by the model's own `[Requirable]` members, combined with the
-tenant's `validation.{Command}.required` settings (`AddRequiredSettings`, `ReloadRequiredSettings`); a field no one may require
-is ignored and reported (`IgnoredRequirement`, ⚑FM72). `YForm` hands the requirements to the model it shows, so the model's own
-validation marks, checks and summarizes them; `YForm.ValidateModel()` runs submit validation; `YForm.DefaultConfigurations`
-sets `RequiredFields.Default`. Removed: `ValidateRequired()`, the form's own required marks and summary lines,
-`FieldChange.Required`. `YFormPage` saves and wizard steps use the model's validation. `YFex.UI.Forms` now references
-`YFex.Validation`. Tests: the module-layer requirement, a tenant's setting, an ignored requirement; probe
-`required-from-configuration.probe` (light, dark).
-
-Findings:
-
-- FM62-1-g: a form hands its requirements to the root model only; a child model shown as a section reads
-  `RequiredFields.Default` (the app-wide configurations).
-- FM62-1-h: `IFormDefaults` requirements per value type (`For<T>().Required()`) are not written as requirements (no field path).
-- Still not built (from 11): the server's stage-1 lookup in YFex.Cqrs/YFex.Messaging and a per-tenant settings read.
-
-### 7.2 Merge into main: waiting (2026-11-27)
-
-Not merged. YFex.Validation's main checkout holds another session's uncommitted RecordAccess work in files `Agent/required-fields`
-also changes, and YFex.UI and YFex.Mvvm need the new Validation API. The user chose to wait and merge everything together once
-that work is committed: fast-forward `Agent/forms-part2` (YFex.UI, core, Mvvm, State, NavigatR, Persistence, Localization) and
-`Agent/required-fields` (Validation, Domain, Rules) into main (every main was still at its branch base), commit the forms docs,
-then rerun the YFex.UI suite and the FormsSpike AOT smoke.
+## 7. (removed, see log.md: FM-P8a, FM-P8b)

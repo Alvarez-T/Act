@@ -22,7 +22,7 @@ services.AddYFexLogging(log => log.Node(node => node.Kind(NodeKind.Device)));
 | `NodeIdentity.InstanceId` doc: "the installation id (YFex.Installations) when present" | `NodeIdentity.cs:22` | wire unchanged (Guid) |
 | `NodeIdentity.DeviceId` + `NodeBuilder.DeviceId` → `[Obsolete("use the installation id; hardware hints are recorded by YFex.Installations")]` | `NodeIdentity.cs:28`, `LoggingBuilder.cs:236` | still written for one release |
 | `LocalInstallation.Changed` (NotEnrolled → Enrolled) does **not** change the id (minted at first run) → no restart needed | — | — |
-| relay: `log.Shipping(s => s.ThroughFriends())` (adapter in Logging.Shipping over `IInstallationRelay`) replaces `AddYFexLoggingRelay()` on a dedicated edge node | logging 05 §6 | the broker is a friend like any other (⚑O19 superseded by ⚑O26) |
+| relay: `log.Shipping(s => s.ThroughFriends())` (adapter in Logging.Shipping over `IInstallationRelay`) replaces `AddYFexLoggingRelay()` on a dedicated edge node | [logging 05 §6](../logging/05-correlation-and-distribution.md) | the broker is a friend like any other (⚑O19 superseded by ⚑O26) |
 
 `AdoptExistingId(path)` reads the Guid in the old file once, uses it as the installation id **only if it parses and no state file
 exists yet**, and leaves the file untouched.
@@ -40,20 +40,20 @@ services.AddYFexAudit(audit => audit.SignNodeChainsWithInstallationKey());   // 
 | Change | Where |
 |---|---|
 | `AuditOptions.NodeId` default = `LocalInstallation.Current?.Id.Value ?? Guid.CreateVersion7()`; `DeviceId` `[Obsolete]` | `AuditTrail.cs:13,16`, `AuditServiceCollectionExtensions.cs:17-24` |
-| node-chain head signed through `IInstallationKeyStore.GetEvidenceKeyAsync` + `SignedPayload` (domain `yfex.audit.node-head.v1`); `NodeChainHead.KeyId` = core `KeyId` | audit 06 §3 (`06-tamper-evidence.md:47,52`) |
-| ingest verifies heads with `InstallationKeyDirectory` (public keys forever, `RevokedAt`) | audit 05 §6 |
-| "DPAPI device key + own registry" dropped (audit 06 §3 asked for this move) | `06-tamper-evidence.md:56-59` |
-| relay: `relay` channel (§1 note) | audit 05 §6 `:177-178` |
+| node-chain head signed through `IInstallationKeyStore.GetEvidenceKeyAsync` + `SignedPayload` (domain `yfex.audit.node-head.v1`); `NodeChainHead.KeyId` = core `KeyId` | [audit 06 §3](../audit/06-tamper-evidence.md) (`06-tamper-evidence.md:47,52`) |
+| ingest verifies heads with `InstallationKeyDirectory` (public keys forever, `RevokedAt`) | [audit 05 §6](../audit/05-write-path-and-durability.md) |
+| "DPAPI device key + own registry" dropped ([audit 06 §3](../audit/06-tamper-evidence.md) asked for this move) | `06-tamper-evidence.md:56-59` |
+| relay: `relay` channel (§1 note) | [audit 05 §6](../audit/05-write-path-and-durability.md) `:177-178` |
 
 ## 3. Privacy consent ledger (Tier 2, not built)
 
 ```csharp
-// Before (design, privacy 04 §5)
+// Before (design, [privacy 04 §5](../privacy/04-consent-and-purposes.md))
 new ConsentEntry(…, DeviceId: "pdv-02", …, DeviceSignature: ecdsaSignature, …);
 
 // After (design amendment)
 new ConsentEntry(…, Installation: LocalInstallation.Current!.Id, …, Signature: signedByEvidenceKey, …);
-// central: SignatureVerifier(InstallationKeyDirectory); unknown/revoked installation → quarantine (privacy 04 §7 rule unchanged)
+// central: SignatureVerifier(InstallationKeyDirectory); unknown/revoked installation → quarantine ([privacy 04 §7](../privacy/04-consent-and-purposes.md) rule unchanged)
 ```
 
 `DataSubjectKind.Device` subjects (telemetry before login) use the pseudonymized installation id (`PseudonymDomain.Telemetry`).
@@ -103,7 +103,7 @@ services.AddDeviceShareHost(share => share
 
 | Library | Change |
 |---|---|
-| YFex.Profiling | none in code. `HardwareFingerprint` stays telemetry; the privacy pseudonymizer fix (privacy 05 §3) is independent. Installations never reads it (⚑I16) |
+| YFex.Profiling | none in code. `HardwareFingerprint` stays telemetry; the privacy pseudonymizer fix ([privacy 05 §3](../privacy/05-redaction-and-cryptography.md)) is independent. Installations never reads it (⚑I16) |
 | YFex.Jobs | none (⚑I18, ⚑Z16). Docs: `ProcessIdentity.NodeId` may be set to `LocalInstallation.Current?.Id.ToString()` by the app; Jobs' `InstanceId` = process (not installation) noted in its docs |
 | Authorization `ActorKind.Device` | none. A kiosk acting alone is an actor whose subject is the installation id text; the installation itself is in `CallContext.Installation` (⚑I11) |
 

@@ -42,8 +42,8 @@ and can sharing be scoped by tenancy level? The answer given in chat, now writte
 ```
 
 - The friend sees **metadata** (producer id, kind, size, id) and nothing else: personal fields inside are already sealed to central
-  (`RecipientSealing`, privacy 05 §5.5).
-- A malicious friend can **drop or delay** (the producer keeps its copy until central's ack — custody rule, offline 04 §5), never
+  (`RecipientSealing`, [privacy 05 §5.5](../privacy/05-redaction-and-cryptography.md)).
+- A malicious friend can **drop or delay** (the producer keeps its copy until central's ack — custody rule, [offline 04 §5](../offline/04-connectivity-and-failover.md)), never
   forge (signature) or replay (id deduplicated at central).
 - Tenant-wide default: a terminal of Loja Norte visiting? Only if both are on the same LAN, which normally never happens between
   stores; the default exists for the regional laptop and for multi-store buildings (a shopping centre with two FarmaViva kiosks).
@@ -116,7 +116,7 @@ flagged** at reconciliation. The mesh changes only *how messages travel*, never 
 
 > **2026-10-15 (Offline ⚑O2, confirmed by the user):** the coordinator is chosen **automatically by central while online** and saved in
 > the roster: every eligible PC runs a dormant `SiteBroker` installation, central ranks them and marks one `Active`, the others
-> `Standby`; an admin may pin one; nothing changes during an outage (offline 02 §4.1). Asks of this library (for Offline Phase 4):
+> `Standby`; an admin may pin one; nothing changes during an outage ([offline 02 §4.1](../offline/02-topologies-and-configuration.md)). Asks of this library (for Offline Phase 4):
 > terminals report friend reachability to central, firewall-rule presence in diagnostics (I5), and ⚑I25 for every listening candidate.
 > **✅ Built 2026-10-19** (08 §5): diagnostics reports (`ReportDiagnostics()`, signed relay item `installations.diagnostics`, central
 > `CollectDiagnostics()` + `SummarizeAsync`), the Windows firewall check of the rule "YFex Installations peer" (`CheckWindowsFirewall()`),
@@ -140,6 +140,21 @@ flagged** at reconciliation. The mesh changes only *how messages travel*, never 
 - **TPM signatures:** one beacon per 5 s per listening installation (≈ 0.6 % of one core on a TPM at 30 ms); verifying is software.
 - **Connections:** full mesh at a 10-terminal site = 45 TLS connections, idle-closed after 2 min; channels open them lazily.
 - **Not a replication framework:** no business tables are synchronized; bigger stores that want a local database replica need a
-  separate design (offline 02 §7 unchanged).
-</content>
-</invoke>
+  separate design ([offline 02 §7](../offline/02-topologies-and-configuration.md) unchanged).
+
+## 7. Mesh decisions recorded here (⚑O25–O30, ⚑T13)
+
+Confirmed by the user 2026-10-07. These were proposed in chat during the time session (2026-10-05) and never written down
+elsewhere; they are stated here in full and analysed in §1–§6 above. The ids are YFex.Offline's (⚑O25–O30) and YFex.Time's
+(⚑T13); ⚑T13's row is in [time decisions](../time/decisions.md), ⚑O25–O30 have no row of their own yet (offline README
+lists them as one range pointing here).
+
+| ⚑ | State | Question | Recommendation | Alternative (cost) | Lands in |
+|---|---|---|---|---|---|
+| ⚑O25 | decided 2026-10-07 | Who runs a peer endpoint? | **Any enrolled installation of a site may** run a small mTLS peer endpoint. Always on for `SiteBroker`; **opt-in per site** for terminals through the roster (`BrokerOnly` or `AllInstallations`), because it needs an inbound firewall rule on every checkout. Default `BrokerOnly`; the installer adds the rule when the site turns the mesh on | every installation always listens (firewall prompts on every checkout); only the broker (Direct sites without a broker lose time/relay/bundle sharing) | Installations |
+| ⚑O26 | decided 2026-10-07 | What may travel through any friend? | Only **signed or idempotent** traffic: time (NTP-style stratum), **relay to central** of signed envelopes, receipts, log and audit batches, **central-signed bundles gossiped** with version floors, offline **facts** as append-only signed envelopes, **signed store decisions** (site approvals, price overrides). A relaying friend can drop or delay, never forge or alter | anything (an unsigned answer from a peer becomes a decision) | Installations (transport), Offline/Logging/Audit (meaning) |
+| ⚑O27 | decided 2026-10-07 | Scarce resources (budgets, agreement credit, stock reservations, unique claims)? | **Never gossiped.** Pre-partitioned slices (⚑O14) + an **optional coordinator** chosen by the roster (the broker, or a named terminal), **no automatic election** (⚑O2). Exclusive claims need the coordinator; without it, **accept and flag** at reconciliation | peer consensus (a consensus protocol in a pharmacy, failure modes worse than the outage) | Offline |
+| ⚑O28 | decided 2026-10-07 | Share query caches between terminals? | **Never.** Unsigned `ICacheable` results are one terminal's view; a peer could serve anything. Data other terminals must see travels as signed bundles or signed facts | share caches (a compromised terminal poisons every checkout's prices) | Offline (no channel offered in Installations) |
+| ⚑O29 | decided 2026-10-07 | How wide does each channel share? | **Per channel, by tenancy level, in the signed roster.** Defaults: time and relay **tenant-wide** (any friend of the tenant may relay my signed batch to central), bundles and facts **site-wide**, personal data **minimal** (sealed to central with `RecipientSealing`, never readable by peers). A visitor (regional laptop) gets only tenant-wide channels unless the site roster lists it for more | one level for everything (either over-shares facts or under-uses relays) | Installations (enforcement), roster (data) |
+| ⚑O30 | decided 2026-10-07 | Discovery and trust? | Discovery **automatic** (manifest addresses → signed `yfex.installation` beacons → typed address); trust and tenancy **only from certificates + roster**. The hardware fingerprint is only a hint ("looks like the old CAIXA-02") | manual IPs only (DHCP breaks stores); trust from subnet/SSID | Installations + Networking |
+| ⚑T13 | decided 2026-10-07 | May a peer anchor time? | **Yes, like NTP:** a friendly peer that is itself anchored (not `Unanchored`, stratum < 16) is an **unauthenticated** candidate (`Authenticated = false` even over mTLS). Central and the broker always win. Peers **vote together with NTP** (Marzullo); "strictly after NTP" needs a small per-kind priority in YFex.Time, which is a sub-option. Peer-raised `RollbackDetected` ([time 03 §4](../time/03-site-time.md)) is not built yet (§2.3). It **never** makes the clock usable for security decisions and never pulls time back (T3/T10/T11 unchanged). Amends T12 "peers are evidence only" | peers as evidence only (a terminal alone on a LAN without internet has no estimate at all) | YFex.Time (rule) + Installations (`UsePeerTime`) |

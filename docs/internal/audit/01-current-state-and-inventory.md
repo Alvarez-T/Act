@@ -47,7 +47,7 @@ have timestamps), any hash chain, any signed record other than override tokens.
 | G3 | No durable local outbox suitable for audit | `AuditJournal` with ack cursor, no TTL, `synchronous=FULL`, group commit (05 §3) |
 | G4 | No before/after for entity changes | `[AuditChanges]` + YFex.Data stage-2 hooks + ES events (04) |
 | G5 | Approval issuance not recorded | `ApproveDecision` handler + device issuer write audit facts (01 §3.3) |
-| G6 | Acknowledging a sync failure silently discards a business command; outbox overflow evicts silently | `Sync.FailureAcknowledged`, `Sync.FailureRetried`, `Sync.OutboxOverflow` facts (01 §3.8) |
+| G6 | Acknowledging a sync failure silently discards a business command; outbox overflow evicts silently | `Sync.FailureAcknowledged`, `Sync.FailureRetried`, `Sync.OutboxOverflow` facts (01 §3) |
 | G7 | ES events carry no actor/trace | `EventMetadata` (04 §5, ⚑A11) |
 | G8 | Payment and fiscal facts not durable | event audit configuration + two-phase intents (03 §4, 05 §4) |
 | G9 | Nothing is tamper-evident | chains, signed anchors, day seals, verifier, WORM export (06) |
@@ -127,10 +127,10 @@ await audit.CompleteAsync(scope, OperationOutcome.Ok, null, ct);
 | `IRuleAuditSink` | `IAuditTrail` in `RulePublisher` (actions `Rules.Published`, `Rules.PublishRejected`) |
 | `ITenantImpersonationAuditor` | unchanged interface + `AuditingTenantImpersonationAuditor` + `ActorContext` |
 | Jobs `AuditEntry`, `AuditKind`, `AppendAuditAsync` | `JobHistoryEntry`, `JobHistoryKind`, `AppendHistoryAsync` + governance facts in `IAuditTrail` |
-| `log.Audit("…", $"…")` (logging 11 §6.2) | `[Audit]` partial method or `IAuditTrail.Begin(...)` (03 §7) |
+| `log.Audit("…", $"…")` (logging 11 section 6.2) | `[Audit]` partial method or `IAuditTrail.Begin(...)` (03 §7) |
 | `.Logging(l => l.Audit())` (logging 04 §3) | `.Audit()` (03 §2) |
 | `YFex.Logging.Audit` project | `YFex.Audit` repo |
-| `audit.entries` sketch (logging 14 §3) | `audit.*` schema in 07 §2 (adds inbox, seals, targets, field changes, tombstones, keys) |
+| `audit.entries` sketch (logging 14 section 3) | `audit.*` schema in 07 §2 (adds inbox, seals, targets, field changes, tombstones, keys) |
 
 ## 5. Alignment changes needed in the other designs (for their owners)
 
@@ -141,11 +141,11 @@ their decisions:
 |---|---|---|
 | Logging 02 §1 | Remove `LogChannel.Audit` (keep `Diagnostic`, `Metric`, `Control`) | Audit is a separate library (✅ L20) |
 | Logging 02 §3, 04 §3 | Rename `LogWriter` → `CaptureWriter`, `ILogValue<T>.Write(…, ref LogWriter …)` → `ref CaptureWriter`. `OperationDescriptorFlags.Audit` documented as "audited by YFex.Audit" | One generated capture serves both engines (⚑A3) |
-| Logging 04 §3, 06, 11 §2.3 | `.Logging(l => l.Audit())` → `.Audit()`; `[Audited]` documented in the audit design | Configuration ownership |
+| Logging 04 section 3, 06, 11 section 2.3 | `.Logging(l => l.Audit())` → `.Audit()`; `[Audited]` documented in the audit design | Configuration ownership |
 | Logging README / 10 | Drop `YFex.Logging.Audit` and Phase 5 "Audit"; logging receives `audited #id` marks (09 §6) | Superseded |
 | Logging 05 §3 | Spool "Audit lane" disappears; Audit/`≥ Error` priority becomes `≥ Error` only | Audit ships through its own journal |
 | Logging 07 | Already points here; §1–§5 superseded | — |
-| Logging 14 §3 | `audit.*` tables move to 07 §2 of this design | Single owner |
+| Logging 14 section 3 | `audit.*` tables move to 07 §2 of this design | Single owner |
 | Privacy 07 (rights) | `IPersonalDataStore` participant list: "Logging audit" → "YFex.Audit" | Participant owner |
 | Privacy 05 (keys) | Provide key scope per **(subject, retention class)** or per **(subject, purpose)**, so a marketing erasure does not shred fiscal audit under legal hold (08 §3) | Erasure vs legal hold |
 | Privacy ⚑P9 (consent ledger) | Reuse the core `CanonicalWriter`/`Hash256`/`HashChain` (⚑A31) for the append-only ledger and offline device signatures | One primitive |

@@ -141,7 +141,7 @@ fusion.AddAuditRpcServer();                                                  // 
 ## 5. Optional Marten / event-sourced store (⚑A19)
 
 `YFex.Audit.EventSourcing` can store **sealed** entries as events in a Marten stream per `(tenant, retention class)`. It is offered because
-the logging design suggested it (logging 07 §2.3), but it is **not recommended**: the Postgres tables already are append-only, chains and Merkle
+the logging design suggested it (logging 07 section 2.3), but it is **not recommended**: the Postgres tables already are append-only, chains and Merkle
 proofs are ours either way, Marten's stream versioning adds nothing to the hash chain, and per-entity history would need a projection we get
 for free from `audit.targets`. Keep it as a later option if an app already runs everything on Marten.
 

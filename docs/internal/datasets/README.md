@@ -1,11 +1,11 @@
 # YFex.Datasets — saved recipes for a read — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑DT1–DT18 · open 18 · next user
+> Status: proposed 2026-12-02 · prefix ⚑DT1–DT19 · open 19 · next user
 > Kind: infrastructure library · Repos: none yet (`YFex.Datasets`, ⚑DT1) · Origin: 2026-12-01, the user's documents/reports/Studio review found the same "query, then filter, group and total" read repeated everywhere
 
 ## Now
 
-- waiting on user: ⚑DT1, ⚑DT2, ⚑DT3, ⚑DT4, ⚑DT5, ⚑DT6, ⚑DT7, ⚑DT8, ⚑DT9, ⚑DT10, ⚑DT11, ⚑DT12, ⚑DT13, ⚑DT14, ⚑DT15, ⚑DT16, ⚑DT17, ⚑DT18
+- waiting on user: ⚑DT1–DT19
 - todo: the parts listed in 01 §6 (definition model, runner, result shape, requests, phases); ecosystem fit for libraries the text does not name
 
 ## Goal

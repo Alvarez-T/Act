@@ -6,39 +6,21 @@ them. YFex.Time keeps trusted time; it supplies "now" only where a filter guards
 
 ## 1. The calendar a relative filter needs (⚑FL26)
 
-"This month", "last 7 days", "overdue more than 10 business days" depend on **now**, the **time zone** of the place that
-asks, the **first day of the week**, the **month the fiscal year starts** and, for business days, the **working week and
-holidays**. "Now" comes from the clock; the rest is the place's calendar, one core value (namespace `YFex.Time`, built by
-`YFex.Time.Calendars`, ⚑T18 in the [time design](../time/README.md)):
+"This month", "last 7 days", "overdue more than 10 business days" need **now** and the place's calendar (zone, week
+start, fiscal year start, work week, holidays). The calendar is core `CalendarContext` (namespace `YFex.Time`), owned by
+the time design: shape, builder (`YFex.Time.Calendars`, from Tenancy scope settings, flagged fallback) and holidays in
+[time 04 §3](../time/04-calendars.md), ⚑T18; trusted "now" for filters that guard in ⚑T17. FL-P2 waits for both.
+
+What filters rely on:
 
 ```csharp
-public readonly record struct CalendarContext(
-    string TimeZoneId,              // IANA ("America/Sao_Paulo"); TimeZoneInfo resolves IANA ids on every OS
-    DayOfWeek WeekStart = DayOfWeek.Monday,
-    int FiscalYearStartMonth = 1,
-    WeekdaySet WorkWeek = default,  // default Monday–Friday
-    IHolidayCalendar? Holidays = null)
-{
-    public DateOnly Today(DateTimeOffset now);                  // now in the zone
-    public bool IsBusinessDay(DateOnly day);
-    public DateOnly AddBusinessDays(DateOnly day, int count);
-}
-
-ResolvedPeriod days = Period.LastBusinessDays(5).Resolve(calendar, now);
+ResolvedPeriod days = Period.LastBusinessDays(5).Resolve(calendar, now);   // now passed apart, never held in the value
 ```
 
-- **Who builds it.** Per request, `YFex.Time.Calendars` from the scope's calendar settings (zone, week start, fiscal year
-  start, holiday sources); "now" from the injected `TimeProvider` (never the machine clock). Those settings are a request to YFex.Tenancy (README#requests); until a scope
-  has them, the culture's `FirstDayOfWeek` and the installation's zone are the fallback, and the fallback is visible in
-  the context (`IsFallback`) so a report can say "times in the server's zone".
-- **Today the grid uses the machine's local zone and the UI culture** (`YDataGrid.Filters.cs`: `TimeProvider.GetLocalNow()`
-  and `CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek`). A sale at 23:30 in São Paulo seen by a head office in
-  Lisbon falls on the wrong day. With `CalendarContext` both sides resolve "today" in the store's zone.
-- **Trusted time.** A period that only shows rows uses `TimeProvider`. A period that **guards** something (a permission
-  "last 30 days only", a cost guard, a retention cut) takes `Now` from YFex.Time's trusted clock, so a rolled-back clock
-  cannot widen it (request to YFex.Time, README#requests).
-- "Now" is passed apart, not held in the value: the same `CalendarContext` serves Jobs, Notifications and Expressions
-  (⚑T18), which ask about many instants.
+- Today the grid uses the machine zone and UI culture (`YDataGrid.Filters.cs`); a sale at 23:30 in São Paulo seen from
+  Lisbon falls on the wrong day. Resolving in the store's `CalendarContext` fixes it.
+- A period that only shows rows uses `TimeProvider`; one that **guards** (permission, cost guard, retention) uses the
+  trusted now (⚑T17).
 
 ## 2. `Period` — relative, resolved at run time (⚑FL27, ⚑FL28)
 
@@ -143,7 +125,7 @@ seven day toggles.
 
 ## 5. `ChangedSince` — what changed since a cursor (⚑FL31)
 
-**What.** "Rows changed after my last look": an exclusive cursor of (instant, tie-break id) or a row version, plus whether
+**What.** "Rows changed after my last look": an exclusive commit-ordered cursor (change-feeds `ChangeCursor`), plus whether
 deleted rows (tombstones) come back. Different from a range: it continues without gaps or duplicates when many rows share
 one instant.
 
@@ -153,9 +135,7 @@ lastCursor = changes.Cursor;          // the result carries the next cursor
 ```
 
 Uses: offline sync, a live list catching up after a reconnect, a scheduled alert that sends "new since the last run"
-(06 §6). Existing approach to check first: YFex.Messaging.Rpc's `EventCursor<TEvent>(long Sequence, …)` is a sequence
-cursor for event channels; Offline's reconciliation has its own. ⚑FL31 records the choice (one core cursor type that both
-adopt, or `ChangedSince` over their cursors). Later phase.
+(06 §6). The survey of every change position in YFex is done in the change-feeds design (its 01): the position is a core `ChangeCursor` (commit-ordered, with an epoch, `Reset` when too old) and rows that leave the filter come back as key-only tombstones; `(instant, tie-break id)` is not offered, because it skips rows committed late with an earlier stamp. ⚑FL31 records the choice (requested by change-feeds ⚑CF4). Later phase.
 
 ## 6. Union fields: `DateFilter` and `InstantFilter` (⚑FL11)
 
@@ -241,19 +221,23 @@ var rows = q.Seller switch                                         // only when 
 ```
 
 - Two generators read the same declaration (⚑FL70): core's union generator writes the union itself (`IFilterUnion<A, B>`
-  is `IUnionCasesWithDefault<NoFilter, A, B>`: storage, `[Union]`, constructors, `TryGetValue`, equality), and
-  `YFex.Filters.Generator` writes the filter members (`Matches`, `Resolve`, `Covers`, text, `[JsonUnion]` with
-  `FilterKeyClassifier`). Core's `DateFilter` and `InstantFilter` use the union generator too.
+  is `IUnionCasesWithDefault<NoFilter, A, B>`: storage, `[Union]`, constructors, `TryGetValue`, equality, JSON), and
+  `YFex.Filters.Generator` writes the filter members (`Matches`, `Resolve`, `Covers`, text) and no `[JsonUnion]`.
+  Core's `DateFilter` and `InstantFilter` use the union generator too.
 - JSON: `NoFilter` writes `null` and `FilterKeyClassifier` reads `null` back as `NoFilter`, so a default round-trips;
-  filter records also leave defaults out (`WhenWritingDefault`) **(checked, also under Native AOT)**.
+  filter records also leave defaults out (`WhenWritingDefault`) (checked with a hand-written union, also under Native AOT;
+  a source-generated JSON context needs the union generator's resolver, unions ⚑UN9, which uses `FilterKeyClassifier`
+  too, unions ⚑UN14).
 - A named type, not an alias: it keeps its name across assemblies, in errors, IntelliSense, docs, JSON Schema and the AI's
   tool schema; it can carry members and XML docs; `SellerFilter` and `BuyerFilter` with the same cases stay different
   types, so one cannot be passed for the other.
-- JSON goes through System.Text.Json's own union support (every `IUnion` is a union contract): the generated part only
-  adds `[JsonUnion(TypeClassifier = typeof(FilterKeyClassifier))]`, one core classifier that picks the case by the keys
-  each case owns. No converter per union and no metadata engine of our own: a JsonUnion-style engine (case list +
-  `(Type, object)` deconstructor + one generic implementation) boxes on every call, 24 B against 0 B for the generated
-  members **(checked)**, and still needs a generated union type for `switch` and the `NoFilter` default.
+- JSON goes through System.Text.Json's own union support (every `IUnion` is a union contract). The marker names the
+  classifier once, `[UnionJsonClassifier(typeof(FilterKeyClassifier))] public interface IFilterUnion<T1, T2> : …`
+  (unions ⚑UN14), and the union generator adds `[JsonUnion(TypeClassifier = typeof(FilterKeyClassifier))]` to each
+  union: one core classifier that picks the case by the keys each case owns. No converter per union and no metadata
+  engine of our own: a JsonUnion-style engine (case list + `(Type, object)` deconstructor + one generic implementation)
+  boxes on every call, 24 B against 0 B for the generated members **(checked)**, and still needs a generated union type
+  for `switch` and the `NoFilter` default.
 - Generator diagnostics: not `partial`; a case that is not a filter type; two cases owning the same JSON key.
 - Alternatives considered: (A) a C# `partial union` declaration, whose default has no case ("no filter" becomes a `null`
   arm the compiler does not require with non-nullable cases, and it boxes). Listing `NoFilter` as a case does not help:

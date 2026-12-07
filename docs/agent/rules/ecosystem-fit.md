@@ -129,6 +129,7 @@ Building any of these yourself is a decision for the user, never a default. "(de
 | installing products, firewall rules, self-update | YFex.Installer (design) |
 | network conditions, probes, discovery, DNS, SNMP, Telnet | YFex.Networking |
 | serial ports, POS peripherals, scales, GPS, Bluetooth, device drivers | YFex.Devices |
+| coordinates, distances, areas, geofences, GPS tracks, geocoding, routes, map tiles or a map control; floor plans, shelf or room locations and their codes | core geography types and the geography library (design, name pending ⚑GEO42) |
 | desktop or AI automation, task graphs, AI agent steps | YFex.Automation |
 
 **UI**

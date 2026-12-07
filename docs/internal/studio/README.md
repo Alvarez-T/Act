@@ -1,12 +1,12 @@
 # YFex.Studio — Design
 
-> Status: building 2026-11-27 · prefix ⚑C1–C55 · open 26 · next C-P0
+> Status: building 2026-11-27 · prefix ⚑C1–C56 · open 27 · next C-P0
 > Kind: infrastructure library family · Repos: YFex.Studio · Origin: 2026-11-25, the user: admins change existing pages, copy a page per tenant, and set up "when X happens, do Y"
 
 ## Now
 
 - next: C-P0 — record access, invoker table, capability uses, Studio catalog adapter, `YFex.Revisions` extraction
-- waiting on user: ⚑C6, ⚑C16, ⚑C19–C31, ⚑C36–C38, ⚑C43, ⚑C44, ⚑C47, ⚑C51–C55
+- waiting on user: ⚑C6, ⚑C16, ⚑C19–C31, ⚑C36–C38, ⚑C43, ⚑C44, ⚑C47, ⚑C51–C56
 - blocked: C-P1 by ⚑C25
 - blocked: C-P2, C-P3 by ⚑C16
 - blocked: C-P6 by ⚑C22
