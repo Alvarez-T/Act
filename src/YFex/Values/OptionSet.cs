@@ -169,6 +169,21 @@ public readonly struct OptionSet : IEquatable<OptionSet>
         return new OptionSet(kept);
     }
 
+    /// <summary>
+    /// The allowed values as a filter (filters 02 §2), so a rule's options narrow what a user picked:
+    /// <c>q.PaymentMethod &amp; decision.Options.ToValueSet&lt;PaymentMethod&gt;()</c>. No restriction is no filter; values that
+    /// are not a <typeparamref name="T"/> are left out, since no field of that type could match them.
+    /// </summary>
+    public Filters.ValueSet<T> ToValueSet<T>() where T : notnull
+    {
+        if (_mode == Mode.Unrestricted) return default;
+        var values = new T[Count];
+        var count = 0;
+        foreach (var raw in this)
+            if (Filters.SetValue<T>.TryFromRaw(in raw, out var value) && !Filters.SetValue<T>.IsEmptyValue(value)) values[count++] = value;
+        return Filters.ValueSet<T>.Build(values, count, Filters.SetFlags.In | Filters.SetFlags.RejectsEmpty);
+    }
+
     /// <summary>Appends a canonical encoding to <paramref name="hash"/> (for fingerprints).</summary>
     public void AppendTo(ref StableHash64 hash)
     {

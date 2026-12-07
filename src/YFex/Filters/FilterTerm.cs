@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace YFex.Filters;
 
 /// <summary>
@@ -11,6 +13,8 @@ namespace YFex.Filters;
 /// {
 ///     FilterTerm.All all =&gt; all.AcceptsEmpty ? "" : $"{column} IS NOT NULL",
 ///     FilterTerm.Nothing none =&gt; none.AcceptsEmpty ? $"{column} IS NULL" : "1 = 0",
+///     FilterTerm.Range range =&gt; …,
+///     FilterTerm.In set =&gt; …,
 /// };
 /// </code></example>
 public closed record FilterTerm(bool AcceptsEmpty)
@@ -35,6 +39,26 @@ public closed record FilterTerm(bool AcceptsEmpty)
 
         /// <summary>Whether the high end is set.</summary>
         public bool HasHigh => !High.IsNone;
+    }
+
+    /// <summary>
+    /// Present values that are (or, when <paramref name="Negated"/>, are not) one of <paramref name="Values"/>: the term of
+    /// <c>ValueSet&lt;T&gt;</c>. <paramref name="Values"/> is distinct, in <see cref="RawValue"/> order and never empty (a set
+    /// without values is <see cref="All"/> or <see cref="Nothing"/>). Equal when the values are equal one by one.
+    /// </summary>
+    public sealed record In(ImmutableArray<RawValue> Values, bool Negated, bool AcceptsEmpty) : FilterTerm(AcceptsEmpty)
+    {
+        public bool Equals(In? other) => other is not null && Negated == other.Negated && AcceptsEmpty == other.AcceptsEmpty
+            && Values.AsSpan().SequenceEqual(other.Values.AsSpan());
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(Negated);
+            hash.Add(AcceptsEmpty);
+            foreach (var value in Values.AsSpan()) hash.Add(value);
+            return hash.ToHashCode();
+        }
     }
 
     // Terms are immutable: the four fixed ones are shared instead of allocated per call.

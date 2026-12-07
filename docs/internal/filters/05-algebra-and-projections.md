@@ -16,7 +16,7 @@ Projections that need another library live in that library (core holds types, li
 - **Resolve** turns a context-relative filter into a plain one with the caller's calendar, actor and scope (03 §1, 04 §1–2).
   Only resolved filters match, so `Matches` never sees "me".
 - **`FilterTerm`** (core, passive data) is the untyped twin of a resolved filter, as `RawValue` is of a typed value: a small
-  closed set of term kinds (`Range`, `In`, `Text`, `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
+  closed set of term kinds (`Range`, `In` (values distinct, in `RawValue` order, with `Negated`), `Text`, `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
   nested terms, `All`, `Nothing`), each with the empties bit, so presence needs no kind of its own (`EmptyMatch.Empty` is
   `Nothing(AcceptsEmpty: true)`, `NotEmpty` is `All(false)`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
   list anywhere). Every projection is written **once per term kind** instead of once per filter type and `T`; a
@@ -30,7 +30,7 @@ Projections that need another library live in that library (core holds types, li
 | Type | `&` intersect | `\|` union | `!` complement | `Covers` |
 |---|---|---|---|---|
 | `ValueRange<T>` | closed | → `RangeSet<T>` | → `RangeSet<T>` | ends compare |
-| `ValueSet<T>` | closed | closed | closed (in ↔ not in) | subset |
+| `ValueSet<T>` | closed | closed | closed (in ↔ not in, empties bit flipped, ⚑FL83) | subset |
 | `RangeSet<T>` | closed | closed | closed | band containment |
 | `TextMatch` | `TryIntersect` (equal mode and fold only; else keep both) | — | negation flag | contains "sil" covers contains "silva"; starts "NF" covers starts "NF-1" |
 | `EmptyMatch` | closed | closed | closed | trivial |
@@ -125,7 +125,7 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 | Type | JSON |
 |---|---|
 | `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "==": 100, "empty": true }`, `{ "empty": "only" }`, `{ "nothing": true }` |
-| `ValueSet<T>` | `[1, 2]`, `{ "in": [1, 2] }`, `{ "notIn": [3] }` |
+| `ValueSet<T>` | `[1, 2]`, `{ "in": [1, 2] }`, `{ "notIn": [3] }`, `{ "in": [1], "empty": true }`, `{ "nothing": true }` |
 | `TextMatch` | `"silva"`, `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "words": "joão silva", "fold": "exact" }`, `{ "not": {…} }` |
 | `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }` |
 | `Period` | `"today"`, `{ "this": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "year" }` |
@@ -162,7 +162,7 @@ language files (no text in C#). Two lengths:
 |---|---|---|
 | `Total: ValueRange.AtLeast(100)` | Total ≥ R$ 100,00 | total of at least R$ 100,00 |
 | `Date: Period.Last(30, Day)` | Date: last 30 days | in the last 30 days |
-| `Status: !ValueSet.In(Canceled)` | Status ≠ Canceled | status is not Canceled |
+| `Status: ValueSet.NotIn(Canceled)` | Status ≠ Canceled | status is not Canceled |
 | `CustomerName: "silva"` | Customer contains "silva" | customer name contains "silva" |
 | `Seller: ActorFilter.Me` | Seller: me | sold by me |
 | `Lines: Related.Any(…)` | Lines: product Dipyrone, qty ≥ 5 | with a line of Dipyrone and quantity at least 5 |

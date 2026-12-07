@@ -163,7 +163,7 @@ The rule: **implicit when the meaning is the only one a reader would guess; expl
 | `ValueRange<T>` | `Limits<T>` | **explicit** | only when both ends are bounded and included; `TryGetLimits` otherwise | throws on open or exclusive ends |
 | `ValidityPeriod` | `ValueRange<DateTimeOffset>` | implicit | `[From, Until)`, open end = unbounded | same meaning, no loss |
 | `T` | `ValueSet<T>` | implicit | in { value } | same rule as `T` → range |
-| `T[]`, collection expression | `ValueSet<T>` (also `ValueSet<T>?`) | implicit / `[CollectionBuilder]` | in { values } | ✅ checked |
+| `T[]`, collection expression | `ValueSet<T>` (also `ValueSet<T>?`) | implicit / `[CollectionBuilder]` | in { values }; `[]` no filter, an empty `T[]` allows nothing (02 §2) | ✅ built |
 | `string` | `TextMatch` | implicit | contains, accents and case ignored (the grid's bare value, ⚑DG106) | ✅ checked |
 | `ValueRange<T>` | `RangeSet<T>` | implicit | one band | no loss |
 | each case | its union (`DateFilter`…) | implicit | that case | union conversions |
@@ -191,7 +191,7 @@ Traps found while compiling:
 |---|---|---|---|
 | `a & b` | intersection: both must hold | `ValueRange`, `ValueSet`, `RangeSet`, `FlagsMatch`, `TenancyFilter` (resolved), `WeekdaySet` | same type; `AllowsNothing` when they cannot both hold |
 | `a \| b` | union: either holds | `ValueSet`, `RangeSet`, `FlagsMatch` (any of), `WeekdaySet`; `ValueRange \| ValueRange` | same type; ranges give a `RangeSet<T>` |
-| `!a` | complement | `ValueSet` (in ↔ not in), `RangeSet`, `TextMatch` (not contains…), `WeekdaySet`; `!ValueRange` | same type; a range gives a `RangeSet<T>` ("outside 10..20") |
+| `!a` | complement, empties bit included (⚑FL83) | `ValueSet` (in ↔ not in), `RangeSet`, `TextMatch` (not contains…), `WeekdaySet`; `!ValueRange` | same type; a range gives a `RangeSet<T>` ("outside 10..20") |
 | `==`, `!=` | same canonical filter | all | `bool` |
 
 - **"No filter" must not swallow a permission.** With nullable parameters a lifted operator returns `null` when either

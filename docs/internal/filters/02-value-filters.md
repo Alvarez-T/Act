@@ -106,21 +106,37 @@ inputs of `T`'s own editor (a `Money` input for money), "include empty" check; t
 ## 2. `ValueSet<T>` — in / not in (⚑FL16)
 
 **What.** A set of values the field must (or must not) be one of, plus the empties bit. Renamed from "OneOf" (the
-third-party OneOf library); `FilterOperator.OneOf` keeps its name in core (05 §6).
+third-party OneOf library); `FilterOperator.OneOf` keeps its name in core (05 §6). Built in FL-P1 step 4
+(`src/YFex/Filters/ValueSet.cs`, `.Text.cs`, `ValueSetJsonConverter.cs`, `SetValue.cs`).
 
 ```csharp
 [CollectionBuilder(typeof(ValueSet), nameof(ValueSet.Create))]
-public readonly struct ValueSet<T> : IFilter<ValueSet<T>, T>, IReadOnlyCollection<T> where T : notnull
+public readonly partial struct ValueSet<T> : IFilter<ValueSet<T>, T>, IReadOnlyCollection<T>, ILogValue<ValueSet<T>>
+    where T : notnull
 {   // no IEquatable<T> constraint: enums don't implement it; EqualityComparer<T>.Default doesn't box structs or enums
-    public bool IsNegated { get; }                       // not in
-    public static ValueSet<T> In(params ReadOnlySpan<T> values);
-    public static ValueSet<T> NotIn(params ReadOnlySpan<T> values);
+    public bool IsNegated { get; }                       // not in; also true for no filter (not in {})
+    public int Count { get; }                            // the listed values
+    public ValueSet<T> OrEmpty(); public ValueSet<T> WithoutEmpty(); public FilterProblem Check();
+}
+public static class ValueSet
+{
+    public const int MaxValues = 1000;
+    public static ValueSet<T> In<T>(params ReadOnlySpan<T> values);      // none: Nothing
+    public static ValueSet<T> NotIn<T>(params ReadOnlySpan<T> values);   // none: Filter.NotEmpty
+    public static ValueSet<T> Create<T>(ReadOnlySpan<T> values);         // collection expressions; [] is no filter
 }
 ```
 
-Storage: enums whose codes fit 0..63 use a `ulong` mask (as core `OptionSet` does); other `T` a sorted distinct array
-(binary search when `T : IComparable<T>`, otherwise a frozen set built once at construction when there are more than 16
-values). `Matches` never allocates.
+Storage: distinct values, ascending when `T` is ordered (`IComparable<T>`, enums, `string` ordinally; not a
+`IPartitionedComparable<T>` such as `Money`), else in the order given. Enums whose values all fit 0..63 also keep a `ulong`
+mask. Lookup: a scan up to 16 values, then binary search when ordered, otherwise a `FrozenSet<T>` built at construction.
+`Matches` never allocates. Values are never empty fields: `null`, `""` or an empty value object throw from the factories
+(the empties bit says whether those pass).
+
+**Values' text and raw form (⚑FL82).** Chosen once per `T`: BCL values (numbers, `bool`, `Guid`, `string`, dates and times
+in ISO 8601), enums by their `[EnumCode]` (else the member name; a value no member has is its number), other `T` through
+`IRawValue<T>` (the invariant text of its storage, not its formatter for people). A `T` with none still matches, combines
+and goes through JSON; its text, term and hash throw `FilterTermUnavailableException` (`TryParse` returns false).
 
 **Before → after.**
 
@@ -130,20 +146,31 @@ public sealed record SalesSearch(IReadOnlyList<long>? StoreIds, bool ExcludeCanc
 if (q.StoreIds is { Count: > 0 } ids) sales = sales.Where(s => ids.Contains(s.StoreId.Value));
 
 // after
-public sealed partial record SalesSearch(ValueSet<StoreId>? StoreId = null, ValueSet<SaleStatus>? Status = null);
-new SalesSearch(StoreId: [s1, s2], Status: !ValueSet.In(SaleStatus.Canceled));     // not canceled
+public sealed partial record SalesSearch(ValueSet<StoreId> StoreId = default, ValueSet<SaleStatus> Status = default);
+new SalesSearch(StoreId: [s1, s2], Status: ValueSet.NotIn(SaleStatus.Canceled));     // not canceled
 sales = sales.Where(q.StoreId, s => s.StoreId).Where(q.Status, s => s.Status);
 ```
 
-**Conversions and operators.** `T`, `T[]`, collection expressions (01 §4). `&` and `|` are closed: in ∩ in = in (common),
-in ∩ not in = in (difference), not in ∩ not in = not in (union), and the duals for `|`. `!` swaps in and not in.
+**Conversions and operators.** Implicit from `T` (in { value }), `T[]` (in; an empty array allows nothing, so a computed
+list that turns out empty never widens a filter; `null` is no filter), `EmptyMatch`, and collection expressions (`[]` is no
+filter, 01 §5). `&` and `|` are closed: in ∩ in = in (common), in ∩ not in = in (difference), not in ∩ not in = not in
+(union), and the duals for `|`; the empties bits combine the same way. `!` is the full complement (⚑FL83): it swaps in and
+not in and flips the empties bit, so `!ValueSet.In(x)` is `ValueSet.NotIn(x).OrEmpty()`. `Covers` is exact (subset, an
+in-set never covers a not-in set). `Canonical()` is the set itself.
 
 **`OptionSet` stays** (core, untyped `RawValue` set used by `FieldConstraints.Options` and Rules `Grant`). Relation:
-`ValueSet<T>` ↔ `OptionSet` when `T` is an enum or `IRawValue<T>`, so a rule that limits the allowed values intersects
-with what the user picked: `q.PaymentMethod & decision.Options.ToValueSet<PaymentMethod>()`.
+`OptionSet.ToValueSet<T>()` (unrestricted → no filter; values that are not a `T` are left out), so a rule that limits the
+allowed values intersects with what the user picked: `q.PaymentMethod & decision.Options.ToValueSet<PaymentMethod>()`. The
+reverse waits for a caller.
 
-**Text.** `12,15,20`; `!3` not in; a `,` or `%` inside a value is written `%2C` / `%25`; `|empty` suffix.
-**JSON.** `[12, 15]` (shorthand for in), `{ "in": [12, 15] }`, `{ "notIn": ["Canceled"] }`, `"empty"` key as in §1.
+**Text.** `12,15,20`; `!3` not in; `|empty` suffix; `empty`, `!empty`, `nothing` with no value listed; `""` no filter.
+Inside a value `%`, `,` and `|` are written `%25` / `%2C` / `%7C`, and so are a leading `!`, ASCII white space at either
+end and a whole value that reads as a keyword (`%65mpty`). Readers refuse more than `MaxValues` values
+(`FilterProblem.TooManyValues`).
+**JSON.** `null` no filter, `[12, 15]` (in; `[]` no filter), `{ "in": [12, 15] }`, `{ "notIn": ["Canceled"] }`, plus
+`"empty": true`, `{ "empty": "only" }`, `{ "empty": false }`, `{ "nothing": true }` as in §1; values by `T`'s own converter.
+**Term.** `FilterTerm.In(Values, Negated, AcceptsEmpty)` with distinct `RawValue`s in `RawValue` order; no value listed is
+`All` or `Nothing` (05 §1). **Hash.** Type tag 3, the in and empties bits, the count, then each raw value in order.
 
 **SQL.** `col IN (@f0, @f1)`; above a dialect threshold (default 64) one array parameter: PostgreSQL `= ANY(@f0)`, SQL
 Server `IN (SELECT value FROM OPENJSON(@f0))`, SQLite `IN (SELECT value FROM json_each(@f0))`, Oracle a collection bind
@@ -153,7 +180,8 @@ writes `col NOT IN (…)` only over non-null parameters and adds `OR col IS NULL
 **UI editor.** `YSetFilterEditor`: checklist with search, *Select all*, *Invert* (not in) and per-value **counts** (facets,
 06 §1); enums show their localized names.
 
-**Validation.** `filter.set.too-large` (default 1 000 values, a query may set its own limit, 06 §7).
+**Validation.** `filter.set.too-large` (default `ValueSet.MaxValues` = 1 000 values, `Check()` reports
+`FilterProblem.TooManyValues`; a query may set its own limit, 06 §7).
 
 ## 3. `TextMatch` — contains, starts, ends, equals, words (⚑FL17, ⚑FL18, ⚑FL19)
 
