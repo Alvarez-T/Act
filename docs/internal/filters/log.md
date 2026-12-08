@@ -3,6 +3,7 @@
 ## 2026-12-08 · FL-P2 · building
 
 - Built: step 1 (contracts and unions): core `Filters/NoFilter.cs` (`NoFilter`, `NoFilterJsonConverter`), `IContextualFilter.cs` (⚑FL99), `IFilterUnion.cs` (2–6 cases over `IUnionCasesWithDefault<NoFilter, …>`), `FilterJsonNames.cs` (every JSON name once, ⚑FL101); `[UnionCaseJson]` shapes on `ValueRange`, `ValueSet`, `TextMatch`; their converters and `FilterJson` read `Keys` constants and write the `JsonEncodedText` names; the classifier comes from unions UN-P3; tests `Filters/FilterUnionTests.cs`; 01 §3, 03 §6–6.1, 04 §1–2, 05 §4, 07 updated
+- Commits: step 1 YFex c35fb12
 - Decisions: user 2026-12-08: ⚑FL99 (option 1), ⚑FL101 changed (names declared once), ⚑FL104/⚑UN19, ⚑UN18; step 1 names as listed
 - Deviations: `FilterKeyClassifier` dropped: the union generator writes each union's classifier from the cases' shapes (07 named it); `IFilterUnion` names no classifier; an object no key decides goes to the first case that reads objects, so that case's converter reports the problem (`FilterJsonException`), while a JSON kind no case reads is a `JsonException` from the classifier; `EmptyMatch` declares no shape (not a union case today)
 - Gotchas: the JSON golden files are unchanged: `JsonEncodedText` names write as the literals did

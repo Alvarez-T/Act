@@ -3,6 +3,7 @@
 ## 2026-12-08 · UN-P3 · built
 
 - Built: core `Unions/UnionCaseJsonAttribute.cs` (`UnionCaseJsonAttribute`, `UnionJsonBare`, `UnionJsonNamesAttribute`, `UnionJsonNameAttribute`); generator `Shapes.cs` (reads the shapes, YFU0008 clashes), `Names.cs` (`[UnionJsonNames]` writer and checks), the nested `JsonShapeClassifier` in `UnionEmitter.cs`, the order in `UnionParser.Classify`; tests `JsonShapeTests.cs` with snapshots `ShapeClassifier`, `JsonNames`; used by filters FL-P2 step 1 (`FilterJsonNames`, filter unions)
+- Commits: YFex c35fb12 (with filters FL-P2 step 1)
 - Decisions: ⚑UN19; ⚑UN18 decided as recommended: `Rate` keeps `RateClassifier` (its keys are property names read ignoring case)
 - Deviations: names are `JsonEncodedText` properties with a generated `Keys` class, as `[Messages]` does; a shape classifier only for unions that are not generic (YFU0009); an object no key decides goes to the first case that reads objects, so its converter reports the problem (`FilterJsonException`) instead of the classifier
 - Gotchas: the generator does not see its own `Keys` constants, so in the declaring compilation it reads the attribute syntax and looks the names up; Roslyn 4.11 parses partial properties, so the names snapshot compiles in the harness
