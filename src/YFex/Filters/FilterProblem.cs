@@ -24,7 +24,7 @@ public enum FilterProblem : byte
     /// <summary>A range whose ends cannot be compared with each other (two currencies).</summary>
     IncomparableEnds,
 
-    /// <summary>A set with more values than the type or the query accepts.</summary>
+    /// <summary>A set with more values, or a set of ranges with more bands, than the type or the query accepts.</summary>
     TooManyValues,
 
     /// <summary>A text filter longer than the type or the query accepts.</summary>

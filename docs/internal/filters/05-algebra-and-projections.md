@@ -17,7 +17,7 @@ Projections that need another library live in that library (core holds types, li
   Only resolved filters match, so `Matches` never sees "me".
 - **`FilterTerm`** (core, passive data) is the untyped twin of a resolved filter, as `RawValue` is of a typed value: a small
   closed set of term kinds (`Range`, `In` (values distinct, in `RawValue` order, with `Negated`), `Text` (mode, fold, the text in its fold's form, `Negated`), `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
-  nested terms, `All`, `Nothing`), each with the empties bit, so presence needs no kind of its own (`EmptyMatch.Empty` is
+  nested terms, `AnyOf` (the bands of a `RangeSet<T>` as `Range` terms, two or more, sorted and disjoint, ⚑FL100), `All`, `Nothing`), each with the empties bit, so presence needs no kind of its own (`EmptyMatch.Empty` is
   `Nothing(AcceptsEmpty: true)`, `NotEmpty` is `All(false)`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
   list anywhere). Every projection is written **once per term kind** instead of once per filter type and `T`; a
   dataset defined in JSON over a `[Readable]` row can match without knowing the CLR types.
@@ -132,7 +132,7 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 | `ValueRange<T>` | `100` (exactly), `{ ">=": 100, "<": 500 }`, `{ "between": [100, 500] }`, `{ "==": 100, "empty": true }`, `{ ">=": 100, "fieldPartition": true }` (money in the field's currency, ⚑FL87), `{ "empty": "only" }`, `{ "nothing": true }` |
 | `ValueSet<T>` | `[1, 2]`, `{ "in": [1, 2] }`, `{ "notIn": [3] }`, `{ "in": [1], "empty": true }`, `{ "nothing": true }` |
 | `TextMatch` | `"silva"`, `{ "contains": "silva" }`, `{ "startsWith": "NF" }`, `{ "words": "joão silva", "fold": "exact" }`, `{ "not": {…}, "empty": true }`, `{ "empty": "only" }`, `{ "nothing": true }` |
-| `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }` |
+| `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }`, `{ "not": { "between": [10, 20] } }`, `{ "not": { "anyOf": [ … ] }, "empty": true }`; any `ValueRange<T>` JSON reads as one band |
 | `Period` | `"today"`, `{ "this": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "year" }` |
 | `Aging` | `{ "olderThan": { "days": 90 } }` |
 | `ActorFilter` | `"me"`, `"team"`, `{ "kinds": ["Job"] }`, `{ "in": ["user:…"] }` |
@@ -202,12 +202,12 @@ sales of the last 30 days above R$ 100").
 |---|---|
 | `Contains`, `StartsWith`, `Equals` (text) | `TextMatch.Contains/StartsWith/Equals` |
 | `Equals` (value) | `ValueRange.Exactly` (or `ValueSet.In` of one) |
-| `NotEquals` | `ValueSet.NotIn` of one |
+| `NotEquals` | `ValueSet.NotIn` of one; for a `RangeSet` field, every value but that one |
 | `IsEmpty`, `IsNotEmpty` | empties bit: `Filter.Empty`, `Filter.NotEmpty` (or `EmptyMatch`) |
 | `OneOf` | `ValueSet.In` |
-| `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual`, `Between` | `ValueRange` |
+| `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual`, `Between` | `ValueRange`, or a `RangeSet` of that one band |
 | `Expression` | no filter type: the Expressions filter dialect; a leftover unless the query takes an expression parameter |
-| `Rule` (⚑FL45) | any filter by its compact text (⚑FL48): exclusive pairs, `\|empty`, negated or non-folded text, `EndsWith`, `Words`, `nothing`, and filter types of other libraries (`Period`, `ActorFilter`) |
+| `Rule` (⚑FL45) | any filter by its compact text (⚑FL48): several bands or outside (`RangeSet`), exclusive pairs, `\|empty`, negated or non-folded text, `EndsWith`, `Words`, `nothing`, and filter types of other libraries (`Period`, `ActorFilter`) |
 
 Built in FL-P1 (⚑FL88): `IFilter<TSelf, TValue>` has `FilterSpec? ToFilterSpec(string path)` and `static bool
 TryFromFilterSpec(FilterSpec, out TSelf, out FilterProblem)` (`EmptyMatch` has both without the interface). Each type

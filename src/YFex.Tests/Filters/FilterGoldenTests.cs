@@ -99,6 +99,20 @@ public class FilterGoldenTests
         Case<WeekdaySet, DayOfWeek>("weekdays.empty", Filter.Empty),
         Case<WeekdaySet, DayOfWeek>("weekdays.not-empty", Filter.NotEmpty),
         Case<WeekdaySet, DayOfWeek>("weekdays.nothing", WeekdaySet.Nothing),
+
+        Case<RangeSet<int>, int>("range-set.int.unrestricted", default),
+        Case<RangeSet<int>, int>("range-set.int.one-band", ValueRange.Between(1, 9)),
+        Case<RangeSet<int>, int>("range-set.int.two-bands", RangeSet.AnyOf(ValueRange.Between(100, 200), ValueRange.Between(0, 50))),
+        Case<RangeSet<int>, int>("range-set.int.outside", !ValueRange.Between(10, 20)),
+        Case<RangeSet<int>, int>("range-set.int.outside-not-empty", (!ValueRange.Between(10, 20)).WithoutEmpty()),
+        Case<RangeSet<int>, int>("range-set.int.bands-or-empty", RangeSet.AnyOf(ValueRange.AtMost(0), ValueRange.Exactly(5), ValueRange.Above(9)).OrEmpty()),
+        Case<RangeSet<int>, int>("range-set.int.empty", Filter.Empty),
+        Case<RangeSet<int>, int>("range-set.int.not-empty", Filter.NotEmpty),
+        Case<RangeSet<int>, int>("range-set.int.nothing", RangeSet<int>.Nothing),
+        Case<RangeSet<decimal>, decimal>("range-set.decimal.half-open", RangeSet.AnyOf(ValueRange.From(0m).Until(0.5m), ValueRange.Above(99.95m))),
+        Case<RangeSet<DateOnly>, DateOnly>("range-set.date.aging-bands", RangeSet.AnyOf(ValueRange.AtMost(new DateOnly(2026, 9, 9)), ValueRange.Between(new DateOnly(2026, 10, 9), new DateOnly(2026, 11, 8)))),
+        Case<RangeSet<Money>, Money>("range-set.money.brl-outside", !ValueRange.Between(new Money(10), new Money(20))),
+        Case<RangeSet<Money>, Money>("range-set.money.field-bands", RangeSet.AnyOf(ValueRange.AtMost(new Money(10)).InFieldPartition(), ValueRange.Between(new Money(50), new Money(60)).InFieldPartition())),
     ];
 
     [Fact]

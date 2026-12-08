@@ -64,5 +64,18 @@
   "weekdays.monday-to-friday-or-empty": {"weekdays":["mon","tue","wed","thu","fri"],"empty":true},
   "weekdays.empty": {"empty":"only"},
   "weekdays.not-empty": {"empty":false},
-  "weekdays.nothing": {"nothing":true}
+  "weekdays.nothing": {"nothing":true},
+  "range-set.int.unrestricted": null,
+  "range-set.int.one-band": {"anyOf":[{"between":[1,9]}]},
+  "range-set.int.two-bands": {"anyOf":[{"between":[0,50]},{"between":[100,200]}]},
+  "range-set.int.outside": {"not":{"between":[10,20]},"empty":true},
+  "range-set.int.outside-not-empty": {"not":{"between":[10,20]}},
+  "range-set.int.bands-or-empty": {"not":{"anyOf":[{"between":[1,4]},{"between":[6,9]}]},"empty":true},
+  "range-set.int.empty": {"empty":"only"},
+  "range-set.int.not-empty": {"empty":false},
+  "range-set.int.nothing": {"nothing":true},
+  "range-set.decimal.half-open": {"anyOf":[{">=":0,"<":0.5},{">":99.95}]},
+  "range-set.date.aging-bands": {"anyOf":[{"<=":"2026-09-09"},{"between":["2026-10-09","2026-11-08"]}]},
+  "range-set.money.brl-outside": {"not":{"between":[10,20]},"empty":true},
+  "range-set.money.field-bands": {"anyOf":[{"<=":10,"fieldPartition":true},{"between":[50,60],"fieldPartition":true}]}
 }

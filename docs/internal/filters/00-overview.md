@@ -18,7 +18,7 @@ Alternative: a foundation library `YFex.Filters` once that tier is decided.
 | `ValueSet<T>` | in / not in | `FilterOperator.OneOf`, `NotEquals`; relates to `OptionSet` (kept) | core | 02 §2 | P1 |
 | `TextMatch` | contains / starts / ends / equals / words, folded | `FilterOperator.Contains`, `StartsWith`, text `Equals` | core (+ `TextFolding`, `TextMatcher`, `MatchRange` moved to core, ⚑FL18) | 02 §3 | P1 |
 | `EmptyMatch` (+ empties bit on every type) | empty or not | `FilterOperator.IsEmpty`, `IsNotEmpty` | core | 01 §9, 02 §4 | P1 |
-| `RangeSet<T>` | several bands, outside, buckets | — | core | 02 §5 | P7 |
+| `RangeSet<T>` | several bands, outside, buckets | — | core | 02 §5 | P2 (filter, ⚑FL100), P7 (buckets) |
 | `FlagsMatch<TEnum>` | all / any / none of `[Flags]` | — | core | 02 §6 | P7 |
 | `SetMatch<T>` | list-valued fields: contains any / all / none, count | — | core | 02 §7 | P7 |
 | `TopN` | first N by a field, with ties | — | core (next to `PageRequest`) | 04 §7 | P7 |

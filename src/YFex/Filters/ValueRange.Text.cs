@@ -45,8 +45,14 @@ public readonly partial struct ValueRange<T>
 
     /// <summary>Writes the compact text, invariant whatever <paramref name="provider"/> says.</summary>
     public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+        => TryFormatText(destination, out charsWritten, inList: false);
+
+    // One band of a RangeSet<T>'s text: ends also escape ',' and '!', which separate and negate bands there.
+    internal bool TryFormatBand(Span<char> destination, out int charsWritten) => TryFormatText(destination, out charsWritten, inList: true);
+
+    private bool TryFormatText(Span<char> destination, out int charsWritten, bool inList)
     {
-        var sink = new TextSink(destination, withPartition: !IsInFieldPartition);
+        var sink = new TextSink(destination, withPartition: !IsInFieldPartition, inList);
         var flags = _flags;
         if ((flags & RangeFlags.NoValues) != 0) sink.Append(AcceptsEmpty ? EmptyText : NothingText);
         else if (!HasEnds) sink.Append(AcceptsEmpty ? "" : NotEmptyText);
@@ -303,10 +309,11 @@ public readonly partial struct ValueRange<T>
         return value.TryFormat(destination, out written, IsIsoTime ? "O" : default(ReadOnlySpan<char>), CultureInfo.InvariantCulture);
     }
 
-    private ref struct TextSink(Span<char> destination, bool withPartition)
+    private ref struct TextSink(Span<char> destination, bool withPartition, bool inList)
     {
         private readonly Span<char> _destination = destination;
         private readonly bool _withPartition = withPartition;
+        private readonly bool _inList = inList;
         private int _written;
         private bool _overflow;
 
@@ -339,7 +346,7 @@ public readonly partial struct ValueRange<T>
             }
             foreach (var c in buffer[..length])
             {
-                if (c is '%' or '|' or '(' or ')' or '[' or ']')
+                if (c is '%' or '|' or '(' or ')' or '[' or ']' || (_inList && c is ',' or '!'))
                 {
                     Span<char> escaped = ['%', HexDigit(c >> 4), HexDigit(c & 0xF)];
                     Append(escaped);

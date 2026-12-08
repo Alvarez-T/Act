@@ -19,6 +19,7 @@ internal static partial class FilterJsonNames
     [UnionJsonName("==")] public static partial JsonEncodedText Exactly { get; }
     [UnionJsonName("between")] public static partial JsonEncodedText Between { get; }
     [UnionJsonName("fieldPartition")] public static partial JsonEncodedText FieldPartition { get; }
+    [UnionJsonName("anyOf")] public static partial JsonEncodedText AnyOf { get; }
 
     [UnionJsonName("in")] public static partial JsonEncodedText In { get; }
     [UnionJsonName("notIn")] public static partial JsonEncodedText NotIn { get; }

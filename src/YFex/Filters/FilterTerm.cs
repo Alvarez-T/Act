@@ -72,6 +72,27 @@ public closed record FilterTerm(bool AcceptsEmpty)
     public sealed record Text(TextMatchMode Mode, TextFold Fold, string Pattern, bool Negated, bool AcceptsEmpty)
         : FilterTerm(AcceptsEmpty);
 
+    /// <summary>
+    /// Present values in any of <paramref name="Bands"/>: the term of <c>RangeSet&lt;T&gt;</c> with two or more bands (05 §1,
+    /// ⚑FL100). The bands are sorted by their low end, disjoint and never touching, each with <c>AcceptsEmpty</c> false (the
+    /// empties bit is this term's), all in one partition or all with <see cref="Range.AnyPartition"/> (⚑FL106). A set of one
+    /// band is a <see cref="Range"/>, of none <see cref="Nothing"/>, of every value <see cref="All"/>. Equal when the bands
+    /// are equal one by one.
+    /// </summary>
+    public sealed record AnyOf(ImmutableArray<Range> Bands, bool AcceptsEmpty) : FilterTerm(AcceptsEmpty)
+    {
+        public bool Equals(AnyOf? other) => other is not null && AcceptsEmpty == other.AcceptsEmpty
+            && Bands.AsSpan().SequenceEqual(other.Bands.AsSpan());
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(AcceptsEmpty);
+            foreach (var band in Bands.AsSpan()) hash.Add(band);
+            return hash.ToHashCode();
+        }
+    }
+
     // Terms are immutable: the four fixed ones are shared instead of allocated per call.
     internal static readonly All Unrestricted = new(true);
     internal static readonly All NotEmpty = new(false);

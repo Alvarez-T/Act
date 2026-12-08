@@ -91,7 +91,12 @@ public readonly partial struct ValueRange<T> : IFilter<ValueRange<T>, T>, ILogVa
     private static bool IsPartitioned => default(T) is IPartitionedComparable<T>;
 
     // The end that names the range's partition.
-    private T Anchor => HasLow ? _low : _high;
+    internal T Anchor => HasLow ? _low : _high;
+
+    // The ends without the HasLow/HasHigh check, for RangeSet<T>, which reads the flags itself.
+    internal T LowEnd => _low;
+
+    internal T HighEnd => _high;
 
     /// <summary>
     /// Whether the present value <paramref name="value"/> passes: at most two comparisons, never boxes, allocates or throws.
@@ -186,6 +191,9 @@ public readonly partial struct ValueRange<T> : IFilter<ValueRange<T>, T>, ILogVa
         return Relabel(default!, RangeFlags.FieldPartition);
     }
 
+    // A field-partition range fixed to anchor's partition, as & does when it meets a fixed range (⚑FL81).
+    internal ValueRange<T> InPartitionOf(in T anchor) => Relabel(in anchor, 0);
+
     // The ends in anchor's partition, unrounded; flags: what replaces the field-partition bit.
     private ValueRange<T> Relabel(in T anchor, RangeFlags partition)
     {
@@ -238,6 +246,19 @@ public readonly partial struct ValueRange<T> : IFilter<ValueRange<T>, T>, ILogVa
         }
         return new ValueRange<T>(low, high, flags).Canonical();
     }
+
+    /// <summary>
+    /// Union: either range holds, as a <see cref="RangeSet{T}"/> of their bands (01 §5, ⚑FL9); an empty field passes when it
+    /// passes either.
+    /// </summary>
+    /// <exception cref="ArgumentException">The ranges are in two partitions (two currencies, or one fixed and one in the field's, ⚑FL106).</exception>
+    public static RangeSet<T> operator |(ValueRange<T> a, ValueRange<T> b) => RangeSet<T>.FromRange(in a) | RangeSet<T>.FromRange(in b);
+
+    /// <summary>
+    /// The complement, "outside 10..20", as a <see cref="RangeSet{T}"/> (01 §5, ⚑FL9); the empties bit flips, as every
+    /// <c>!</c> does (⚑FL83). A range fixed to one partition stays in it (⚑FL106).
+    /// </summary>
+    public static RangeSet<T> operator !(ValueRange<T> a) => !RangeSet<T>.FromRange(in a);
 
     private static int CompareLow(in ValueRange<T> a, in ValueRange<T> b) => a._low.CompareTo(b._low);
 
@@ -346,7 +367,7 @@ public readonly partial struct ValueRange<T> : IFilter<ValueRange<T>, T>, ILogVa
             c.IsInFieldPartition, c.AcceptsEmpty);
     }
 
-    private static RawValue ToRaw(T value)
+    internal static RawValue ToRaw(T value)
     {
         if (!RawValueConvert.IsSupported<T>())
             throw new FilterTermUnavailableException(typeof(T), $"{typeof(T).Name} does not implement IRawValue<{typeof(T).Name}>.");

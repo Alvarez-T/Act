@@ -67,7 +67,7 @@ a `CalendarContext` do it for the handler (03 §1).
 
 **Conversions and operators.** `T`, `Limits<T>`, `EmptyMatch`, `ValidityPeriod` (for `DateTimeOffset`, declared on
 `ValidityPeriod`) convert implicitly; `(ValueRange<T>)` → `Limits<T>` is explicit (01 §4). `&` intersects (always one
-range or `Nothing`); `|` and `!` give a `RangeSet<T>` (FL-P7). Equality, hash and term use the canonical form (05 §2.4).
+range or `Nothing`); `|` and `!` give a `RangeSet<T>` (§5). Equality, hash and term use the canonical form (05 §2.4).
 
 **`Limits<T>` stays** (⚑FL15; named `Bounds<T>` until 2026-12-04): it is the inclusive guard of rule parameters and input limits (`Contains`, `Clamp`,
 `IsValid`), a different job. Relation: implicit `Limits<T>` → `ValueRange<T>`, explicit back, `TryGetLimits` (two
@@ -359,22 +359,41 @@ before still read); `FilterSpec`: `IsEmpty`, `IsNotEmpty`, `Rule` `nothing` (05 
 
 ## 5. `RangeSet<T>` — several bands, outside, buckets (⚑FL20)
 
-**What.** A normalized list of disjoint ranges (sorted, merged), plus the empties bit. A full Boolean algebra: `&`, `|`, `!`
-are closed. It is also the **bucket definition** for histograms and group-by bands.
+**What.** A normalized list of disjoint ranges (sorted, merged, never touching), plus the empties bit. A full Boolean
+algebra: `&`, `|`, `!` are closed. It is also the **bucket definition** for histograms and group-by bands. The filter is
+built (FL-P2 step 3, ⚑FL100); `Buckets` and `EqualWidth` come with FL-P7.
 
 ```csharp
 new ProductSearch(Price: [ValueRange.Between(0m, 50m), ValueRange.Between(100m, 200m)]);   // collection expression of ranges → bands
-new ProductSearch(Price: !ValueRange.Between(new Money(10), new Money(20)));   // outside 10..20
+new ProductSearch(Price: !ValueRange.Between(new Money(10), new Money(20)));   // outside R$ 10..20, or empty (⚑FL83)
+new ProductSearch(Price: ValueRange.AtMost(10m) | ValueRange.AtLeast(100m));   // a range | a range is a set
+RangeSet.AnyOf([.. bandsFromSettings]);                                         // an empty list allows nothing; [] is no filter
+rows.Where(r => q.Price.Matches(r.Price));                                      // binary search over the bands, 0 B
+
+// FL-P7:
 var bands = RangeSet.Buckets(new Money(0), new Money(50), new Money(100), new Money(500));
 // [0, 50), [50, 100), [100, 500), [500, ∞): an Excel-style histogram (06 §2)
 var even = RangeSet<Money>.EqualWidth(new Money(0), new Money(1000), bands: 10);   // generic-math extension, T : IAmount<T>
 ```
 
-Text `0..50,100..200` and `!10..20`; JSON `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }` and
-`{ "not": { "between": [10, 20] } }`. In memory: binary search over the bands. SQL: `(col >= @a AND col < @b) OR (…)`;
-as buckets: `CASE WHEN col < @e1 THEN 0 WHEN col < @e2 THEN 1 … END` for `GROUP BY` (06 §2). UI: a band list editor and the
-histogram's own bars (click a bar → that band). Validation: inverted or overlapping bands in input → normalized, not
-rejected; empty bands → `filter.range.empty`.
+- `T` as for `ValueRange<T>` (⚑FL77). `Bands` is a span of the canonical bands, each rejecting empty fields (the set holds
+  the empties bit): none = no value, one band without ends = every value. `default` is no filter; conversions from a range,
+  a value, `EmptyMatch` and a collection expression of ranges.
+- `!` flips the empties bit (⚑FL83); the text `!` and the JSON `"not"` do not. `Covers` is exact (`(a & b) == b`);
+  `TryIntersect` always succeeds.
+- A partitioned `T` (`Money`) keeps one partition per set, fixed or the field's (⚑FL106): `&` across two fixed partitions
+  allows no value, a field set meets a fixed one in the fixed partition (⚑FL81), `|` across partitions throws (read:
+  `IncomparableEnds`), `!` stays in the set's partition, and a set of every value or none has no partition.
+- Text `0..50,100..200`, each band in 02 §1's text with `,` and `!` also %-escaped in ends; `!10..20` (written when the
+  bands start and end open); `|empty` once at the end; `empty`, `!empty`, `nothing`. JSON `{ "anyOf": [band, …] }` (also
+  for one band), `{ "not": band }` or `{ "not": { "anyOf": [ … ] } }`, `"empty": true` beside them; the reader takes any
+  `ValueRange<T>` JSON as one band and `{ "anyOf": [] }` as no value. Union shape: keys `anyOf`, `not` (05 §4).
+- In memory: binary search over the bands. SQL: `(col >= @a AND col < @b) OR (…)`; as buckets: `CASE WHEN col < @e1 THEN 0
+  WHEN col < @e2 THEN 1 … END` for `GROUP BY` (06 §2). UI: a band list editor and the histogram's own bars (click a bar →
+  that band).
+- Validation: unsorted or overlapping bands in input → normalized, not rejected; an inverted band → `filter.range.inverted`
+  and an empty one → `filter.range.empty`, as for a range (⚑FL107); more than `RangeSet.MaxBands` (100) →
+  `TooManyValues`.
 
 ## 6. `FlagsMatch<TEnum>` — `[Flags]` enums (⚑FL21)
 

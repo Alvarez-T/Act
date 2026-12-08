@@ -24,4 +24,5 @@ internal enum FilterTypeTag : byte
     ValueSet = 3,
     TextMatch = 4,
     WeekdaySet = 5,
+    RangeSet = 6,
 }

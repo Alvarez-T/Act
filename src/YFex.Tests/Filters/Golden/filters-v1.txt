@@ -67,3 +67,16 @@ weekdays.monday-to-friday-or-empty	"mon,tue,wed,thu,fri|empty"	bfc0eef26abce440
 weekdays.empty	"empty"	b5dbb1362ed384b7
 weekdays.not-empty	"!empty"	a20993e60f92419e
 weekdays.nothing	"nothing"	c623b2dc184010ee
+range-set.int.unrestricted	""	5216eddaa2770223
+range-set.int.one-band	"1..9"	811d35553adcd57d
+range-set.int.two-bands	"0..50,100..200"	984018e905a1a911
+range-set.int.outside	"!10..20|empty"	9277ebb8be906a97
+range-set.int.outside-not-empty	"!10..20"	5921dbb9ed6cb44c
+range-set.int.bands-or-empty	"!1..4,6..9|empty"	bbbb8e0cdbabe379
+range-set.int.empty	"empty"	5cbe3340432d844c
+range-set.int.not-empty	"!empty"	66d619f4b24f891a
+range-set.int.nothing	"nothing"	febab07b30fcd68a
+range-set.decimal.half-open	"[0..0.5),>99.95"	526a9c9299ecbae1
+range-set.date.aging-bands	"..2026-09-09,2026-10-09..2026-11-08"	b3332996e513f31d
+range-set.money.brl-outside	"!BRL 10.00..BRL 20.00|empty"	60511608086ffd67
+range-set.money.field-bands	"..10.00,50.00..60.00"	723c7160afeb4dca
