@@ -31,7 +31,7 @@ ValueRange<DateOnly> Day, ValueRange<int> Count, ValueRange<decimal> Rate)` in t
 - The fallback in 05 §4 (generated closed converters) is not needed: one hand-written open generic converter per type.
 - The filter-record generator (⚑FL41) adds `[JsonSerializable(typeof(T))]` for every end type its records use, or
   reports a diagnostic when the app's context misses one; a filter type used outside a record needs the same line by
-  hand. The converter turns the missing-metadata exception into a `FilterProblem` naming the type.
+  hand. A missing end type stays System.Text.Json's `NotSupportedException`, which names the type (⚑FL95).
 - ⚑FL47 should say which encoder writes filter JSON: the operator keys stay as designed, and writers that people or
   models read (saved views, golden files, Capabilities schemas) use `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` or keys
   without `<` and `>`.

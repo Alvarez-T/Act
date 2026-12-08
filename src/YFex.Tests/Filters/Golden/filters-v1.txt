@@ -1,0 +1,63 @@
+# Compact text and StableHash64 of the filter value types (filters FL-P1, hash format v1).
+# Stored format: a difference is a bug or a new hash format version, never a re-pin (07 §2).
+# case<TAB>text as a JSON string<TAB>hash
+empty-match.any	""	15dfcf47ca3cd8e1
+empty-match.empty	"empty"	437ddce9957b7af2
+empty-match.not-empty	"!empty"	8acc9a64905ceba3
+empty-match.nothing	"nothing"	92e2f705eb4bb347
+range.int.unrestricted	""	be5ddf1262989419
+range.int.exactly	"5"	286bd43f7cdf3b07
+range.int.at-least	"1.."	2c680e8852037768
+range.int.above	">1"	8cee22e462ad414d
+range.int.at-most	"..9"	b9fae8a1a3f2c896
+range.int.below	"<9"	ae8903b9f924ee03
+range.int.between	"1..9"	0c0d9d4dc3867bfc
+range.int.from-until	"[1..9)"	577e57977245474c
+range.int.above-at-most	"(1..9]"	39e9576fd9830165
+range.int.negative	"-5..-1"	fce0d96f12e18498
+range.int.at-least-or-empty	"1..|empty"	ed94083de138cab2
+range.int.exactly-or-empty	"5|empty"	8362d4c71f299482
+range.int.empty	"empty"	a3b82668f1c48713
+range.int.not-empty	"!empty"	57a911ed6fc21a48
+range.int.nothing	"nothing"	c3b8d2c8aa1d8fa5
+range.decimal.between	"0.5..99.95"	e0e793da80cb0e2d
+range.decimal.exactly-scale	"1.10"	14465a18506a8158
+range.date.between	"2026-01-01..2026-12-31"	2f8c96d2ff09e08c
+range.date.from-until	"[2026-03-01..2026-04-01)"	1f77246c7b976bdd
+range.instant.from-until	"[2026-03-01T00:00:00.0000000-03:00..2026-04-01T00:00:00.0000000-03:00)"	b8aed15f2a16cac9
+range.money.brl-between	"BRL 10.00..BRL 20.00"	5324bfbfc44f9254
+range.money.brl-exactly-three-places	"BRL 5.899"	30dfa68ff006fe0f
+range.money.usd-at-least	"USD 100.00.."	1772cc0b14e62c58
+range.money.field-at-least	"100.00.."	d4fafc30d2104ab6
+range.money.field-between	"10.00..20.00"	7eefd76516fa80b6
+set.int.unrestricted	""	49e860763f9580fc
+set.int.in-one	"1"	831c061c79c97810
+set.int.in-unsorted	"1,2,3"	2ded2e766a518ef7
+set.int.not-in	"!7"	2e48617522690aa8
+set.int.in-or-empty	"1|empty"	b652bb0139a7cc09
+set.int.not-in-or-empty	"!7|empty"	d47af257cd0881d2
+set.int.empty	"empty"	c5a76b0557abca07
+set.int.not-empty	"!empty"	dc3b0817e596f9c5
+set.int.nothing	"nothing"	c342ade7a4f5340a
+set.string.plain	"a,b"	ef6c334edded42c6
+set.string.escapes	"%20pad%20,%21z,50%25,São Paulo,%65mpty,p%7Cq,x%2Cy"	f288ae28e5122d83
+set.enum.in-with-code	"Open,C"	4d422688da55d467
+set.enum.not-in	"!C"	1d65acc53a2caf8c
+set.money.currencies	"BRL 10.00,USD 10.00"	687d6d011fe88cd9
+set.guid	"0f8fad5b-d9cb-469f-a165-70867728950e"	d78521a02bf17a00
+text.unrestricted	""	9254527781628924
+text.contains	"silva"	b53a2ab754f7ae18
+text.starts-with	"NF*"	9727dd8765402430
+text.ends-with	"*ltda"	54f3af4300799e92
+text.equal-to	"=São Paulo"	3c10031a1fc683f1
+text.words	"~joão silva"	95a3a269b49f6106
+text.exact	"x:exact"	8be323bb7064000b
+text.ignore-case	"a*:case"	ca4e546c431e9995
+text.not-contains	"!teste|empty"	558ec78ce2670e3e
+text.not-ends-with-exact	"!*X:exact|empty"	2101cfefbb088483
+text.contains-or-empty	"silva|empty"	3b32b7f040badd63
+text.escapes	"a*b%25c"	23d2a06b497f3258
+text.dotted-i-and-emoji	"=İstanbul \uD83D\uDE42"	791797139aaf26c4
+text.empty	"empty"	e7904602dfdd90e9
+text.not-empty	"!empty"	4f36ac51fd529937
+text.nothing	"nothing"	74889058965bf616

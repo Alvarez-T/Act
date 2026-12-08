@@ -1,8 +1,18 @@
 # Filter value types — Log
 
+## 2026-12-07 · FL-P1 · built
+
+- Built: step 7, acceptance: `FilterMatching.Matches(T?)` for nullable struct fields (05 §3.1); `RawValueConvert.FromDecimal(decimal, RawType, string? unit)` (⚑FL92); golden files `src/YFex.Tests/Filters/Golden/filters-v1.txt` (compact text + StableHash64, 59 cases) and `filters-v1.json`, rewritten only with `YFEX_UPDATE_GOLDEN=1`; `DesignExampleTests` (the FL-P1 examples of 01 §2.1, §2.2, §4, §5, §5.1, §6, §9); AOT smoke `src/YFex.Filters.AotSmoke`; benchmark project `benchmark/YFex.Benchmarks` (built, not run, ⚑FL98); `MoneyJsonConverter` reads every decimal place (⚑FL96); enum values of a `ValueSet` are codes in JSON (⚑FL97); requests ⚑FL92 (Rules, in validation README) and ⚑FL93 (Cqrs, in cqrs-internals)
+- Decisions: user 2026-12-07: ⚑FL92–FL97 as recommended (gaps found in this step); ⚑FL98 deferred: the speed gate runs at the end of the design (the user, relayed by the phase session); `Matches(T?)` in core `FilterMatching`, struct fields only (text has `TextMatch.Matches(string?)`); the 01 examples compile as a test class because RoslynMcp was not connected; the 01 examples that must not compile were checked once in a scratch project: CS0029 (`100m` to `ValueRange<Money>`, a tuple, `1..5`, a filter to `int`), CS0619 (string range), CS0311 (`ValueRange<string>`), CS0315 (enum range), CS0019 (`<` on ranges), CS0266 (the lifted `T? & T?` gives `T?`, ⚑FL90)
+- Deviations: `!ValueSet.In(x)` is `NotIn(x).OrEmpty()` (⚑FL83), not `NotIn(x)`; 01 §6 `Around` used a tuple (⚑FL8) and `HasBothEnds`, 01 §7 `Limits &`/`ToRange()`, 01 §9 `AtLeast(10)` for a `Percentual`: 01, 02 §2, 05 §3.1, §4 and 09 §1 updated
+- Gotchas: a field-currency range writes its ends without a currency (`{">=":100,"fieldPartition":true}`, ⚑FL81); a `Money` built by `new Money(decimal)` is rounded when made, so ⚑FL96 changes only exact amounts (filter ends, wire text)
+- Tests: core YFex.Tests Release 856/856 (+15: 5 `FilterGoldenTests`, 10 `DesignExampleTests`; `ValueSetTests` enum JSON now codes); existing golden hashes unchanged, hash format version 1; AOT smoke win-x64: 0 warnings, exe of the build, prints ok (matching, [EnumCode] codes and terms, text, UTF-8, JSON through a source-generated context, refused JSON with problem and path, missing end type, hashes equal to the golden file, FilterSpec, Where, Matches(T?), FromDecimal with a unit); YFex.Search 56/56; YFex.Logging 82/82; YFex.Rules 267/267; YFex.Avalonia.Tests 1692/1693 (288 opt-in stress skipped): `ChatComposerTests.Shift_Enter_adds_a_line_and_Enter_sends_the_draft_with_its_spans` failed while three other suites ran beside it and passes alone (its class 23/23); it uses no filter type
+- Not verified: the `Matches` speed gate (⚑FL98, deferred to the end of the design; 0 B is proven by the allocation tests); linux-x64 AOT; Rules carrying the unit (⚑FL92 request); a boundary that catches `FilterJsonException` (⚑FL93, FL-P4); the gallery driven by the probe and StressKit (step 1, to FL-P8); SQL of the folds (FL-P3, ⚑FL84); YFex.Payment does not build (its own missing types)
+- Next: FL-P2 (needs ⚑T17, ⚑T18); FL-P3 and FL-P4 can start
+
 ## 2026-12-07 · docs · decided
 
-- Decisions: user decided ⚑FL77, ⚑FL78, ⚑FL80, ⚑FL81, ⚑FL82, ⚑FL83, ⚑FL84, ⚑FL86–FL89, ⚑FL85, ⚑FL90, ⚑FL91; changed ⚑FL79 (money text with no currency means the field's currency: such a range compares a…)
+- Decisions: user decided ⚑FL77, ⚑FL78, ⚑FL80, ⚑FL81, ⚑FL82, ⚑FL83, ⚑FL84, ⚑FL86–FL89, ⚑FL85, ⚑FL90, ⚑FL91, ⚑FL92–FL95, ⚑FL96, ⚑FL97; changed ⚑FL79 (money text with no currency means the field's currency: such a range compares a…); deferred ⚑FL98
 
 ## 2026-12-07 · FL-P1 · building
 

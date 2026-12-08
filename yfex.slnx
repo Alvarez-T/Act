@@ -41,4 +41,8 @@
     <Project Path="src/YFex.Unions.Generator.Tests/YFex.Unions.Generator.Tests.csproj" />
     <Project Path="src/YFex.Unions.AotSmoke/YFex.Unions.AotSmoke.csproj" />
   </Folder>
+  <Folder Name="/Filters/">
+    <Project Path="src/YFex.Filters.AotSmoke/YFex.Filters.AotSmoke.csproj" />
+    <Project Path="benchmark/YFex.Benchmarks/YFex.Benchmarks.csproj" />
+  </Folder>
 </Solution>

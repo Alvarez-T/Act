@@ -72,7 +72,7 @@ only within the `ValidUntil` of their resolution.
 
 ### 3.1 In memory (core)
 
-`Matches(in T)` on the type; `Matches(T?)` extension for nullable fields; `rows.Where(filter, selector)` on
+`Matches(in T)` on the type; `Matches(T?)` extension for nullable struct fields (core `FilterMatching`; no value or an empty value object answers by the empties bit); `rows.Where(filter, selector)` on
 `IEnumerable<TRow>` (core `FilterEnumerable`, built in FL-P1: an empty field, `null`, `""` or an empty value object, passes
 by the empties bit; a nullable struct field has its own overload; no filter returns the rows unchanged; an `IQueryable<TRow>`
 throws `NotSupportedException`, since it would be read whole, until FL-P3 adds the query overloads); the
@@ -143,7 +143,10 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 - A filter record is an object of parameters: `{ "Date": { "this": "month" }, "Total": { ">=": 100 } }`, the shape the
   Datasets stub already shows. It is a **subset** of the Expressions JSON with the field implicit:
   `{ "Total": { ">=": 100 } }` ≡ `{ ">=": [ { "var": "Total" }, 100 ] }` (the expression projection, §7, converts).
-- Ends are written by `T`'s own converter (`Money` keeps its own JSON shape).
+- Ends and set values are written by `T`'s own converter (`Money` keeps its own JSON shape and reads every decimal place,
+  ⚑FL96), except enums: a set writes an enum value as its code (`[EnumCode]`, else the name), as the text does, and reads
+  a code or a name (⚑FL97). A context that misses an end type fails with System.Text.Json's `NotSupportedException`
+  naming the type: a setup error, not a request problem (⚑FL95).
 - One hand-written `[JsonConverter]` per type, on the type (generators cannot see each other's output). **AOT spike**:
   `[JsonConverter(typeof(ValueRangeJsonConverter<>))]` on a generic struct under System.Text.Json source generation; if
   open generic converters are not supported there, the filter-record generator emits the closed converters for the `T`s

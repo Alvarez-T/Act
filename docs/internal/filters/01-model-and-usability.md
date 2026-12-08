@@ -298,8 +298,8 @@ public static class ValueRangeMath
 {
     extension<T>(ValueRange<T> range) where T : IComparable<T>, INumber<T>
     {
-        public T? Width => range.HasBothEnds ? range.High - range.Low : null;
-        public static ValueRange<T> Around(T center, T tolerance) => (center - tolerance, center + tolerance);
+        public T? Width => range.HasLow && range.HasHigh ? range.High - range.Low : null;
+        public static ValueRange<T> Around(T center, T tolerance) => ValueRange.Between(center - tolerance, center + tolerance);
     }
 
     extension<T>(RangeSet<T>) where T : IAmount<T>          // Money, Quantity, Mass: YFex generic-math value objects
@@ -329,9 +329,9 @@ public static class ValueRangeMath
 |---|---|---|
 | `Where(filter, selector)` on `IEnumerable<T>` | core | a type we don't own |
 | `Where(filter, selector)` on `IQueryable<T>`, `Filter(...)` on `SqlQueryBuilder` | YFex.Data.Filtering | types we don't own, engine-specific |
-| `Matches(T? value)` for nullable fields | core, `extension<TSelf, T>(TSelf f) where TSelf : struct, IFilter<TSelf, T>` | one body for every filter type |
-| generic-math helpers (`Width`, `Around`, `EqualWidth`) | core | constraint stronger than the type's |
-| `Limits<T>` gains `&` and `ToRange()` | core | `Limits<T>` stays a plain record struct (⚑FL15) |
+| `Matches(T? value)` for nullable struct fields | core `FilterMatching`, `extension<TFilter, T>(TFilter f) where TFilter : struct, IFilter<TFilter, T> where T : struct` | one body for every filter type; text fields use `TextMatch.Matches(string?)` |
+| generic-math helpers (`Width`, `Around`, `EqualWidth`), FL-P7 with `RangeSet<T>` (⚑FL94) | core | constraint stronger than the type's |
+| `Limits<T>` with a range: `range & limits` and `limits & range` | core, through the implicit `Limits<T>` → `ValueRange<T>`; no extension needed | `Limits<T>` stays a plain record struct (⚑FL15) |
 | `Describe(...)` sentences | YFex.Localization | behaviour owned by another library |
 | `ToExpr(...)` | YFex.Expressions | same |
 
@@ -384,7 +384,7 @@ chain, 03 §6.1).
 ```csharp
 Discount = Filter.NotEmpty;                    // any discount at all        (EmptyMatch → ValueRange<Percentual>)
 Discount = Filter.Empty;                       // sales without a discount
-Discount = ValueRange.AtLeast(10).OrEmpty();   // ≥ 10, or no discount
+Discount = ValueRange.AtLeast(new Percentual(10m, 2)).OrEmpty();   // ≥ 10 %, or no discount
 Attachment = Filter.Empty;                     // an EmptyMatch parameter: no invoice PDF
 ```
 

@@ -370,13 +370,18 @@ public class ValueSetTests
         => Assert.Equal(text, JsonSerializer.Deserialize<ValueSet<int>>(json).ToString());
 
     [Fact]
-    public void Json_values_use_the_value_type_converter()
+    public void Json_values_use_the_value_type_converter_and_enums_their_code()
     {
+        // ⚑FL97: an enum value is its code, as in the text, whatever enum converter the app configures.
         var status = ValueSet.NotIn(SetStatus.Canceled);
-        Assert.Equal("""{"notIn":[1]}""", JsonSerializer.Serialize(status));
+        Assert.Equal("""{"notIn":["C"]}""", JsonSerializer.Serialize(status));
         var named = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
-        Assert.Equal("""{"notIn":["Canceled"]}""", JsonSerializer.Serialize(status, named));
-        Assert.Equal(status, JsonSerializer.Deserialize<ValueSet<SetStatus>>("""{"notIn":["Canceled"]}""", named));
+        Assert.Equal("""{"notIn":["C"]}""", JsonSerializer.Serialize(status, named));
+        Assert.Equal(status, JsonSerializer.Deserialize<ValueSet<SetStatus>>("""{"notIn":["C"]}"""));
+        Assert.Equal(status, JsonSerializer.Deserialize<ValueSet<SetStatus>>("""{"notIn":["Canceled"]}"""));
+        Assert.Equal(ValueSet.In(SetStatus.Open, SetStatus.Draft), JsonSerializer.Deserialize<ValueSet<SetStatus>>("""["Open","Draft"]"""));
+        var number = Assert.Throws<FilterJsonException>(() => JsonSerializer.Deserialize<ValueSet<SetStatus>>("[1]"));
+        Assert.Equal(FilterProblem.Malformed, number.Problem);
 
         var usd = ValueSet.In(Usd100);
         Assert.Equal(usd, JsonSerializer.Deserialize<ValueSet<Money>>(JsonSerializer.Serialize(usd)));

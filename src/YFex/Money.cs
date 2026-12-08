@@ -57,6 +57,9 @@ public readonly record struct Money :
     private Money(decimal amount, bool _) { _amount = amount; _currency = default; } // raw, no rounding (for bounds)
     private Money(decimal amount, Currency currency, bool _) { _amount = amount; _currency = currency; } // raw, no rounding
 
+    // JSON keeps every decimal place, as the wire text does (filters ⚑FL96): a filter end 5.899 is not 5.90.
+    internal static Money Unrounded(decimal amount, Currency currency) => new(amount, currency, false);
+
     public Money(decimal amount) : this(amount, Currency.BRL) { }
 
     public Money(decimal amount, Currency currency)
@@ -379,13 +382,15 @@ public sealed class MoneyTypeConverter : TypeConverter
 }
 
 /// <summary>
-/// BRL keeps the legacy JSON number; other currencies use an amount/currency object.
+/// BRL keeps the legacy JSON number; other currencies use an amount/currency object. Reading keeps every decimal place
+/// (filters ⚑FL96): a value built with <c>new Money(decimal)</c> was rounded when it was made, so only exact amounts such as
+/// filter ends (<c>5.899</c>) carry more.
 /// </summary>
 public sealed class MoneyJsonConverter : JsonConverter<Money>
 {
     public override Money Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        if (reader.TokenType == JsonTokenType.Number) return new Money(reader.GetDecimal());
+        if (reader.TokenType == JsonTokenType.Number) return Money.Unrounded(reader.GetDecimal(), Currency.BRL);
         if (reader.TokenType == JsonTokenType.String && Money.TryParse(reader.GetString(), out var parsed)) return parsed;
         if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("Expected a monetary amount.");
         decimal? amount = null;
@@ -400,7 +405,7 @@ public sealed class MoneyJsonConverter : JsonConverter<Money>
             else reader.Skip();
         }
         return amount is { } value && currency is { } code
-            ? new Money(value, code) : throw new JsonException("Money requires amount and currency.");
+            ? Money.Unrounded(value, code) : throw new JsonException("Money requires amount and currency.");
     }
 
     public override void Write(Utf8JsonWriter writer, Money value, JsonSerializerOptions options)

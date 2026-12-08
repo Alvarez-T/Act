@@ -139,7 +139,7 @@ mask. Lookup: a scan up to 16 values, then binary search when ordered, otherwise
 (the empties bit says whether those pass).
 
 **Values' text and raw form (⚑FL82).** Chosen once per `T`: BCL values (numbers, `bool`, `Guid`, `string`, dates and times
-in ISO 8601), enums by their `[EnumCode]` (else the member name; a value no member has is its number), other `T` through
+in ISO 8601), enums by their `[EnumCode]` (else the member name; a value no member has is its number; JSON too, ⚑FL97), other `T` through
 `IRawValue<T>` (the invariant text of its storage, not its formatter for people); a partitioned `T` writes each value with
 its partition and reads a bare one in `default(T)`'s (`BRL 12.50,USD 100.00`; a bare amount is BRL, a set has no field
 partition, ⚑FL87). Raw values are ordered by `RawValue.Unit` first, so a set of several currencies has one term and hash. A `T` with none still matches, combines

@@ -72,6 +72,28 @@ public static class RawValueConvert
         _ => throw new InvalidOperationException($"Raw type '{type.Key}' is not numeric."),
     };
 
+    /// <summary>
+    /// <paramref name="value"/> as a value of the decimal-stored type <paramref name="type"/> in <paramref name="unit"/>, the
+    /// <see cref="RawValue.Unit"/> of the engine's inputs (a currency: <c>USD</c>); <see langword="null"/> is the type's
+    /// default unit, the same value as <see cref="FromDecimal(decimal, RawType)"/>. Engines that compute in
+    /// <see cref="decimal"/> hand a USD total back as USD with it (filters ⚑FL92).
+    /// </summary>
+    /// <example><code>
+    /// var price = new Money(100m, Currency.USD).ToRaw();
+    /// price.TryGet(out decimal amount);
+    /// var total = RawValueConvert.FromDecimal(amount * 3, price.Type!, price.Unit);   // USD 300
+    /// </code></example>
+    /// <exception cref="InvalidOperationException"><paramref name="type"/> is not numeric.</exception>
+    /// <exception cref="ArgumentException"><paramref name="unit"/> is set and <paramref name="type"/> is not a typed
+    /// decimal: only those carry a unit.</exception>
+    public static RawValue FromDecimal(decimal value, RawType type, string? unit)
+    {
+        if (unit is null) return FromDecimal(value, type);
+        if (type.Storage != ValueKind.Decimal || type.IsPrimitive)
+            throw new ArgumentException($"Raw type '{type.Key}' carries no unit; only typed decimals do.", nameof(unit));
+        return RawValue.Typed(type, value, unit);
+    }
+
     /// <summary>Typed read of <paramref name="raw"/> as <typeparamref name="T"/> (numeric widening as in the typed <c>TryGet</c>s).</summary>
     public static bool TryGet<T>(in RawValue raw, out T value)
     {
