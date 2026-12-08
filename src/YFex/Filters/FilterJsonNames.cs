@@ -33,4 +33,13 @@ internal static partial class FilterJsonNames
     [UnionJsonName("folded")] public static partial JsonEncodedText Folded { get; }
     [UnionJsonName("ignoreCase")] public static partial JsonEncodedText IgnoreCase { get; }
     [UnionJsonName("exact")] public static partial JsonEncodedText Exact { get; }
+
+    [UnionJsonName("weekdays")] public static partial JsonEncodedText Weekdays { get; }
+    [UnionJsonName("mon")] public static partial JsonEncodedText Monday { get; }
+    [UnionJsonName("tue")] public static partial JsonEncodedText Tuesday { get; }
+    [UnionJsonName("wed")] public static partial JsonEncodedText Wednesday { get; }
+    [UnionJsonName("thu")] public static partial JsonEncodedText Thursday { get; }
+    [UnionJsonName("fri")] public static partial JsonEncodedText Friday { get; }
+    [UnionJsonName("sat")] public static partial JsonEncodedText Saturday { get; }
+    [UnionJsonName("sun")] public static partial JsonEncodedText Sunday { get; }
 }

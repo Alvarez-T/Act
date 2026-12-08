@@ -58,5 +58,11 @@
   "text.dotted-i-and-emoji": {"equals":"\u0130stanbul \uD83D\uDE42"},
   "text.empty": {"empty":"only"},
   "text.not-empty": {"empty":false},
-  "text.nothing": {"nothing":true}
+  "text.nothing": {"nothing":true},
+  "weekdays.unrestricted": null,
+  "weekdays.weekend": {"weekdays":["sat","sun"]},
+  "weekdays.monday-to-friday-or-empty": {"weekdays":["mon","tue","wed","thu","fri"],"empty":true},
+  "weekdays.empty": {"empty":"only"},
+  "weekdays.not-empty": {"empty":false},
+  "weekdays.nothing": {"nothing":true}
 }

@@ -92,6 +92,13 @@ public class FilterGoldenTests
         Case<TextMatch, string>("text.empty", Filter.Empty),
         Case<TextMatch, string>("text.not-empty", Filter.NotEmpty),
         Case<TextMatch, string>("text.nothing", TextMatch.Nothing),
+
+        Case<WeekdaySet, DayOfWeek>("weekdays.unrestricted", default),
+        Case<WeekdaySet, DayOfWeek>("weekdays.weekend", WeekdaySet.Weekend),
+        Case<WeekdaySet, DayOfWeek>("weekdays.monday-to-friday-or-empty", WeekdaySet.MondayToFriday | Filter.Empty),
+        Case<WeekdaySet, DayOfWeek>("weekdays.empty", Filter.Empty),
+        Case<WeekdaySet, DayOfWeek>("weekdays.not-empty", Filter.NotEmpty),
+        Case<WeekdaySet, DayOfWeek>("weekdays.nothing", WeekdaySet.Nothing),
     ];
 
     [Fact]

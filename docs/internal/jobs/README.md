@@ -1,12 +1,12 @@
 # Jobs — Design
 
-> Status: building 2026-06-17 · prefix ⚑J1–J71 · open 12 · next J-P3c
+> Status: building 2026-06-17 · prefix ⚑J1–J72 · open 13 · next J-P3c
 > Kind: infrastructure (Hub server, Worker and CLI: app/tool) · Repos: YFex.Jobs · Origin: 2026-06-17, the user asked for an embedded AOT job scheduler with an optional governance Hub
 
 ## Now
 
 - next: J-P3c — Redis `IJobStore` with `SET NX` claim and lease
-- waiting on user: ⚑J1, ⚑J10, ⚑J45–J48, ⚑J50–J53, ⚑J60
+- waiting on user: ⚑J1, ⚑J10, ⚑J45–J48, ⚑J50–J53, ⚑J60, ⚑J72
 - blocked: JT-P2b by ⚑RA9 (authorization-consolidation)
 - blocked: J-P10 by ⚑J1
 - blocked: JH-P1 by ⚑J51

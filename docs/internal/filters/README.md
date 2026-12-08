@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL104 · open 3 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL105 · open 2 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
 - next: FL-P0 — answers to the decisions; spikes done (09, what they add: 09 §4)
-- waiting on user: ⚑FL22, ⚑FL46, ⚑FL102
+- waiting on user: ⚑FL22, ⚑FL46
 - blocked: FL-P6, FL-P7 by ⚑FL36
 - blocked: FL-P6 by ⚑FL36
 
@@ -134,3 +134,4 @@ Each owner's plan holds its request (the Change cell names where), except the la
 | ⚑FL27, ⚑FL60 | YFex.UI (data grid plan) | — | editors per filter type; column filter holds a core filter value, `YColumnFilterEditor` picks the editor by type; `DatePeriod` → `Period`; server mode through the generated translator; self-built parameter form; facet counts in the checklist; `YSearchHighlight` with `TextMatch`; in [02-data-grid](../../../../YFex.UI/docs/plans/data-and-logic/02-data-grid.md) | yes (`ColumnFilter`, `DatePeriod` in `YFex.UI.Public`) | FL-P8 |
 | ⚑FL59, ⚑FL58, ⚑FL56, ⚑FL60, ⚑FL18, ⚑FL40, ⚑FL61, ⚑FL31 | Privacy, Audit, Studio (Reactions), Notifications, Search, Devices, NavigatR, Messaging/Offline, Domain, Datasets, Persistence, State, UI | — | masked-for-caller check (⚑FL59); export entry (⚑FL58); filter records as Reaction conditions and parameter forms (⚑FL56, ⚑FL60); alert delivery (⚑FL56); `TextNormalization.Fold`/`Tokenize` removed and `MatchRange` moved to core (⚑FL18); `GeoPosition` to core (⚑FL40); deep-link parsing (⚑FL61); cursor alignment (⚑FL31); Domain: name types `LegalName`, `TradeName`, `BusinessName`, `Salutation`, `ISearchableText` (⚑FL69); Datasets: the client pipeline runs on the engine instead of moving into Datasets (⚑FL65 → ⚑DT3); Persistence: snapshots of filter values, YFPER0001 (⚑FL65); State: a read-only observable list (⚑FL66); UI: `DataViewSource` adapts a `RowView` (⚑FL65); listed here only: these owners get the request when the ⚑ is accepted (their part is small or waits for a later phase) | no | FL-P5, FL-P6, FL-P7, FL-P8, FL-P9 |
 | ⚑FL104 | YFex.Unions | ⚑UN19 | write a union's JSON classifier from the shape its case types declare (core `[UnionCaseJson]`: keys, fixed words, shared keys, bare kind; names declared once in `[UnionJsonName]` properties with generated `Keys` constants); report cases that cannot be told apart as a YFU error | no | FL-P2 |
+| ⚑FL105 | YFex.Jobs | ⚑J72 | move `TimeZoneResolver.ResolveWallClockUtc` onto core's local-time rule (time T-P6, ⚑FL102): exact, in a DST gap or ambiguous from the zone's real offsets, Jobs keeping skip-in-gap and earlier-on-overlap; drops its fixed 1-hour DST shift (wrong for Lord Howe) | no | — |

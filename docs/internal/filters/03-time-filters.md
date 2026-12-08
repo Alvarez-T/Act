@@ -9,18 +9,24 @@ them. YFex.Time keeps trusted time; it supplies "now" only where a filter guards
 "This month", "last 7 days", "overdue more than 10 business days" need **now** and the place's calendar (zone, week
 start, fiscal year start, work week, holidays). The calendar is core `CalendarContext` (namespace `YFex.Time`), owned by
 the time design: shape, builder (`YFex.Time.Calendars`, from Tenancy scope settings, flagged fallback) and holidays in
-[time 04 §3](../time/04-calendars.md), ⚑T18; trusted "now" for filters that guard in ⚑T17. FL-P2 waits for both.
+[time 04 §3](../time/04-calendars.md), ⚑T18 (built in time T-P6, with ⚑FL102's local times); trusted "now" for
+filters that guard in ⚑T17.
 
 What filters rely on:
 
 ```csharp
-ResolvedPeriod days = Period.LastBusinessDays(5).Resolve(calendar, now);   // now passed apart, never held in the value
+// now travels apart from the calendar (⚑FL26), in the pair every time filter resolves with (⚑FL99)
+ResolvedPeriod shown = Period.Last(5, PeriodUnit.BusinessDay).Resolve(CalendarNow.ForDisplay(store, time));
+
+if (!CalendarNow.TryForGuard(store, time, TimeSpan.FromMinutes(5), out var trusted)) return Denied("no trusted time");
+ResolvedPeriod allowed = Period.Last(30, PeriodUnit.Day).Resolve(trusted);
 ```
 
 - Today the grid uses the machine zone and UI culture (`YDataGrid.Filters.cs`); a sale at 23:30 in São Paulo seen from
   Lisbon falls on the wrong day. Resolving in the store's `CalendarContext` fixes it.
-- A period that only shows rows uses `TimeProvider`; one that **guards** (permission, cost guard, retention) uses the
-  trusted now (⚑T17).
+- A period that only shows rows uses `TimeProvider` (`CalendarNow.ForDisplay`); one that **guards** (permission, cost
+  guard, retention) uses the trusted now (⚑T17, `CalendarNow.TryForGuard`), which fails closed on a clock it cannot
+  trust: guarding filters need YFex.Time's `AddYFexTime`.
 
 ## 2. `Period` — relative, resolved at run time (⚑FL27, ⚑FL28)
 
@@ -117,6 +123,11 @@ new SalesSearch(At: WeekdaySet.Weekend);                                        
 new ShiftSearch(Start: [DayOfWeek.Monday, DayOfWeek.Friday]);                               // collection expression
 ```
 
+`WeekdaySet` is built (FL-P2 step 2, with time T-P6, whose `CalendarContext.WorkWeek` it types): days and the empties
+bit in one byte; text `sat,sun`, `mon,fri|empty`, `empty`, `!empty`, `nothing` (Monday first); its term and
+`FilterSpec` are those of a `ValueSet<DayOfWeek>`; hash tag 5. Applying it and `TimeWindow` to an instant field in the
+zone comes with `InstantFilter`.
+
 `WeekdaySet` has `&`, `|`, `!` (closed). Text `22:00..06:00`, `sat,sun`; JSON `{ "timeOfDay": ["22:00", "06:00"] }`,
 `{ "weekdays": ["sat", "sun"] }`. SQL needs the local time of a timestamp in a named zone: PostgreSQL and SQL Server
 `AT TIME ZONE`, Oracle `FROM_TZ`; SQLite cannot, so the filter is not pushed there (the translator reports it as not
@@ -147,7 +158,7 @@ so the per-row path never touches the union.
 /// <summary>A date field: a fixed range, a period counted from today, or an aging band.</summary>
 public readonly partial struct DateFilter : IFilterUnion<ValueRange<DateOnly>, Period, Aging>   // default: NoFilter
 {
-    public RangeSet<DateOnly> Resolve(in …calendar and now…);   // the pair of ⚑FL99, named with CalendarContext
+    public RangeSet<DateOnly> Resolve(in CalendarNow now);      // the calendar-and-now pair (⚑FL99, time T-P6)
     public DateFilter Shift(int units);                       // a range shifts by its own length; a period by its unit
     public static implicit operator DateFilter(DateOnly day);  // union conversions do not chain through ValueRange
 }

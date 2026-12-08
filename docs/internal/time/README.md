@@ -6,7 +6,6 @@
 ## Now
 
 - incoming: ⚑T17, ⚑T18 ← ⚑FL26
-- blocked: T-P6 by ⚑FL102 (filters)
 - todo: ecosystem fit rows for the libraries the design does not name yet
 
 ## Goal
@@ -40,7 +39,7 @@ YFex.Offline's, the site and peer sources YFex.Installations' (03).
 | T-P3 | built 2026-10-14 | T-P1 | domain providers: `SefazTimeSource` (Fiscal), `GnssTimeSource` (Devices), W32Time quality (Windows) | each with a recorded-response test |
 | T-P4 | built 2026-10-14 | — | authenticated sources: signed central anchor (built), RFC 3161 TSA (built) (Roughtime, NTS: ⚑T15); high-water: keyed tag (built) + TPM clock binding (built) (instead of a monotonic counter, ⚑T16); signed beacons: covered by YFex.Installations (signed `yfex.installation` beacons ⚑I12, mutual-TLS `time` channel); after **YFex.Cryptography Phase 2** (user rule: crypto waits, log 2026-10-04) | signed-reply verification; tampered reply rejected |
 | T-P5 | planned | T-P1 | site time server, `UseSiteAnchor()`, site time table, peer comparison (03), built by YFex.Offline (anchor and peer sources went to YFex.Installations, 03 §1); after offline Phases 1–4 | [offline 11](../offline/11-phases-and-acceptance.md) |
-| T-P6 | blocked 2026-12-07 by ⚑FL102 | [⚑FL102](../filters/decisions.md) | core, namespace `YFex.Time` (04 §3): `CalendarContext`, `IHolidayCalendar` (contract), the business-day members of 04 §2, local time to instant (filters ⚑FL102, ⚑FL103) | DST and zone tests (São Paulo, Lisbon, a 30-minute zone), week start Sunday and Monday, fiscal year start, business days around a holiday |
+| T-P6 | built 2026-12-08 | [⚑FL102](../filters/decisions.md) | core, namespace `YFex.Time` (04 §3): `CalendarContext`, `IHolidayCalendar` (contract), the business-day members of 04 §2, local time to instant (filters ⚑FL102, ⚑FL103) | DST and zone tests (São Paulo, Lisbon, a 30-minute zone), week start Sunday and Monday, fiscal year start, business days around a holiday |
 | T-P7 | planned | T-P6 | package `YFex.Time.Calendars` (04 §3): holiday rules and year cache, Brazilian sources, a scope's `CalendarContext` from Tenancy settings with the flagged fallback | holiday lists per year match published calendars; the fallback is flagged |
 
 ## Ecosystem fit

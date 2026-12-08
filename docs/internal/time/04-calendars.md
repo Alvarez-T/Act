@@ -43,3 +43,30 @@ which is why YFex.Time is proposed, but it is not about trusted time.
 - Built in T-P6 (the core types) and T-P7 (`YFex.Time.Calendars`); filters FL-P2 needs T-P6 (⚑FL103).
 - The Goal's "Not: a time-zone or calendar library" changes to "trusted time, and the calendars of places" if ⚑T18 is
   accepted.
+
+### 3.1 Core types (built in T-P6)
+
+```csharp
+var store = new CalendarContext(TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"))
+{
+    WeekStart = DayOfWeek.Sunday,          // default Monday
+    FiscalYearStartMonth = 4,              // default 1
+    WorkWeek = WeekdaySet.MondayToFriday,  // the default; filters' WeekdaySet
+    Holidays = brazilianHolidays,          // IHolidayCalendar; default IHolidayCalendar.None
+};
+store.Today(now); store.DayOf(saleInstant); store.StartOfWeek(day); store.StartOfFiscalYear(day);
+store.IsBusinessDay(day); store.NextBusinessDay(day);  // the day itself when it is one
+store.AddBusinessDays(day, 3); store.BusinessDaysBetween(from, to); store.NthBusinessDay(2026, 9, 5);
+store.Map(day, time);        // LocalTimeMapping: Exact | Skipped (first instant after) | Repeated (both), filters ⚑FL102
+store.StartOfDay(day); store.DayInstants(day);           // [start, next start): 23, 23.5, 24 or 25 hours
+
+CalendarNow.ForDisplay(store, time);                     // TimeProvider.GetUtcNow
+CalendarNow.TryForGuard(store, time, maxUncertainty, out var trusted);   // trusted now, fails closed (⚑T17)
+```
+
+- `CalendarContext` is a sealed record shared per scope; "now" is never held in it (filters ⚑FL26). `IsFallback` marks
+  one built from the culture and the installation's zone (T-P7's builder).
+- `Map` reads the zone's real offsets, so a 30-minute shift (Lord Howe) is right; each caller keeps its policy (Jobs:
+  skip a skipped time, ⚑J72). Windows' zone data puts some jumps at 23:59:59.999, so the first instant after a jump is
+  rounded up to a whole second.
+- `IHolidayCalendar` is `IsHoliday(DateOnly)` only; names of calendars stay with their users (Jobs ⚑J66).

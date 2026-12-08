@@ -1,15 +1,19 @@
 # Filter value types — Log
 
+## 2026-12-08 · docs · decided
+
+- Decisions: user decided ⚑FL102, ⚑FL105
+
 ## 2026-12-08 · FL-P2 · building
 
-- Built: step 1 (contracts and unions): core `Filters/NoFilter.cs` (`NoFilter`, `NoFilterJsonConverter`), `IContextualFilter.cs` (⚑FL99), `IFilterUnion.cs` (2–6 cases over `IUnionCasesWithDefault<NoFilter, …>`), `FilterJsonNames.cs` (every JSON name once, ⚑FL101); `[UnionCaseJson]` shapes on `ValueRange`, `ValueSet`, `TextMatch`; their converters and `FilterJson` read `Keys` constants and write the `JsonEncodedText` names; the classifier comes from unions UN-P3; tests `Filters/FilterUnionTests.cs`; 01 §3, 03 §6–6.1, 04 §1–2, 05 §4, 07 updated
+- Built: step 1 (contracts and unions): core `Filters/NoFilter.cs` (`NoFilter`, `NoFilterJsonConverter`), `IContextualFilter.cs` (⚑FL99), `IFilterUnion.cs` (2–6 cases over `IUnionCasesWithDefault<NoFilter, …>`), `FilterJsonNames.cs` (every JSON name once, ⚑FL101); `[UnionCaseJson]` shapes on `ValueRange`, `ValueSet`, `TextMatch`; their converters and `FilterJson` read `Keys` constants and write the `JsonEncodedText` names; the classifier comes from unions UN-P3; tests `Filters/FilterUnionTests.cs`; 01 §3, 03 §6–6.1, 04 §1–2, 05 §4, 07 updated Step 2 (time T-P6, logged there): core `Time/CalendarContext.cs`, `LocalTimeMapping.cs`, `IHolidayCalendar.cs`, `CalendarNow.cs`; filters `WeekdaySet` (`WeekdaySet.cs`: filter, text, JSON with its shape, `FilterSpec` and term of a `ValueSet<DayOfWeek>`, hash tag 5) and its names in `FilterJsonNames`; tests `Filters/WeekdaySetTests.cs`, `Time/CalendarContextTests.cs`, six golden cases (lines added, none changed); 03 §1, §4, §6 updated
 - Commits: step 1 YFex c35fb12
-- Decisions: user 2026-12-08: ⚑FL99 (option 1), ⚑FL101 changed (names declared once), ⚑FL104/⚑UN19, ⚑UN18; step 1 names as listed
-- Deviations: `FilterKeyClassifier` dropped: the union generator writes each union's classifier from the cases' shapes (07 named it); `IFilterUnion` names no classifier; an object no key decides goes to the first case that reads objects, so that case's converter reports the problem (`FilterJsonException`), while a JSON kind no case reads is a `JsonException` from the classifier; `EmptyMatch` declares no shape (not a union case today)
-- Gotchas: the JSON golden files are unchanged: `JsonEncodedText` names write as the literals did
-- Tests: YFex.Tests 892/892 (FilterUnionTests 36: every case read by reflection and through GeneratedUnions, round trips, escaped keys, 0 B construction and switch, a contextual filter resolved through the interface); YFex.Unions.Generator.Tests 81/81; Filters and Unions AOT smokes publish win-x64 0 warnings, ok; core Release build 0 warnings
-- Not verified: filter unions under Native AOT (step 8); `NoFilter` hash and text parsing (step 7, with the union's hash)
-- Next: step 2: time T-P6 (`CalendarContext`), waits for ⚑FL102
+- Decisions: user 2026-12-08: ⚑FL99 (option 1), ⚑FL101 changed (names declared once), ⚑FL104/⚑UN19, ⚑UN18; step 1 names as listed Step 2, user 2026-12-08: ⚑FL102, ⚑FL105 (→ jobs ⚑J72); the step's names as listed, `WeekdaySet` moved from step 6 into step 2
+- Deviations: `FilterKeyClassifier` dropped: the union generator writes each union's classifier from the cases' shapes (07 named it); `IFilterUnion` names no classifier; an object no key decides goes to the first case that reads objects, so that case's converter reports the problem (`FilterJsonException`), while a JSON kind no case reads is a `JsonException` from the classifier; `EmptyMatch` declares no shape (not a union case today) Step 2: `WeekdaySet` reads only the object JSON of 03 §4 (no bare array: `ValueSet` owns that in a union); `Count` and an `Enumerator` are public names beyond the list; a jump's first instant is rounded to a whole second (Windows zone data)
+- Gotchas: the JSON golden files are unchanged: `JsonEncodedText` names write as the literals did Step 2: Windows puts São Paulo's 2018 DST start at 23:59:59.999 local; the `ValueSet<DayOfWeek>` term of all seven days is `In`, so `WeekdaySet` writes `All`/`Nothing` itself
+- Tests: YFex.Tests 892/892 (FilterUnionTests 36: every case read by reflection and through GeneratedUnions, round trips, escaped keys, 0 B construction and switch, a contextual filter resolved through the interface); YFex.Unions.Generator.Tests 81/81; Filters and Unions AOT smokes publish win-x64 0 warnings, ok; core Release build 0 warnings Step 2: YFex.Tests 945/945 (WeekdaySetTests: the laws over all 256 values, text, UTF-8, JSON and spec round trips, XXH64 of the captured hash bytes, 0 B matching, a union with a range; CalendarContextTests in the time log); generator 81/81; Filters and Unions AOT smokes ok; core Release 0 warnings
+- Not verified: filter unions under Native AOT (step 8); `NoFilter` hash and text parsing (step 7, with the union's hash) Step 2: zone data on Linux and macOS; `WeekdaySet` and `CalendarContext` under Native AOT (step 8)
+- Next: step 3 (`RangeSet<T>`, ⚑FL100)
 
 ## 2026-12-08 · docs · decided
 

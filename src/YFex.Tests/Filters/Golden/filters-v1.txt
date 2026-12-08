@@ -61,3 +61,9 @@ text.dotted-i-and-emoji	"=İstanbul \uD83D\uDE42"	791797139aaf26c4
 text.empty	"empty"	e7904602dfdd90e9
 text.not-empty	"!empty"	4f36ac51fd529937
 text.nothing	"nothing"	74889058965bf616
+weekdays.unrestricted	""	90419c61ea31e151
+weekdays.weekend	"sat,sun"	3ed5c8b019ab7ff9
+weekdays.monday-to-friday-or-empty	"mon,tue,wed,thu,fri|empty"	bfc0eef26abce440
+weekdays.empty	"empty"	b5dbb1362ed384b7
+weekdays.not-empty	"!empty"	a20993e60f92419e
+weekdays.nothing	"nothing"	c623b2dc184010ee
