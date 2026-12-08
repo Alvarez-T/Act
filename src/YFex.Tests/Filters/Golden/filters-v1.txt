@@ -80,3 +80,12 @@ range-set.decimal.half-open	"[0..0.5),>99.95"	526a9c9299ecbae1
 range-set.date.aging-bands	"..2026-09-09,2026-10-09..2026-11-08"	b3332996e513f31d
 range-set.money.brl-outside	"!BRL 10.00..BRL 20.00|empty"	60511608086ffd67
 range-set.money.field-bands	"..10.00,50.00..60.00"	723c7160afeb4dca
+period.unrestricted	""	35a70b1fb0f2dfac
+period.today	"today"	773bb92cffbc99fb
+period.this-month	"this-month"	9eb24e299aacb8a8
+period.last-30-days	"last-30-days"	3247b07bff01144d
+period.previous-3-months	"previous-3-months"	e175411595a10f7a
+period.month-to-date-last-month	"month-to-date@-1"	df2fc16c8ddad9d3
+period.this-week-last-year	"this-week@-1y"	cb4fe5efb54f3997
+period.last-5-business-days-or-empty	"last-5-business-days|empty"	809ca94e594f734c
+period.this-fiscal-year	"this-fiscal-year"	8468adeb98e25b7d

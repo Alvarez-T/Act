@@ -28,38 +28,60 @@ ResolvedPeriod allowed = Period.Last(30, PeriodUnit.Day).Resolve(trusted);
   guard, retention) uses the trusted now (⚑T17, `CalendarNow.TryForGuard`), which fails closed on a clock it cannot
   trust: guarding filters need YFex.Time's `AddYFexTime`.
 
-## 2. `Period` — relative, resolved at run time (⚑FL27, ⚑FL28)
+## 2. `Period` — relative, resolved at run time (⚑FL27, ⚑FL28, ⚑FL108–FL111)
 
 **What.** A period counted from today, stored as the rule, never as dates, so a saved view, a deep link, a scheduled report
 and a subscription stay correct tomorrow. Replaces YFex.UI.Public's `DatePeriod` enum (⚑DG96), which has the same
-purpose and eleven fixed members.
+purpose and eleven fixed members **(built: FL-P2 step 4, core `Filters/Period*.cs`, `PeriodUnit.cs`, `ResolvedPeriod.cs`)**.
 
 One compact model covers the presets and their generalizations:
 
 ```csharp
-public readonly struct Period : IContextualFilter<Period, ResolvedPeriod>
+public readonly partial struct Period : IContextualFilter<Period, CalendarNow, ResolvedPeriod>   // ⚑FL99
 {
-    public PeriodUnit Unit { get; }     // Day, Week, Month, Quarter, Year, FiscalYear
-    public int Offset { get; }          // 0 = the current unit, -1 = the previous one, +1 = the next
-    public int Length { get; }          // how many units
-    public bool ToDate { get; }         // cut at today ("month to date")
+    public PeriodUnit Unit { get; }     // Day, Week, Month, Quarter, Year, FiscalYear, BusinessDay (⚑FL103)
+    public int Offset { get; }          // the first unit: 0 = the current one, -1 = the previous one, +1 = the next
+    public int Length { get; }          // how many units; 0 = no filter (default)
+    public bool IsToDate { get; }       // the last unit is cut at today's place in it ("month to date")
+    public int YearOffset { get; }      // ShiftYears on day, week and business-day units; month-based units fold it into Offset
+    public bool AcceptsEmpty { get; }   // OrEmpty(), WithoutEmpty(): the empties bit of every filter, carried into both ranges
 
-    public static Period Today { get; }          public static Period Yesterday { get; }
-    public static Period ThisWeek { get; }       public static Period LastWeek { get; }
-    public static Period ThisMonth { get; }      public static Period LastMonth { get; }
-    public static Period MonthToDate { get; }    public static Period YearToDate { get; }
-    public static Period Last(int count, PeriodUnit unit);    // rolling: Last(30, Day) = today and the 29 days before
-    public static Period Next(int count, PeriodUnit unit);
-    public static Period Previous(int count, PeriodUnit unit); // complete units: Previous(3, Month) = the 3 months before this one
+    public static Period Today, Yesterday, ThisWeek, LastWeek, ThisMonth, LastMonth, ThisQuarter, ThisYear, LastYear,
+        MonthToDate, YearToDate { get; }
+    public static Period This(PeriodUnit unit);                 // ToDate(unit): from the unit's start to today
+    public static Period Last(int count, PeriodUnit unit);      // the current unit and count−1 before, whole (⚑FL108)
+    public static Period Next(int count, PeriodUnit unit);      // the current unit and count−1 after, whole
+    public static Period Previous(int count, PeriodUnit unit);  // the count complete units before the current one
+    public static Period Create(PeriodUnit unit, int offset, int length, bool toDate = false);   // + TryCreate
 
-    public ResolvedPeriod Resolve(in CalendarContext calendar);
-    public Period Shift(int units);              // period comparison (06 §3)
+    public ResolvedPeriod Resolve(in CalendarNow now);
+    public Period Shift(int periods);            // whole periods, as a range moves by its length (⚑FL109; 06 §3)
     public Period ShiftYears(int years);         // same period last year
 }
 
-public readonly record struct ResolvedPeriod(ValueRange<DateOnly> Days, ValueRange<DateTimeOffset> Instants,
-    DateTimeOffset ValidUntil);                  // when "today" rolls over: caches and live lists re-resolve then
+public readonly record struct ResolvedPeriod       // built only by Resolve
+{
+    public ValueRange<DateOnly> Days { get; }       // first..last, both included
+    public ValueRange<DateTimeOffset> Instants { get; }   // [start of the first day, start of the day after the last)
+    public DateTimeOffset ValidUntil { get; }       // the next midnight in the zone: caches and live lists re-resolve then
+}
 ```
+
+- **Units are whole** and counted from the current one (⚑FL108): on Wednesday 18 November 2026 (Monday weeks)
+  `Last(30, Day)` is 20 October–18 November, `Last(3, Month)` 1 September–30 November, `Previous(3, Month)` August to
+  October, `Next(15, Day)` 18 November–2 December. A window ending today is `Last(90, Day)` or a to-date form
+  (`Create(Month, -2, 3, toDate: true)`: 1 September–18 November).
+- **To-date stays aligned** when shifted: the cut keeps today's day, clamped to the month's end (month to date on 31 March
+  shifted by −1 is 1–28 February).
+- **Weeks** start on the calendar's `WeekStart`, **fiscal years** on its `FiscalYearStartMonth`; quarters are calendar
+  quarters. **Business days** (⚑FL110) resolve to the span from the first to the last business day counted, the days off
+  between them inside; on a day off, a period that includes today keeps its count (`Last(5, BusinessDay)` on a Saturday
+  is Monday–Friday; `Next(5, …)` starts on Monday).
+- **Instants** start each day at the first instant the place's clock shows it (⚑FL102): São Paulo's 4 November 2018
+  starts at 01:00; Lisbon's 25 October 2026 has 25 hours; Adelaide and Lord Howe shift by half hours.
+- **Limits**: offset and length within 100 years of the unit (2,500 business days), years within ±100; factories throw
+  `ArgumentOutOfRangeException`, readers report `Malformed`.
+- **No algebra and no `Matches`** on the rule (⚑FL99): `&`, `Covers` and matching run on the resolved ranges (05 §1).
 
 | UI `DatePeriod` (today) | `Period` |
 |---|---|
@@ -67,7 +89,7 @@ public readonly record struct ResolvedPeriod(ValueRange<DateOnly> Days, ValueRan
 | `ThisWeek`, `LastWeek` | `Period.ThisWeek`, `Period.LastWeek` (week start from the calendar, not the UI culture) |
 | `Last7Days`, `Last30Days` | `Period.Last(7, Day)`, `Period.Last(30, Day)` |
 | `ThisMonth`, `LastMonth`, `ThisQuarter`, `ThisYear`, `LastYear` | same names |
-| — | `MonthToDate`, `YearToDate`, `Previous(3, Month)`, `Next(15, Day)`, fiscal years |
+| — | `MonthToDate`, `YearToDate`, `Previous(3, Month)`, `Next(15, Day)`, fiscal years, business days |
 
 **Before → after.**
 
@@ -80,14 +102,20 @@ var page = await SalesQueries.Search(new(From: start, To: start.AddMonths(1).Add
 var page = await SalesQueries.Search(new() { Date = Period.ThisMonth }).Send(ct);
 ```
 
-**Text.** `today`, `yesterday`, `this-week`, `last-week`, `this-month`, `last-month`, `month-to-date`, `last-30-days`,
-`previous-3-months`, `next-15-days`, `this-fiscal-year`. **JSON** (the form the Datasets stub already uses):
-`{ "this": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "month" }`,
-`"today"`. **Sentence**: "this month", "the last 30 days" (Localization, 05 §5).
+**Text** (⚑FL28, ⚑FL111). `today`, `yesterday`, `tomorrow`, `this-week`, `last-week`, `next-week`, `this-month`,
+`last-month`, `month-to-date`, `last-30-days`, `previous-3-months`, `next-15-days`, `last-3-months-to-date`,
+`this-fiscal-year`, `last-5-business-days`; a shift in units `this-month@-2`, in years `last-30-days@-1y`; `|empty` at the
+end; `""` no filter. Case and other spellings read (`this-month@-1y` is written `this-month@-12`). **JSON** mirrors the text
+(the Datasets stub's form): `"today"`, `{ "this": "month" }`, `{ "last": "month" }`, `{ "toDate": "month" }`,
+`{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": { "months": 3 } }`, with `"shift"`,
+`"shiftYears"` and `"empty": true` beside them; its union shape: keys `this`, `last`, `next`, `previous`, `toDate`,
+`shift`, `shiftYears`, words `today`, `yesterday`, `tomorrow`. **Spec**: `Rule` with the text (⚑FL45). **Hash**: type tag 7
+and the rule. **Sentence**: "this month", "the last 30 days" (Localization, 05 §5).
 
 **In memory and SQL.** Resolve once per query (or once per `ValidUntil` for live lists), then it is a `ValueRange`.
 **UI.** `YPeriodPicker`: presets, *Last N [unit]*, *Custom range* (switches the union to `ValueRange<DateOnly>`, §6).
-**Validation.** `filter.period.unknown` (text/JSON), `filter.period.too-long` (cost guard, 06 §7).
+**Validation.** `filter.period.unknown` (text/JSON, `FilterProblem.Malformed`), `filter.period.too-long` (cost guard,
+06 §7).
 
 ## 3. `Aging` — how old, in bands (⚑FL29)
 
@@ -159,7 +187,7 @@ so the per-row path never touches the union.
 public readonly partial struct DateFilter : IFilterUnion<ValueRange<DateOnly>, Period, Aging>   // default: NoFilter
 {
     public RangeSet<DateOnly> Resolve(in CalendarNow now);      // the calendar-and-now pair (⚑FL99, time T-P6)
-    public DateFilter Shift(int units);                       // a range shifts by its own length; a period by its unit
+    public DateFilter Shift(int periods);                     // a range shifts by its own length; a period by whole periods (⚑FL109)
     public static implicit operator DateFilter(DateOnly day);  // union conversions do not chain through ValueRange
 }
 // the union generator writes storage, constructors, TryGetValue, equality and the JSON classifier;

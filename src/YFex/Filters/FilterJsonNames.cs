@@ -43,4 +43,29 @@ internal static partial class FilterJsonNames
     [UnionJsonName("fri")] public static partial JsonEncodedText Friday { get; }
     [UnionJsonName("sat")] public static partial JsonEncodedText Saturday { get; }
     [UnionJsonName("sun")] public static partial JsonEncodedText Sunday { get; }
+
+    [UnionJsonName("this")] public static partial JsonEncodedText This { get; }
+    [UnionJsonName("last")] public static partial JsonEncodedText Last { get; }
+    [UnionJsonName("next")] public static partial JsonEncodedText Next { get; }
+    [UnionJsonName("previous")] public static partial JsonEncodedText Previous { get; }
+    [UnionJsonName("toDate")] public static partial JsonEncodedText ToDate { get; }
+    [UnionJsonName("shift")] public static partial JsonEncodedText Shift { get; }
+    [UnionJsonName("shiftYears")] public static partial JsonEncodedText ShiftYears { get; }
+    [UnionJsonName("today")] public static partial JsonEncodedText Today { get; }
+    [UnionJsonName("yesterday")] public static partial JsonEncodedText Yesterday { get; }
+    [UnionJsonName("tomorrow")] public static partial JsonEncodedText Tomorrow { get; }
+    [UnionJsonName("day")] public static partial JsonEncodedText Day { get; }
+    [UnionJsonName("week")] public static partial JsonEncodedText Week { get; }
+    [UnionJsonName("month")] public static partial JsonEncodedText Month { get; }
+    [UnionJsonName("quarter")] public static partial JsonEncodedText Quarter { get; }
+    [UnionJsonName("year")] public static partial JsonEncodedText Year { get; }
+    [UnionJsonName("fiscalYear")] public static partial JsonEncodedText FiscalYear { get; }
+    [UnionJsonName("businessDay")] public static partial JsonEncodedText BusinessDay { get; }
+    [UnionJsonName("days")] public static partial JsonEncodedText Days { get; }
+    [UnionJsonName("weeks")] public static partial JsonEncodedText Weeks { get; }
+    [UnionJsonName("months")] public static partial JsonEncodedText Months { get; }
+    [UnionJsonName("quarters")] public static partial JsonEncodedText Quarters { get; }
+    [UnionJsonName("years")] public static partial JsonEncodedText Years { get; }
+    [UnionJsonName("fiscalYears")] public static partial JsonEncodedText FiscalYears { get; }
+    [UnionJsonName("businessDays")] public static partial JsonEncodedText BusinessDays { get; }
 }

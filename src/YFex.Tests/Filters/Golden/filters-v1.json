@@ -77,5 +77,14 @@
   "range-set.decimal.half-open": {"anyOf":[{">=":0,"<":0.5},{">":99.95}]},
   "range-set.date.aging-bands": {"anyOf":[{"<=":"2026-09-09"},{"between":["2026-10-09","2026-11-08"]}]},
   "range-set.money.brl-outside": {"not":{"between":[10,20]},"empty":true},
-  "range-set.money.field-bands": {"anyOf":[{"<=":10,"fieldPartition":true},{"between":[50,60],"fieldPartition":true}]}
+  "range-set.money.field-bands": {"anyOf":[{"<=":10,"fieldPartition":true},{"between":[50,60],"fieldPartition":true}]},
+  "period.unrestricted": null,
+  "period.today": "today",
+  "period.this-month": {"this":"month"},
+  "period.last-30-days": {"last":{"days":30}},
+  "period.previous-3-months": {"previous":{"months":3}},
+  "period.month-to-date-last-month": {"toDate":"month","shift":-1},
+  "period.this-week-last-year": {"this":"week","shiftYears":-1},
+  "period.last-5-business-days-or-empty": {"last":{"businessDays":5},"empty":true},
+  "period.this-fiscal-year": {"this":"fiscalYear"}
 }

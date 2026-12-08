@@ -113,6 +113,16 @@ public class FilterGoldenTests
         Case<RangeSet<DateOnly>, DateOnly>("range-set.date.aging-bands", RangeSet.AnyOf(ValueRange.AtMost(new DateOnly(2026, 9, 9)), ValueRange.Between(new DateOnly(2026, 10, 9), new DateOnly(2026, 11, 8)))),
         Case<RangeSet<Money>, Money>("range-set.money.brl-outside", !ValueRange.Between(new Money(10), new Money(20))),
         Case<RangeSet<Money>, Money>("range-set.money.field-bands", RangeSet.AnyOf(ValueRange.AtMost(new Money(10)).InFieldPartition(), ValueRange.Between(new Money(50), new Money(60)).InFieldPartition())),
+
+        PeriodCase("period.unrestricted", default),
+        PeriodCase("period.today", Period.Today),
+        PeriodCase("period.this-month", Period.ThisMonth),
+        PeriodCase("period.last-30-days", Period.Last(30, PeriodUnit.Day)),
+        PeriodCase("period.previous-3-months", Period.Previous(3, PeriodUnit.Month)),
+        PeriodCase("period.month-to-date-last-month", Period.MonthToDate.Shift(-1)),
+        PeriodCase("period.this-week-last-year", Period.ThisWeek.ShiftYears(-1)),
+        PeriodCase("period.last-5-business-days-or-empty", Period.Last(5, PeriodUnit.BusinessDay).OrEmpty()),
+        PeriodCase("period.this-fiscal-year", Period.This(PeriodUnit.FiscalYear)),
     ];
 
     [Fact]
@@ -197,6 +207,24 @@ public class FilterGoldenTests
             Assert.Equal(text, Encoding.UTF8.GetString(utf8, 0, written));
             Assert.Equal(filter, TFilter.Parse(utf8.AsSpan(0, written), CultureInfo.InvariantCulture));
             Assert.Equal(filter, JsonSerializer.Deserialize<TFilter>(json));
+        });
+    }
+
+    // A contextual filter: the rule's text, JSON and hash, never resolved values (⚑FL99).
+    private static GoldenCase PeriodCase(string name, Period period)
+    {
+        var text = period.ToString(null, CultureInfo.InvariantCulture);
+        var json = JsonSerializer.Serialize(period);
+        var hash = StableHash64.Create();
+        period.AppendTo(ref hash);
+        return new GoldenCase(name, text, json, hash.Finish(), () =>
+        {
+            Assert.True(Period.TryParse(text, CultureInfo.InvariantCulture, out var parsed, out var problem), $"{name}: {text} ({problem})");
+            Assert.Equal(period, parsed);
+            var utf8 = new byte[1024];
+            Assert.True(period.TryFormat(utf8, out var written, default, CultureInfo.InvariantCulture), name);
+            Assert.Equal(period, Period.Parse(utf8.AsSpan(0, written), CultureInfo.InvariantCulture));
+            Assert.Equal(period, JsonSerializer.Deserialize<Period>(json));
         });
     }
 

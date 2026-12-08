@@ -43,7 +43,8 @@ var prev = await SalesDatasets.Totals.RunAsync(q with { Date = q.Date?.Shift(-1)
 var yoy  = await SalesDatasets.Totals.RunAsync(q with { Date = q.Date?.ShiftYears(-1) }, ct);     // year over year
 ```
 
-- `Period.Shift` moves by its unit; a fixed `ValueRange<DateOnly>` moves by its own length.
+- `Period.Shift` moves by whole periods (`Last(30, Day).Shift(-1)` is the 30 days before, ⚑FL109); a fixed
+  `ValueRange<DateOnly>` moves by its own length. `ShiftYears` moves any period by years (built: FL-P2 step 4).
 - **To-date periods stay aligned**: "month to date" on 15 November compares with 1–15 October, not all of October.
 - Datasets turns this into a declared comparison column (⚑DT9).
 
