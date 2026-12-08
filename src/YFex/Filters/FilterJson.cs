@@ -1,22 +1,12 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
 namespace YFex.Filters;
 
-// What the four filter converters share (filters ⚑FL85, ⚑FL89, 05 §4): the problem they throw, the keys of the empties bit
-// and the operator keys written as the design spells them.
+// What the four filter converters share (filters ⚑FL85, ⚑FL89, 05 §4): the problem they throw and the keys of the empties
+// bit. The names are FilterJsonNames', written as spelled whatever the options' encoder says; readers accept them escaped.
 internal static class FilterJson
 {
-    // Written verbatim whatever the options' encoder says (the default one would write ">="); readers accept both.
-    internal static readonly JsonEncodedText AtLeast = Key(">=");
-    internal static readonly JsonEncodedText Above = Key(">");
-    internal static readonly JsonEncodedText AtMost = Key("<=");
-    internal static readonly JsonEncodedText Below = Key("<");
-    internal static readonly JsonEncodedText Exactly = Key("==");
-
-    private static JsonEncodedText Key(string key) => JsonEncodedText.Encode(key, JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
-
     internal static FilterJsonException Malformed(string message, Exception? inner = null) => new(FilterProblem.Malformed, message, inner);
 
     internal static FilterJsonException Refused(FilterProblem problem, string message) => new(problem, message);
@@ -52,9 +42,9 @@ internal static class FilterJson
             return;
         }
         writer.WriteStartObject();
-        if (allowsNothing) writer.WriteBoolean("nothing", true);
-        else if (acceptsEmpty) writer.WriteString("empty", "only");
-        else writer.WriteBoolean("empty", false);
+        if (allowsNothing) writer.WriteBoolean(FilterJsonNames.Nothing, true);
+        else if (acceptsEmpty) writer.WriteString(FilterJsonNames.Empty, FilterJsonNames.Only);
+        else writer.WriteBoolean(FilterJsonNames.Empty, false);
         writer.WriteEndObject();
     }
 }
@@ -79,16 +69,16 @@ internal struct JsonEmpties
     {
         switch (key)
         {
-            case "empty":
+            case FilterJsonNames.Keys.Empty:
                 switch (reader.TokenType)
                 {
                     case JsonTokenType.True: _acceptsEmpty = true; break;
                     case JsonTokenType.False: _notEmpty = true; break;
-                    case JsonTokenType.String when reader.ValueTextEquals("only"u8): _emptyOnly = true; break;
+                    case JsonTokenType.String when reader.ValueTextEquals(FilterJsonNames.Only.EncodedUtf8Bytes): _emptyOnly = true; break;
                     default: throw FilterJson.Malformed("\"empty\" is true, false or \"only\".");
                 }
                 return true;
-            case "nothing":
+            case FilterJsonNames.Keys.Nothing:
                 if (reader.TokenType != JsonTokenType.True) throw FilterJson.Malformed("\"nothing\" is true.");
                 _nothing = true;
                 return true;

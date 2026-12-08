@@ -1,13 +1,12 @@
 # Unions — generated non-boxing unions for the whole ecosystem — Design
 
-> Status: building 2026-12-04 · prefix ⚑UN1–UN18 · open 1 · next user
+> Status: building 2026-12-04 · prefix ⚑UN1–UN19 · open 0 · next none
 > Kind: infrastructure · Repos: YFex · Origin: 2026-12-04, the filters design needed unions whose default is a real case, and the user chose a generator for the whole ecosystem
 
 ## Now
 
-- next: commit UN-P1 and UN-P2; later unions move when touched (⚑UN7), filters' in FL-P1
-- waiting on user: commit; ⚑UN18
 - incoming: ⚑UN1 ← ⚑FL70
+- incoming: ⚑UN19 ← ⚑FL104
 
 ## Goal
 
@@ -33,6 +32,7 @@ System.Text.Json's own union support, 01 §5).
 |---|---|---|---|---|
 | UN-P1 | built 2026-12-04 | — | core markers `IUnionCases<…>`, `IUnionCasesWithDefault<D, …>`, `DefaultCaseClassifier<D>`; `YFex.Unions.Generator` (shape, equality, `ToString`, JSON attribute) and YFU0001–YFU0005; core references it | generator snapshot and diagnostic tests; a generated union and a hand-written twin behave the same (switch, `is`, CS8509, equality, JSON round trip); 0 B per construction and match; JSON by reflection and through `GeneratedUnions` in a source-generated context, Native AOT with 0 warnings |
 | UN-P2 | built 2026-12-04 | — | core `UnionJsonClassifierAttribute`, YFU0007 (⚑UN14, ⚑UN15); core's `Rate` moved (⚑UN17). Filters' `DateFilter`, `InstantFilter`, `IFilterUnion` come in filters FL-P1/FL-P2, other unions when touched (⚑UN7) | each moved type keeps its tests green; no hand-written `[Union]` left in core |
+| UN-P3 | built 2026-12-08 | ⚑UN19 | core `UnionCaseJsonAttribute`, `UnionJsonBare`, `UnionJsonNamesAttribute`, `UnionJsonNameAttribute`; the classifier written from case shapes and the `[UnionJsonNames]` writer; YFU0008, YFU0009 (01 §6.1) | snapshot and diagnostic tests; filter unions read every case by reflection and through `GeneratedUnions` |
 
 ## Ecosystem fit
 

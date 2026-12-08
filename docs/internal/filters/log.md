@@ -1,5 +1,35 @@
 # Filter value types — Log
 
+## 2026-12-08 · FL-P2 · building
+
+- Built: step 1 (contracts and unions): core `Filters/NoFilter.cs` (`NoFilter`, `NoFilterJsonConverter`), `IContextualFilter.cs` (⚑FL99), `IFilterUnion.cs` (2–6 cases over `IUnionCasesWithDefault<NoFilter, …>`), `FilterJsonNames.cs` (every JSON name once, ⚑FL101); `[UnionCaseJson]` shapes on `ValueRange`, `ValueSet`, `TextMatch`; their converters and `FilterJson` read `Keys` constants and write the `JsonEncodedText` names; the classifier comes from unions UN-P3; tests `Filters/FilterUnionTests.cs`; 01 §3, 03 §6–6.1, 04 §1–2, 05 §4, 07 updated
+- Decisions: user 2026-12-08: ⚑FL99 (option 1), ⚑FL101 changed (names declared once), ⚑FL104/⚑UN19, ⚑UN18; step 1 names as listed
+- Deviations: `FilterKeyClassifier` dropped: the union generator writes each union's classifier from the cases' shapes (07 named it); `IFilterUnion` names no classifier; an object no key decides goes to the first case that reads objects, so that case's converter reports the problem (`FilterJsonException`), while a JSON kind no case reads is a `JsonException` from the classifier; `EmptyMatch` declares no shape (not a union case today)
+- Gotchas: the JSON golden files are unchanged: `JsonEncodedText` names write as the literals did
+- Tests: YFex.Tests 892/892 (FilterUnionTests 36: every case read by reflection and through GeneratedUnions, round trips, escaped keys, 0 B construction and switch, a contextual filter resolved through the interface); YFex.Unions.Generator.Tests 81/81; Filters and Unions AOT smokes publish win-x64 0 warnings, ok; core Release build 0 warnings
+- Not verified: filter unions under Native AOT (step 8); `NoFilter` hash and text parsing (step 7, with the union's hash)
+- Next: step 2: time T-P6 (`CalendarContext`), waits for ⚑FL102
+
+## 2026-12-08 · docs · decided
+
+- Decisions: user decided ⚑FL99, ⚑FL104; changed ⚑FL101 (as recommended, with every key and word declared once Localization-style: [Unio…)
+
+## 2026-12-07 · ⚑FL101 · built
+
+- Built: spike (scratchpad, not kept): a union classifier generic over the cases (`[JsonUnion(TypeClassifier =
+  typeof(ShapeClassifier<NoCase, Range, Period, Aging>))]` on a generated union) reads each case's static abstract
+  shape (keys, fixed words, kind of the bare value): `"today"` and `{ "this": … }` read as the period, `"2026-01-05"`
+  and `{ ">=": … }` as the range, `null` and a missing property as the default case, an unknown key is refused; two
+  cases that both read a bare string are refused when the union's JSON is first built
+- Decisions: none; ⚑FL101 re-recommended: the union generator writes the classifier from shapes the cases declare
+- Tests: Release under JIT and Native AOT publish win-x64 with reflection JSON off: 0 warnings, all checks pass
+- Not verified: a union generator that closes an open generic classifier or writes the table (both need unions
+  work); compile-time clash detection
+
+## 2026-12-07 · docs · decided
+
+- Decisions: user decided ⚑FL100, ⚑FL103
+
 ## 2026-12-07 · FL-P1 · built
 
 - Built: step 7, acceptance: `FilterMatching.Matches(T?)` for nullable struct fields (05 §3.1); `RawValueConvert.FromDecimal(decimal, RawType, string? unit)` (⚑FL92); golden files `src/YFex.Tests/Filters/Golden/filters-v1.txt` (compact text + StableHash64, 59 cases) and `filters-v1.json`, rewritten only with `YFEX_UPDATE_GOLDEN=1`; `DesignExampleTests` (the FL-P1 examples of 01 §2.1, §2.2, §4, §5, §5.1, §6, §9); AOT smoke `src/YFex.Filters.AotSmoke`; benchmark project `benchmark/YFex.Benchmarks` (built, not run, ⚑FL98); `MoneyJsonConverter` reads every decimal place (⚑FL96); enum values of a `ValueSet` are codes in JSON (⚑FL97); requests ⚑FL92 (Rules, in validation README) and ⚑FL93 (Cqrs, in cqrs-internals)

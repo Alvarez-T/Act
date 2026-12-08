@@ -41,11 +41,11 @@ public sealed class ValueSetJsonConverter<T> : JsonConverter<ValueSet<T>> where 
             var key = reader.GetString()!;
             reader.Read();
             if (empties.TryRead(key, ref reader)) continue;
-            if (key is not ("in" or "notIn")) throw FilterJson.Malformed($"\"{key}\" is not a set key.");
+            if (key is not (FilterJsonNames.Keys.In or FilterJsonNames.Keys.NotIn)) throw FilterJson.Malformed($"\"{key}\" is not a set key.");
             if (listed is not null) throw FilterJson.Malformed("A set has one \"in\" or one \"notIn\".");
             if (reader.TokenType != JsonTokenType.StartArray) throw FilterJson.Malformed($"\"{key}\" takes an array.");
             listed = ReadValues(ref reader, info);
-            negated = key == "notIn";
+            negated = key == FilterJsonNames.Keys.NotIn;
         }
 
         if (empties.TryAlone(listed is not null, out var alone)) return alone;
@@ -74,9 +74,9 @@ public sealed class ValueSetJsonConverter<T> : JsonConverter<ValueSet<T>> where 
             return;
         }
         writer.WriteStartObject();
-        writer.WritePropertyName(value.IsNegated ? "notIn" : "in");
+        writer.WritePropertyName(value.IsNegated ? FilterJsonNames.NotIn : FilterJsonNames.In);
         WriteValues(writer, value, info);
-        if (value.AcceptsEmpty) writer.WriteBoolean("empty", true);
+        if (value.AcceptsEmpty) writer.WriteBoolean(FilterJsonNames.Empty, true);
         writer.WriteEndObject();
     }
 

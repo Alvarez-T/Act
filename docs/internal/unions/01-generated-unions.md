@@ -162,25 +162,63 @@ public interface IFilterUnion<T1, T2> : IUnionCasesWithDefault<NoFilter, T1, T2>
 // an app
 public readonly partial struct SellerFilter : IFilterUnion<ActorFilter, ValueSet<ActorReference>>;
 // union generator → storage, constructors, TryGetValue, equality, NoFilter at tag 0
-// union generator → also [JsonUnion(TypeClassifier = typeof(FilterKeyClassifier))], named by IFilterUnion below
+// union generator → also the JSON classifier, written from the cases' [UnionCaseJson] shapes (§6.1)
 // YFex.Filters.Generator → Matches, Resolve, Covers, text
 ```
 
 The union generator finds the core marker through the interface's base list, so any library marker works without the
 union generator knowing the library. JSON stays with the union generator (⚑UN14): `[JsonUnion]` cannot go on an
-interface, so a library marker names its classifier with core's `[UnionJsonClassifier]`, and the union generator emits
-`[JsonUnion]` and uses the same classifier in `GeneratedUnions`. A library generator writes no `[JsonUnion]`.
+interface, so a library marker that needs a classifier of its own names it with core's `[UnionJsonClassifier]`, and the
+union generator emits `[JsonUnion]` and uses the same classifier in `GeneratedUnions`. A library generator writes no
+`[JsonUnion]`.
 
 ```csharp
-[UnionJsonClassifier(typeof(FilterKeyClassifier))]
-public interface IFilterUnion<T1, T2> : IUnionCasesWithDefault<NoFilter, T1, T2>;
+[UnionJsonClassifier(typeof(PlaceClassifier))]
+public interface IPlaceUnion<T1, T2> : IUnionCases<T1, T2>;
 ```
 
-Which classifier a union gets (⚑UN16): a `[JsonUnion]` written on the declaration; else the nearest marker's
+Which classifier a union gets (⚑UN16, ⚑UN19): a `[JsonUnion]` written on the declaration; else the nearest marker's
 `[UnionJsonClassifier]`, searched level by level from the union's base list, so intermediate marker interfaces work;
-else, for a default-case union, `DefaultCaseClassifier<D>`, whether its marker is a core or a library one; else
-System.Text.Json's built-in classifier, which YFU0005 checks. The classifier is public with a public parameterless
-constructor (YFU0007).
+else one written from the cases' JSON shapes when they declare them (§6.1); else, for a default-case union,
+`DefaultCaseClassifier<D>`, whether its marker is a core or a library one; else System.Text.Json's built-in classifier,
+which YFU0005 checks. A named classifier is public with a public parameterless constructor (YFU0007).
+
+### 6.1 Classifiers written from case shapes (⚑UN19)
+
+Cases of the same JSON kind (filters: a range, a period and an aging band are all objects, a range of dates and the
+word `"today"` are both strings) need a classifier. Each case type declares its JSON shape once, and the union
+generator writes the classifier as plain code: no reflection, no table built at run time.
+
+```csharp
+[UnionJsonNames]                                   // names declared once, Localization style (⚑FL101)
+internal static partial class PeriodJson
+{
+    [UnionJsonName("this")]  public static partial JsonEncodedText This { get; }
+    [UnionJsonName("today")] public static partial JsonEncodedText Today { get; }
+}
+// generated: the JsonEncodedText (written as spelled: ">=" stays ">="), PeriodJson.Keys.This = "this" …
+
+[UnionCaseJson(Keys = [PeriodJson.Keys.This], Words = [PeriodJson.Keys.Today], SharedKeys = [FilterJsonNames.Keys.Empty])]
+public readonly struct Period { … }                // its converter writes PeriodJson.This, switches on PeriodJson.Keys.This
+```
+
+| JSON value | Case |
+|---|---|
+| `null` | the default case |
+| an object | the case owning the first key that is not a shared key; an object no key decides goes to the first case that reads objects, whose converter reports the problem |
+| a string | the case owning that word, else the case whose bare value is a string |
+| a number, `true`/`false`, an array | the case whose bare value is of that kind |
+| a kind no case reads | `JsonException` naming the union |
+
+- `Bare = TypeArgument` takes the JSON kind of the case's one type argument (`ValueRange<DateOnly>`: string,
+  `ValueRange<int>`: number); a type argument with a converter of its own reads any kind no other case reads.
+- **YFU0008**: two cases own the same key or word, read the same bare kind, or one owns a key another shares.
+- **YFU0009**: a case without a shape while others have one, a name that is neither a constant nor a
+  `[UnionJsonNames]` key, `Bare = TypeArgument` on a type without one type argument, a generic union, or a misdeclared
+  `[UnionJsonNames]` class.
+- In the declaring compilation the generator reads `PeriodJson.Keys.This` from the attribute syntax (it writes those
+  constants itself, so the compiler has no value for them yet); from a referenced assembly it reads the compiled strings.
+- The classifier is a nested `internal` class of the union, named in `[JsonUnion]` and created in `GeneratedUnions`.
 
 ## 7. Which unions move (⚑UN7)
 

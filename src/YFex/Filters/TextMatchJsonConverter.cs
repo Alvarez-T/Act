@@ -46,12 +46,12 @@ public sealed class TextMatchJsonConverter : JsonConverter<TextMatch>
             if (empties.TryRead(key, ref reader)) continue;
             switch (key)
             {
-                case "not":
+                case FilterJsonNames.Keys.Not:
                     if (test is not null || text is not null) throw FilterJson.Malformed("A text filter has one test or one \"not\".");
                     if (reader.TokenType != JsonTokenType.StartObject) throw FilterJson.Malformed("\"not\" takes an object with one test.");
                     test = ReadNot(ref reader);
                     break;
-                case "fold":
+                case FilterJsonNames.Keys.Fold:
                     fold = ReadFold(ref reader);
                     break;
                 default:
@@ -81,7 +81,7 @@ public sealed class TextMatchJsonConverter : JsonConverter<TextMatch>
             if (reader.TokenType != JsonTokenType.PropertyName) throw FilterJson.Malformed("Expected a text filter key.");
             var key = reader.GetString()!;
             reader.Read();
-            if (key == "fold") fold = ReadFold(ref reader);
+            if (key == FilterJsonNames.Keys.Fold) fold = ReadFold(ref reader);
             else if (TryMode(key, out var keyMode) && text is null)
             {
                 mode = keyMode;
@@ -111,9 +111,9 @@ public sealed class TextMatchJsonConverter : JsonConverter<TextMatch>
     {
         if (reader.TokenType == JsonTokenType.String)
         {
-            if (reader.ValueTextEquals("folded"u8)) return TextFold.Folded;
-            if (reader.ValueTextEquals("ignoreCase"u8)) return TextFold.IgnoreCase;
-            if (reader.ValueTextEquals("exact"u8)) return TextFold.Exact;
+            if (reader.ValueTextEquals(FilterJsonNames.Folded.EncodedUtf8Bytes)) return TextFold.Folded;
+            if (reader.ValueTextEquals(FilterJsonNames.IgnoreCase.EncodedUtf8Bytes)) return TextFold.IgnoreCase;
+            if (reader.ValueTextEquals(FilterJsonNames.Exact.EncodedUtf8Bytes)) return TextFold.Exact;
         }
         throw FilterJson.Malformed("\"fold\" is \"folded\", \"ignoreCase\" or \"exact\".");
     }
@@ -122,11 +122,11 @@ public sealed class TextMatchJsonConverter : JsonConverter<TextMatch>
     {
         (var found, mode) = key switch
         {
-            "contains" => (true, TextMatchMode.Contains),
-            "startsWith" => (true, TextMatchMode.StartsWith),
-            "endsWith" => (true, TextMatchMode.EndsWith),
-            "equals" => (true, TextMatchMode.Equals),
-            "words" => (true, TextMatchMode.Words),
+            FilterJsonNames.Keys.Contains => (true, TextMatchMode.Contains),
+            FilterJsonNames.Keys.StartsWith => (true, TextMatchMode.StartsWith),
+            FilterJsonNames.Keys.EndsWith => (true, TextMatchMode.EndsWith),
+            FilterJsonNames.Keys.EqualTo => (true, TextMatchMode.Equals),
+            FilterJsonNames.Keys.Words => (true, TextMatchMode.Words),
             _ => (false, default),
         };
         return found;
@@ -152,13 +152,13 @@ public sealed class TextMatchJsonConverter : JsonConverter<TextMatch>
         writer.WriteStartObject();
         if (value.IsNegated)
         {
-            writer.WritePropertyName("not");
+            writer.WritePropertyName(FilterJsonNames.Not);
             writer.WriteStartObject();
             WriteTest(writer, value);
             writer.WriteEndObject();
         }
         else WriteTest(writer, value);
-        if (value.AcceptsEmpty) writer.WriteBoolean("empty", true);
+        if (value.AcceptsEmpty) writer.WriteBoolean(FilterJsonNames.Empty, true);
         writer.WriteEndObject();
     }
 
@@ -166,12 +166,12 @@ public sealed class TextMatchJsonConverter : JsonConverter<TextMatch>
     {
         writer.WriteString(value.Mode switch
         {
-            TextMatchMode.StartsWith => "startsWith",
-            TextMatchMode.EndsWith => "endsWith",
-            TextMatchMode.Equals => "equals",
-            TextMatchMode.Words => "words",
-            _ => "contains",
+            TextMatchMode.StartsWith => FilterJsonNames.StartsWith,
+            TextMatchMode.EndsWith => FilterJsonNames.EndsWith,
+            TextMatchMode.Equals => FilterJsonNames.EqualTo,
+            TextMatchMode.Words => FilterJsonNames.Words,
+            _ => FilterJsonNames.Contains,
         }, value.Text);
-        if (value.Fold != TextFold.Folded) writer.WriteString("fold", value.Fold == TextFold.Exact ? "exact" : "ignoreCase");
+        if (value.Fold != TextFold.Folded) writer.WriteString(FilterJsonNames.Fold, value.Fold == TextFold.Exact ? FilterJsonNames.Exact : FilterJsonNames.IgnoreCase);
     }
 }

@@ -13,6 +13,9 @@ internal static class Symbols
     public const string IUnion = "System.Runtime.CompilerServices.IUnion";
     public const string JsonUnionAttribute = "System.Text.Json.Serialization.JsonUnionAttribute";
     public const string UnionJsonClassifierAttribute = "YFex.UnionJsonClassifierAttribute";
+    public const string UnionCaseJsonAttribute = "YFex.UnionCaseJsonAttribute";
+    public const string UnionJsonNamesAttribute = "YFex.UnionJsonNamesAttribute";
+    public const string UnionJsonNameAttribute = "YFex.UnionJsonNameAttribute";
     public const string JsonTypeClassifierFactory = "System.Text.Json.Serialization.JsonTypeClassifierFactory";
     public const string JsonConverterAttribute ="System.Text.Json.Serialization.JsonConverterAttribute";
     public const string JsonSerializableAttribute = "System.Text.Json.Serialization.JsonSerializableAttribute";

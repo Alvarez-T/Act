@@ -44,6 +44,7 @@ internal sealed record ContainerModel(string Keyword, string Name);
 /// <param name="JsonClassifier">The classifier type to emit in [JsonUnion], or null when none is added.</param>
 /// <param name="ResolverClassifier">The classifier the GeneratedUnions resolver uses, or null for the built-in one.</param>
 /// <param name="InResolver">Listed in the assembly's GeneratedUnions resolver: not generic, reachable from a namespace.</param>
+/// <param name="Shapes">The cases' JSON shapes when the union's classifier is written from them (⚑UN19), else null.</param>
 internal sealed record UnionModel(
     string Namespace,
     EquatableArray<ContainerModel> Containers,
@@ -57,6 +58,7 @@ internal sealed record UnionModel(
     bool InResolver,
     bool UserToString,
     bool UserEquality,
+    ShapeTableModel? Shapes,
     string HintName)
 {
     public string SelfType => Name + TypeParameters;
@@ -90,6 +92,8 @@ internal sealed record DiagnosticInfo(string Id, string FilePath, TextSpan Span,
             "YFU0003" => Diagnostics.MixedUnionForms,
             "YFU0004" => Diagnostics.InvalidCaseList,
             "YFU0007" => Diagnostics.InvalidJsonClassifier,
+            "YFU0008" => Diagnostics.JsonShapeClash,
+            "YFU0009" => Diagnostics.InvalidJsonShape,
             _ => Diagnostics.AmbiguousJsonKind,
         };
         var tree = FilePath.Length == 0 ? null : compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath == FilePath);

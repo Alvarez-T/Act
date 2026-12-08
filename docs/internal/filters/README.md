@@ -1,13 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL98 · open 2 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL104 · open 3 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
 - next: FL-P0 — answers to the decisions; spikes done (09, what they add: 09 §4)
-- waiting on user: ⚑FL22, ⚑FL46
-- blocked: FL-P2 by ⚑T17 (time)
+- waiting on user: ⚑FL22, ⚑FL46, ⚑FL102
 - blocked: FL-P6, FL-P7 by ⚑FL36
 - blocked: FL-P6 by ⚑FL36
 
@@ -49,7 +48,7 @@ Order, needs and full acceptance in 07 §1.
 |---|---|---|---|---|
 | FL-P0 | building 2026-12-04 | — | decisions; spikes (AOT JSON for generic converters, EF folded `LIKE`, per-row benchmark) | spike notes in this folder; decisions recorded |
 | FL-P1 | built 2026-12-07 | FL-P0 | core contracts, `ValueRange`, `ValueSet`, `TextMatch`, `EmptyMatch`, conversions, operators, text, JSON, hash, `FilterSpec` mapping, `TextFolding`/`TextMatcher`/`MatchRange` to core | algebra-law unit tests, golden text/JSON files, `Matches` allocates 0 B, AOT smoke |
-| FL-P2 | blocked 2026-12-04 by ⚑T17 | FL-P1, [⚑T17](../time/decisions.md), [⚑T18](../time/decisions.md) | `CalendarContext`, `Period`, `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | DST, zone, week-start, fiscal-year, month-to-date and `ValidUntil` tests |
+| FL-P2 | building 2026-12-08 | FL-P1, ⚑FL99, ⚑FL100, ⚑FL101, ⚑FL102, ⚑FL103, [⚑T17](../time/decisions.md), [⚑T18](../time/decisions.md), [T-P6](../time/README.md) | contracts and unions, `RangeSet`, `Period`, `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | DST, zone, week-start, fiscal-year, month-to-date and `ValidUntil` tests |
 | FL-P3 | planned | — | `YFex.Data.Filtering` and the dialect additions; in parallel with FL-P4 | no value in SQL text; per-engine results equal `Matches` over the same rows |
 | FL-P4 | planned | FL-P1 | filter records: generator, translator, Validation rules and cost guards | generator snapshot and diagnostics tests; translator round trip with leftovers reported |
 | FL-P5 | planned | FL-P4 | sentences, expressions, JSON Schema | texts in pt-BR and English, expression round trip, schema validated |
@@ -134,3 +133,4 @@ Each owner's plan holds its request (the Change cell names where), except the la
 | ⚑FL92 | YFex.Rules | — | keep the unit of amount inputs through decimal totals (core `RawValueConvert.FromDecimal` with a unit, built in FL-P1), refuse mixed units; in [validation README](../validation/README.md) | no | — |
 | ⚑FL27, ⚑FL60 | YFex.UI (data grid plan) | — | editors per filter type; column filter holds a core filter value, `YColumnFilterEditor` picks the editor by type; `DatePeriod` → `Period`; server mode through the generated translator; self-built parameter form; facet counts in the checklist; `YSearchHighlight` with `TextMatch`; in [02-data-grid](../../../../YFex.UI/docs/plans/data-and-logic/02-data-grid.md) | yes (`ColumnFilter`, `DatePeriod` in `YFex.UI.Public`) | FL-P8 |
 | ⚑FL59, ⚑FL58, ⚑FL56, ⚑FL60, ⚑FL18, ⚑FL40, ⚑FL61, ⚑FL31 | Privacy, Audit, Studio (Reactions), Notifications, Search, Devices, NavigatR, Messaging/Offline, Domain, Datasets, Persistence, State, UI | — | masked-for-caller check (⚑FL59); export entry (⚑FL58); filter records as Reaction conditions and parameter forms (⚑FL56, ⚑FL60); alert delivery (⚑FL56); `TextNormalization.Fold`/`Tokenize` removed and `MatchRange` moved to core (⚑FL18); `GeoPosition` to core (⚑FL40); deep-link parsing (⚑FL61); cursor alignment (⚑FL31); Domain: name types `LegalName`, `TradeName`, `BusinessName`, `Salutation`, `ISearchableText` (⚑FL69); Datasets: the client pipeline runs on the engine instead of moving into Datasets (⚑FL65 → ⚑DT3); Persistence: snapshots of filter values, YFPER0001 (⚑FL65); State: a read-only observable list (⚑FL66); UI: `DataViewSource` adapts a `RowView` (⚑FL65); listed here only: these owners get the request when the ⚑ is accepted (their part is small or waits for a later phase) | no | FL-P5, FL-P6, FL-P7, FL-P8, FL-P9 |
+| ⚑FL104 | YFex.Unions | ⚑UN19 | write a union's JSON classifier from the shape its case types declare (core `[UnionCaseJson]`: keys, fixed words, shared keys, bare kind; names declared once in `[UnionJsonName]` properties with generated `Keys` constants); report cases that cannot be told apart as a YFU error | no | FL-P2 |

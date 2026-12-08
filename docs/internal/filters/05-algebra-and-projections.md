@@ -151,6 +151,10 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
   `[JsonConverter(typeof(ValueRangeJsonConverter<>))]` on a generic struct under System.Text.Json source generation; if
   open generic converters are not supported there, the filter-record generator emits the closed converters for the `T`s
   a record uses (FL-P0).
+- Every key and fixed word is declared once in a `[UnionJsonNames]` class (core's `FilterJsonNames`, ⚑FL101): the
+  converters write its `JsonEncodedText` names and switch on its `Keys` constants, and each type's `[UnionCaseJson]`
+  shape names the same constants, from which the union generator writes a filter union's classifier (03 §6.1,
+  [unions 01](../unions/01-generated-unions.md) §6.1). An app's filter type does the same with its own names class.
 - The empties bit has one spelling in every type (⚑FL89): `"empty": true` beside a test; alone `null`,
   `{ "empty": "only" }`, `{ "empty": false }`, `{ "nothing": true }`, so each reader accepts what `EmptyMatch` writes.
 - Operator keys (`">="`, `">"`, `"<="`, `"<"`, `"=="`) are written as spelled whatever the options' encoder (the default

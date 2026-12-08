@@ -145,9 +145,13 @@ public interface IFilter<TSelf, TValue> : IFilter<TValue>, IValueObject, IEquata
 - `IValueObject.IsEmpty` is `IsUnrestricted`: a form shows no filter as an empty editor, and `[Required]` on a filter
   parameter means "the user must filter" (the cost guard of 06 §7).
 - Types whose intersection is always one value of the same type also declare `operator &` (§5).
-- Context-relative types (`Period`, `ActorFilter`, `TenancyFilter`, `HierarchyFilter`) implement `IContextualFilter<TSelf,
-  TResolved>` instead: `TResolved Resolve(in TContext)`; only the resolved value matches. `Matches` is never called on an
-  unresolved "me" or "this month".
+- Context-relative types (`Period`, `ActorFilter`, `TenancyFilter`, `HierarchyFilter`) implement
+  `IContextualFilter<TSelf, TContext, TResolved>` instead (⚑FL99): `TResolved Resolve(in TContext context)` plus the
+  parse, format, hash and spec members above (`IsUnrestricted`, `Unrestricted`, `Canonical`, `AppendTo`, `TryParse`,
+  `ToFilterSpec` as `Rule`, `TryFromFilterSpec`); no `Matches`, `TryIntersect`, `Covers` or `ToTerm`, which the resolved
+  filter has (05 §1). Only the resolved value matches: `Matches` is never called on an unresolved "me" or "this month".
+  `TContext` names what to fetch (a calendar and now for time filters, the caller's path for `TenancyFilter`), so
+  FL-P4's generator writes one `Resolve` per query record taking exactly the contexts its fields need.
 - Rejected: an abstract base class (filters are structs, evaluated per row); the BCL `IBitwiseOperators<,,>` (it forces `^`
   and `~`, and union is not closed for ranges).
 

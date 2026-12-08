@@ -46,20 +46,20 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
             if (empties.TryRead(key, ref reader)) continue;
             switch (key)
             {
-                case ">=" or ">":
+                case FilterJsonNames.Keys.AtLeast or FilterJsonNames.Keys.Above:
                     if (hasLow) throw FilterJson.Malformed("The range has two low ends.");
-                    (hasLow, lowExcluded, low) = (true, key == ">", ReadEnd(ref reader, info));
+                    (hasLow, lowExcluded, low) = (true, key == FilterJsonNames.Keys.Above, ReadEnd(ref reader, info));
                     break;
-                case "<=" or "<":
+                case FilterJsonNames.Keys.AtMost or FilterJsonNames.Keys.Below:
                     if (hasHigh) throw FilterJson.Malformed("The range has two high ends.");
-                    (hasHigh, highExcluded, high) = (true, key == "<", ReadEnd(ref reader, info));
+                    (hasHigh, highExcluded, high) = (true, key == FilterJsonNames.Keys.Below, ReadEnd(ref reader, info));
                     break;
-                case "==":
+                case FilterJsonNames.Keys.Exactly:
                     if (hasLow || hasHigh) throw FilterJson.Malformed("\"==\" cannot be combined with other ends.");
                     low = high = ReadEnd(ref reader, info);
                     hasLow = hasHigh = true;
                     break;
-                case "between":
+                case FilterJsonNames.Keys.Between:
                     if (hasLow || hasHigh) throw FilterJson.Malformed("\"between\" cannot be combined with other ends.");
                     if (reader.TokenType != JsonTokenType.StartArray) throw FilterJson.Malformed("\"between\" takes [low, high].");
                     reader.Read();
@@ -71,7 +71,7 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
                     if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw FilterJson.Malformed("\"between\" takes [low, high].");
                     hasLow = hasHigh = true;
                     break;
-                case "fieldPartition":
+                case FilterJsonNames.Keys.FieldPartition:
                     field = reader.TokenType switch
                     {
                         JsonTokenType.True => true,
@@ -114,12 +114,12 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
         writer.WriteStartObject();
         if (exactly)
         {
-            writer.WritePropertyName(FilterJson.Exactly);
+            writer.WritePropertyName(FilterJsonNames.Exactly);
             JsonSerializer.Serialize(writer, single, info);
         }
         else if (value.HasLow && value.HasHigh && value.LowIncluded && value.HighIncluded)
         {
-            writer.WritePropertyName("between");
+            writer.WritePropertyName(FilterJsonNames.Between);
             writer.WriteStartArray();
             JsonSerializer.Serialize(writer, value.Low, info);
             JsonSerializer.Serialize(writer, value.High, info);
@@ -129,17 +129,17 @@ public sealed class ValueRangeJsonConverter<T> : JsonConverter<ValueRange<T>>
         {
             if (value.HasLow)
             {
-                writer.WritePropertyName(value.LowIncluded ? FilterJson.AtLeast : FilterJson.Above);
+                writer.WritePropertyName(value.LowIncluded ? FilterJsonNames.AtLeast : FilterJsonNames.Above);
                 JsonSerializer.Serialize(writer, value.Low, info);
             }
             if (value.HasHigh)
             {
-                writer.WritePropertyName(value.HighIncluded ? FilterJson.AtMost : FilterJson.Below);
+                writer.WritePropertyName(value.HighIncluded ? FilterJsonNames.AtMost : FilterJsonNames.Below);
                 JsonSerializer.Serialize(writer, value.High, info);
             }
         }
-        if (value.IsInFieldPartition) writer.WriteBoolean("fieldPartition", true);
-        if (value.AcceptsEmpty) writer.WriteBoolean("empty", true);
+        if (value.IsInFieldPartition) writer.WriteBoolean(FilterJsonNames.FieldPartition, true);
+        if (value.AcceptsEmpty) writer.WriteBoolean(FilterJsonNames.Empty, true);
         writer.WriteEndObject();
     }
 

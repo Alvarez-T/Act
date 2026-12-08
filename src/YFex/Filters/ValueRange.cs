@@ -23,6 +23,10 @@ namespace YFex.Filters;
 /// rows.Where(r =&gt; q.Total.Matches(r.Total));
 /// </code></example>
 [JsonConverter(typeof(ValueRangeJsonConverter<>))]
+[UnionCaseJson(
+    Keys = [FilterJsonNames.Keys.AtLeast, FilterJsonNames.Keys.Above, FilterJsonNames.Keys.AtMost, FilterJsonNames.Keys.Below,
+        FilterJsonNames.Keys.Exactly, FilterJsonNames.Keys.Between, FilterJsonNames.Keys.FieldPartition],
+    SharedKeys = [FilterJsonNames.Keys.Empty, FilterJsonNames.Keys.Nothing], Bare = UnionJsonBare.TypeArgument)]
 public readonly partial struct ValueRange<T> : IFilter<ValueRange<T>, T>, ILogValue<ValueRange<T>>
     where T : IComparable<T>, ISpanParsable<T>, ISpanFormattable
 {

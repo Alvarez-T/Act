@@ -83,19 +83,24 @@ internal static class UnionParser
 
         var json = Classify(type, caseTypes, withDefault, markers.Count == 1, context.SemanticModel.Compilation, location, diagnostics);
 
-        // A JSON problem (YFU0005, YFU0007) still emits the union, so the rest of the code keeps compiling.
-        var hasErrors = diagnostics.Any(d => d.Id != Diagnostics.AmbiguousJsonKind.Id && d.Id != Diagnostics.InvalidJsonClassifier.Id);
+        // A JSON problem (YFU0005, YFU0007–YFU0009) still emits the union, so the rest of the code keeps compiling.
+        var hasErrors = diagnostics.Any(d => d.Id != Diagnostics.AmbiguousJsonKind.Id && d.Id != Diagnostics.InvalidJsonClassifier.Id
+            && d.Id != Diagnostics.JsonShapeClash.Id && d.Id != Diagnostics.InvalidJsonShape.Id);
         UnionModel? union = hasErrors ? null : Build(type, caseTypes, withDefault, json);
         return new ParseResult(union, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
     }
 
-    /// <summary>The classifier to emit in <c>[JsonUnion]</c> and the one <c>GeneratedUnions</c> uses (unions 01 §5–§6).</summary>
-    private readonly record struct JsonChoice(string? Attribute, string? Resolver);
+    /// <summary>
+    /// The classifier to emit in <c>[JsonUnion]</c>, the one <c>GeneratedUnions</c> uses (unions 01 §5–§6), and the shape
+    /// table when the classifier is written from the cases' JSON shapes (⚑UN19).
+    /// </summary>
+    private readonly record struct JsonChoice(string? Attribute, string? Resolver, ShapeTableModel? Shapes = null);
 
     /// <summary>
-    /// Picks the union's JSON classifier (⚑UN14): a <c>[JsonUnion]</c> written on the declaration wins; else the nearest
-    /// library marker's <c>[UnionJsonClassifier]</c>; else <c>DefaultCaseClassifier&lt;D&gt;</c> for a union with a default
-    /// case, whether its marker is a core or a library one; else the built-in classifier, checked by YFU0005.
+    /// Picks the union's JSON classifier (⚑UN14, ⚑UN19): a <c>[JsonUnion]</c> written on the declaration wins; else the
+    /// nearest library marker's <c>[UnionJsonClassifier]</c>; else one written from the cases' <c>[UnionCaseJson]</c> shapes;
+    /// else <c>DefaultCaseClassifier&lt;D&gt;</c> for a union with a default case, whether its marker is a core or a library
+    /// one; else the built-in classifier, checked by YFU0005.
     /// </summary>
     private static JsonChoice Classify(INamedTypeSymbol type, IReadOnlyList<ITypeSymbol> caseTypes, bool withDefault, bool oneMarker,
         Compilation compilation, Location location, List<DiagnosticInfo> diagnostics)
@@ -139,6 +144,14 @@ internal static class UnionParser
                     + "', which " + problem));
             return default;
         }
+
+        var before = diagnostics.Count;
+        if (Shapes.Read(type, caseTypes, withDefault, compilation, location, diagnostics) is { } shapes)
+        {
+            var classifier = type.ToDisplayString(Symbols.TypeOfFormat) + "." + Shapes.ClassifierName;
+            return new JsonChoice(classifier, classifier, shapes);
+        }
+        if (diagnostics.Count > before) return default;
 
         CheckJsonKinds(type, caseTypes, location, diagnostics);
         if (!withDefault) return default;
@@ -192,6 +205,7 @@ internal static class UnionParser
             InResolver(type),
             HasUserToString(type),
             HasUserEquality(type),
+            json.Shapes,
             hint + ".Union.g.cs");
     }
 

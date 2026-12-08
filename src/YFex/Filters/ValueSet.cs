@@ -26,6 +26,7 @@ namespace YFex.Filters;
 /// rows.Where(r =&gt; q.Status.Matches(r.Status));
 /// </code></example>
 [JsonConverter(typeof(ValueSetJsonConverter<>))]
+[UnionCaseJson(Keys = [FilterJsonNames.Keys.In, FilterJsonNames.Keys.NotIn], SharedKeys = [FilterJsonNames.Keys.Empty, FilterJsonNames.Keys.Nothing], Bare = UnionJsonBare.Array)]
 [CollectionBuilder(typeof(ValueSet), nameof(ValueSet.Create))]
 public readonly partial struct ValueSet<T> : IFilter<ValueSet<T>, T>, IReadOnlyCollection<T>, ILogValue<ValueSet<T>>
     where T : notnull

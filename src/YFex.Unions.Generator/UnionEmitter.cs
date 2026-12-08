@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 
 namespace YFex.Unions.Generator;
@@ -37,6 +38,7 @@ internal static class UnionEmitter
         EmitAccess(w, union);
         if (!union.UserEquality) EmitEquality(w, union);
         if (!union.UserToString) EmitToString(w, union);
+        if (union.Shapes is { } shapes) EmitShapeClassifier(w, union, shapes);
 
         w.Close();
         foreach (var _ in union.Containers) w.Close();
@@ -207,6 +209,96 @@ internal static class UnionEmitter
         w.Line("_ => \"\",");
         w.Close("};");
     }
+
+    /// <summary>
+    /// The classifier written from the cases' JSON shapes (⚑UN19): <c>null</c> is the default case, an object's first owned
+    /// key picks its case (shared keys pick none), a fixed string picks its case, a bare value the case of its kind; an
+    /// object no key decides goes to the first case that reads objects, so that case's converter reports the problem.
+    /// </summary>
+    private static void EmitShapeClassifier(CodeWriter w, UnionModel union, ShapeTableModel shapes)
+    {
+        const string Json = "global::System.Text.Json.";
+        const string Serialization = "global::System.Text.Json.Serialization.";
+        const string Token = "global::System.Text.Json.JsonTokenType.";
+        w.Line();
+        w.Line("/// <summary>Picks the case of a JSON value from the JSON shapes the case types declare (<c>[UnionCaseJson]</c>).</summary>");
+        w.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
+        w.Line("internal sealed class " + Shapes.ClassifierName + " : " + Serialization + "JsonTypeClassifierFactory");
+        w.Open();
+        w.Line("/// <inheritdoc/>");
+        w.Line("public override bool CanClassify(" + Serialization + "JsonTypeClassifierContext context)");
+        w.Line("    => context.Kind == " + Serialization + "JsonTypeClassifierKind.Union;");
+        w.Line();
+        w.Line("/// <inheritdoc/>");
+        w.Line("public override " + Serialization + "JsonTypeClassifier CreateJsonClassifier(" + Serialization
+            + "JsonTypeClassifierContext context, " + Json + "JsonSerializerOptions options) => Classify;");
+        w.Line();
+        w.Line("private static global::System.Type Classify(ref " + Json + "Utf8JsonReader reader)");
+        w.Open();
+        w.Line("switch (reader.TokenType)");
+        w.Open();
+        if (shapes.DefaultTypeOf is { } defaultType)
+        {
+            w.Line("case " + Token + "Null:");
+            w.Line("    return typeof(" + defaultType + ");");
+        }
+
+        var objectReader = First(shapes, c => c.ReadsObjects);
+        var anyKind = First(shapes, c => c.BareKinds == JsonKinds.Unknown);
+        w.Line("case " + Token + "StartObject:");
+        w.Open();
+        w.Line("var copy = reader;");
+        w.Line("while (copy.Read() && copy.TokenType == " + Token + "PropertyName)");
+        w.Open();
+        foreach (var c in shapes.Cases)
+            foreach (var key in c.Keys)
+                w.Line("if (copy.ValueTextEquals(" + Shapes.Utf8Literal(key) + ")) return typeof(" + c.TypeOf + ");");
+        w.Line("if (!copy.Read() || !copy.TrySkip()) break;");
+        w.Close();
+        w.Line(objectReader is not null ? "return typeof(" + objectReader + ");" : "break;");
+        w.Close();
+
+        var words = shapes.Cases.SelectMany(c => c.Words.Select(word => (Word: word, Case: c.TypeOf))).ToList();
+        var bareString = Bare(shapes, JsonKinds.String) ?? anyKind;
+        if (words.Count > 0 || bareString is not null)
+        {
+            w.Line("case " + Token + "String:");
+            w.Open();
+            foreach (var (word, type) in words)
+                w.Line("if (reader.ValueTextEquals(" + Shapes.Utf8Literal(word) + ")) return typeof(" + type + ");");
+            w.Line(bareString is not null ? "return typeof(" + bareString + ");" : "break;");
+            w.Close();
+        }
+        BareCase(w, Token + "Number", Bare(shapes, JsonKinds.Number) ?? anyKind);
+        BareCase(w, Token + "StartArray", Bare(shapes, JsonKinds.Array) ?? anyKind);
+        var boolean = Bare(shapes, JsonKinds.Boolean) ?? anyKind;
+        if (boolean is not null)
+        {
+            w.Line("case " + Token + "True:");
+            BareCase(w, Token + "False", boolean);
+        }
+        w.Close();
+        w.Line("throw new " + Json + "JsonException(\"No case of union '" + union.FullName.Replace("global::", "") + "' reads a JSON \" + reader.TokenType + \".\");");
+        w.Close();
+        w.Close();
+    }
+
+    private static void BareCase(CodeWriter w, string token, string? type)
+    {
+        if (type is null) return;
+        w.Line("case " + token + ":");
+        w.Line("    return typeof(" + type + ");");
+    }
+
+    private static string? First(ShapeTableModel shapes, System.Func<CaseShapeModel, bool> predicate)
+    {
+        foreach (var c in shapes.Cases)
+            if (predicate(c)) return c.TypeOf;
+        return null;
+    }
+
+    private static string? Bare(ShapeTableModel shapes, JsonKinds kind)
+        => First(shapes, c => c.BareKinds != JsonKinds.Unknown && (c.BareKinds & kind) != 0);
 
     private static string Read(CaseModel c) => c.Storage switch
     {

@@ -40,5 +40,6 @@ which is why YFex.Time is proposed, but it is not about trusted time.
   (national and state built in; municipal by IBGE code, which YFex.Domain owns).
 - **Jobs** drops `IJobHolidayCalendar` for core `IHolidayCalendar`; `CalendarSpec` keeps naming a calendar.
 - **Expressions** gets `isHoliday`, `isBusinessDay`, `addBusinessDays` backed by the scope's calendar (a bridge, not core).
+- Built in T-P6 (the core types) and T-P7 (`YFex.Time.Calendars`); filters FL-P2 needs T-P6 (⚑FL103).
 - The Goal's "Not: a time-zone or calendar library" changes to "trusted time, and the calendars of places" if ⚑T18 is
   accepted.

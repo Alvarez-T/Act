@@ -49,6 +49,20 @@ internal static class Diagnostics
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
         description: "The classifier named by [UnionJsonClassifier] on a library marker, or by [JsonUnion(TypeClassifier = ...)] on a generated union, must be a non-abstract JsonTypeClassifierFactory with a public parameterless constructor, reachable from the assembly that declares the union. [UnionJsonClassifier] goes on an interface that extends IUnionCases or IUnionCasesWithDefault.");
 
+    public static readonly DiagnosticDescriptor JsonShapeClash = new(
+        "YFU0008",
+        "Union cases cannot be told apart by their JSON shapes",
+        "Cases '{1}' and '{2}' of '{0}' both read {3}: a JSON value of that form would pick either; give one of them another name or no bare value",
+        Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+        description: "The classifier written from the cases' [UnionCaseJson] shapes picks a case by an object key, a fixed string or the kind of a bare value; each of them belongs to one case (unions ⚑UN19).");
+
+    public static readonly DiagnosticDescriptor InvalidJsonShape = new(
+        "YFU0009",
+        "Invalid JSON shape or JSON names declaration",
+        "'{0}' {1}",
+        Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+        description: "Every case of a union that uses JSON shapes declares [UnionCaseJson] with names that are constants or [UnionJsonNames] keys; a [UnionJsonNames] class is 'static partial' and declares 'static partial JsonEncodedText' properties with distinct, non-empty names (unions ⚑UN19).");
+
     public static readonly DiagnosticDescriptor GeneratedUnionsNotCombined = new(
         "YFU0006",
         "Combine GeneratedUnions before a JsonSerializerContext that reaches a generated union",

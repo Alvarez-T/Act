@@ -44,10 +44,16 @@ Rules:
   `IUnionCases<…>` when `default` means "not set" and must be handled or refused (results, verdicts, fail-closed).
 - Each case is its own type; name the union after what it holds (`SellerFilter`, `Verdict`), never `AOrB`.
 - Libraries add their own marker on top: filters' `IFilterUnion<A, B>` is `IUnionCasesWithDefault<NoFilter, A, B>`,
-  and `YFex.Filters.Generator` adds the filter members to the same declaration. A library marker names its JSON
-  classifier with core's `[UnionJsonClassifier(typeof(FilterKeyClassifier))]` on the interface (`[JsonUnion]` cannot go
-  on an interface); the union generator then adds `[JsonUnion]` and uses the classifier in `GeneratedUnions`. Library
+  and `YFex.Filters.Generator` adds the filter members to the same declaration. A library marker that needs its own
+  JSON classifier names it with core's `[UnionJsonClassifier(typeof(C))]` on the interface (`[JsonUnion]` cannot go on
+  an interface); the union generator then adds `[JsonUnion]` and uses the classifier in `GeneratedUnions`. Library
   generators write no `[JsonUnion]` (unions ⚑UN14, ⚑UN16; misuse is YFU0007).
+- Cases of the same JSON kind (two object cases, a date string and a word like `"today"`): give each case type
+  `[UnionCaseJson(Keys = …, Words = …, SharedKeys = …, Bare = …)]` and the union generator writes the classifier from
+  them, with no reflection; two cases that read the same key, word or bare kind are YFU0008 (unions ⚑UN19, 01 §6.1).
+  Declare the names once in a `[UnionJsonNames]` static partial class (`[UnionJsonName("this")] public static partial
+  JsonEncodedText This { get; }`) and use its `JsonEncodedText` and generated `Keys` constants in the converter and the
+  attribute, never literals (filters' `FilterJsonNames`).
 
 Traps:
 - `closed` is not transitive. Mark intermediate bases `closed` too. It implies `abstract` and can't be combined with `sealed`, `static` or `abstract`.

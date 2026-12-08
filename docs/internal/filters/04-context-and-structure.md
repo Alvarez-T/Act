@@ -14,9 +14,11 @@ var mine = await TaskQueries.Search(new(AssigneeId: session.UserId)).Send(ct);
 var mine = await TaskQueries.Search(new() { Assignee = ActorFilter.Me, Status = TaskStatus.Open }).Send(ct);
 ```
 
-- It implements core `IContextualFilter<ActorFilter, ValueSet<ActorReference>>`, so records, access filters (§3),
+- It implements core `IContextualFilter<ActorFilter, TContext, ValueSet<ActorReference>>` (⚑FL99; its context type is
+  named in FL-P6), so records, access filters (§3),
   text/JSON and the SQL bridge treat it like any filter after resolution.
-- App union when a field stores a user id rather than an actor: `public union PartyFilter(ActorFilter, ValueSet<UserId>);`.
+- App union when a field stores a user id rather than an actor:
+  `public readonly partial struct PartyFilter : IFilterUnion<ActorFilter, ValueSet<UserId>>;` (⚑FL11).
 
 ## 2. `TenancyFilter` — this store, my region, this store and below (core + Tenancy, ⚑FL35)
 
@@ -24,7 +26,7 @@ var mine = await TaskQueries.Search(new() { Assignee = ActorFilter.Me, Status = 
 `TenancyPath`); resolving rank names ("region") and the caller's home is YFex.Tenancy's job.
 
 ```csharp
-public readonly struct TenancyFilter : IContextualFilter<TenancyFilter, TenancyPathSet>
+public readonly struct TenancyFilter : IContextualFilter<TenancyFilter, TenancyPath, TenancyPathSet>
 {
     public static TenancyFilter Anywhere { get; }
     public static TenancyFilter Mine { get; }                       // exactly the caller's home
@@ -40,7 +42,8 @@ new SalesSearch(Place: TenancyFilter.UpTo(TenantRanks.Region));    // rank symbo
 In memory: `TenancyPath.IsWithin` (exists). SQL: `path = @p` or `path LIKE @p || '/%' ESCAPE …` (the TenancyPath grammar
 escapes `%` and `/` in values but not `_`, so the bridge escapes `_` for `LIKE`). Text `mine`, `mine+below`, `upto:1`,
 `0=acme/1=sul+below`; JSON `"mine"`, `{ "upTo": 1 }`, `{ "in": ["0=acme/1=sul"], "below": true }`. UI: the scope tree with
-"include below". App union: `public union PlaceFilter(TenancyFilter, ValueSet<StoreId>, HierarchyFilter<StoreId>);`.
+"include below". App union:
+`public readonly partial struct PlaceFilter : IFilterUnion<TenancyFilter, ValueSet<StoreId>, HierarchyFilter<StoreId>>;`.
 
 ## 3. Access filters: what the caller may see (⚑FL36)
 

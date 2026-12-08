@@ -41,6 +41,26 @@ public sealed class UnionGenerator : IIncrementalGenerator
                 spc.ReportDiagnostic(diagnostic.ToDiagnostic(input.Right));
         });
 
+        // [UnionJsonNames] classes (⚑UN19): JsonEncodedText names and their Keys constants.
+        var names = context.SyntaxProvider.ForAttributeWithMetadataName(Symbols.UnionJsonNamesAttribute,
+                static (node, _) => node is Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax,
+                Names.Transform)
+            .Where(static result => result is not null)
+            .Select(static (result, _) => result!);
+        context.RegisterSourceOutput(names, static (spc, result) =>
+        {
+            if (result.Names is { } model) spc.AddSource(model.HintName, Names.Emit(model));
+        });
+        var nameDiagnostics = names
+            .Select(static (result, _) => result.Diagnostics)
+            .Where(static list => !list.IsEmpty)
+            .Combine(context.CompilationProvider);
+        context.RegisterSourceOutput(nameDiagnostics, static (spc, input) =>
+        {
+            foreach (var diagnostic in input.Left)
+                spc.ReportDiagnostic(diagnostic.ToDiagnostic(input.Right));
+        });
+
         var resolved = parsed
             .Select(static (result, _) => result.Union)
             .Where(static union => union is { InResolver: true })

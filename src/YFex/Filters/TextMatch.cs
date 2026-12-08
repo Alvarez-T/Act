@@ -61,6 +61,10 @@ public enum TextFold : byte
 /// rows.Where(r =&gt; q.CustomerName.Matches(r.CustomerName));        // null and "" pass only with OrEmpty()
 /// </code></example>
 [JsonConverter(typeof(TextMatchJsonConverter))]
+[UnionCaseJson(
+    Keys = [FilterJsonNames.Keys.Contains, FilterJsonNames.Keys.StartsWith, FilterJsonNames.Keys.EndsWith, FilterJsonNames.Keys.EqualTo,
+        FilterJsonNames.Keys.Words, FilterJsonNames.Keys.Not, FilterJsonNames.Keys.Fold],
+    SharedKeys = [FilterJsonNames.Keys.Empty, FilterJsonNames.Keys.Nothing], Bare = UnionJsonBare.String)]
 public readonly partial struct TextMatch : IFilter<TextMatch, string>, ILogValue<TextMatch>
 {
     /// <summary>
