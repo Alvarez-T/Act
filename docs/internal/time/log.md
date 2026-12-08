@@ -3,6 +3,7 @@
 ## 2026-12-08 · T-P6 · built
 
 - Built: core `Time/CalendarContext.cs` (sealed record: zone, week start, fiscal year start, work week as filters' `WeekdaySet`, holidays, `IsFallback`; day, week, fiscal and business-day members; `Map`, `StartOfDay`, `DayInstants`), `LocalTimeMapping.cs` (`LocalTimeKind` Exact, Skipped, Repeated), `IHolidayCalendar.cs` (`IsHoliday`, `None`), `CalendarNow.cs` (`ForDisplay`, `TryForGuard`, ⚑T17); tests `YFex.Tests/Time/CalendarContextTests.cs`; 04 §3.1; built as filters FL-P2 step 2
+- Commits: YFex aa13515 (filters FL-P2 step 2)
 - Decisions: user 2026-12-08 (filters FL-P2 step 2 list): `CalendarContext` a sealed record from a `TimeZoneInfo`; `NextBusinessDay` keeps a business day; `Map` returns `LocalTimeMapping`; `WeekdaySet` built now and types the work week; `IHolidayCalendar` without a name; `CalendarNow` with a guard that fails closed
 - Deviations: the first instant after a jump is rounded up to a whole second: Windows' zone data puts São Paulo's 2018 jump at 23:59:59.999
 - Tests: YFex.Tests 945/945 (CalendarContextTests: São Paulo 2018 skipped midnight and 2019 repeated hour, Lisbon 2026 both, Lord Howe's 30-minute shift both ways, Kolkata's day at 18:30 UTC, week start Sunday and Monday, fiscal year from April, business days around a holiday, the guard refusing the plain and an uncertain clock); Filters and Unions AOT smokes ok; core Release build 0 warnings
