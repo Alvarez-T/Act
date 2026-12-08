@@ -64,9 +64,12 @@ prefixes below predate that rule and keep their owner.
 | IN | decision, phase | YFex.UI/docs/plans/inputs-review-plan | 2026-11-27 |
 | INR | item | YFex.UI/docs/plans/inputs-review-plan | 2026-12-05 |
 | IX | decision | YFex/docs/internal/interchange | 2026-12-01 |
-| J | decision | YFex.Jobs/YFex.Jobs.Templates-Development-Plan-D.md | 2026-11-03 |
+| J | decision, phase | YFex/docs/internal/jobs | 2026-11-03 |
+| JH | phase | YFex/docs/internal/jobs | 2026-12-07 |
 | JB | decision | YFex/docs/internal/provisioning | 2026-11-11 |
 | JO | decision | YFex/docs/internal/cluster | 2026-11-10 |
+| JT | phase | YFex/docs/internal/jobs | 2026-12-07 |
+| JW | phase | YFex/docs/internal/jobs | 2026-12-07 |
 | K | decision | YFex/docs/internal/cryptography | 2026-10-03 |
 | L | decision | YFex/docs/internal/cryptography | 2026-10-03 |
 | LB | decision, phase | YFex.UI/docs/plans/data-and-logic | 2026-11-23 |
