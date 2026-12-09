@@ -35,6 +35,17 @@ internal enum Operators
     AdditiveIdentity = 32,
 }
 
+/// <summary>The options of <c>[PrimitiveFormat]</c> (⚑VO20, primitive values log VO-P5).</summary>
+/// <param name="Prefix">Printable ASCII written before the value; empty for none.</param>
+/// <param name="Hex">Style = Hex: upper-case hex digits (integers).</param>
+/// <param name="Digits">Minimum digits, zero padded (integers); 0 for none.</param>
+/// <param name="IgnoreCase">String equality, hash and order ignore case.</param>
+internal sealed record TextFormatModel(string Prefix, bool Hex, int Digits, bool IgnoreCase)
+{
+    /// <summary>The text differs from the backing type's own: format, parse and the log go through the shaped text.</summary>
+    public bool Shapes => Prefix.Length > 0 || Hex || Digits > 0;
+}
+
 /// <param name="Keyword">class, struct, record, record struct or interface.</param>
 /// <param name="Name">The name with its type parameter list.</param>
 internal sealed record ContainerModel(string Keyword, string Name);
@@ -51,6 +62,7 @@ internal sealed record ContainerModel(string Keyword, string Name);
 /// <param name="NewId">The declaration lists <c>INewId&lt;X&gt;</c>: Guid types get <c>New</c> (⚑VO9).</param>
 /// <param name="Canonical">The declaration lists <c>ICanonicalValue&lt;X&gt;</c> (⚑VO11).</param>
 /// <param name="Raw">The declaration lists <c>IRawValue&lt;X&gt;</c> and writes its <c>RawType</c> (⚑VO12).</param>
+/// <param name="Format">The declaration carries <c>[PrimitiveFormat]</c>; null otherwise (⚑VO20).</param>
 internal sealed record PrimitiveModel(
     string Namespace,
     EquatableArray<ContainerModel> Containers,
@@ -71,6 +83,7 @@ internal sealed record PrimitiveModel(
     bool NewId,
     bool Canonical,
     bool Raw,
+    TextFormatModel? Format,
     EquatableArray<string> UserMembers,
     string HintName)
 {
@@ -79,6 +92,11 @@ internal sealed record PrimitiveModel(
     public bool IsString => Kind == BackingKind.String;
 
     public bool IsNumber => Kind is not (BackingKind.Bool or BackingKind.Guid or BackingKind.DateOnly or BackingKind.String);
+
+    public bool IsInteger => IsNumber && Kind != BackingKind.Decimal;
+
+    /// <summary>String equality, hash and order ignore case (<c>[PrimitiveFormat(IgnoreCase = true)]</c>).</summary>
+    public bool IgnoreCase => Format is { IgnoreCase: true };
 
     /// <summary>The declaration writes this member: <c>Name(Param,Param)</c>, the type itself spelled <c>X</c> (<see cref="PrimitiveParser"/>).</summary>
     public bool Has(string signature)
@@ -107,6 +125,7 @@ internal sealed record DiagnosticInfo(string Id, string FilePath, TextSpan Span,
             "YFPV0002" => Diagnostics.UnsupportedBackingType,
             "YFPV0003" => Diagnostics.UnsupportedOptIn,
             "YFPV0005" => Diagnostics.MissingRawType,
+            "YFPV0006" => Diagnostics.UnsupportedFormat,
             _ => Diagnostics.MissingJsonConverter,
         };
         var tree = FilePath.Length == 0 ? null : compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath == FilePath);

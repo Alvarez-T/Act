@@ -49,6 +49,12 @@ internal static class PrimitiveEmitter
             w.Line("public static implicit operator string(" + m.SelfType + " value) => value.Value;");
             w.Line();
         }
+        if (m.Format is not null)
+        {
+            w.Line("/// <summary>The text is this type's identity ([PrimitiveFormat], ⚑VO20): JSON writes and reads it as a string.</summary>");
+            w.Line("static bool global::YFex.IPrimitiveValue<" + m.SelfType + ", " + m.ValueType + ">.HasTextFormat => true;");
+            w.Line();
+        }
         if (!m.Has("LogWrite")) EmitLog(w, m);
         EmitHelpers(w, m);
 
@@ -128,7 +134,7 @@ internal static class PrimitiveEmitter
         if (!m.Has("Equals(X)"))
         {
             w.Line(m.IsString
-                ? "public bool Equals(" + self + " other) => string.Equals(Value, other.Value, global::System.StringComparison.Ordinal);"
+                ? "public bool Equals(" + self + " other) => string.Equals(Value, other.Value, global::System.StringComparison." + Comparison(m) + ");"
                 : "public bool Equals(" + self + " other) => _value.Equals(other._value);");
             w.Line();
         }
@@ -140,7 +146,7 @@ internal static class PrimitiveEmitter
         if (!m.Has("GetHashCode()"))
         {
             w.Line(m.IsString
-                ? "public override int GetHashCode() => global::System.StringComparer.Ordinal.GetHashCode(Value);"
+                ? "public override int GetHashCode() => global::System.StringComparer." + Comparison(m) + ".GetHashCode(Value);"
                 : "public override int GetHashCode() => _value.GetHashCode();");
             w.Line();
         }
@@ -157,7 +163,9 @@ internal static class PrimitiveEmitter
         if (!m.Has("CompareTo(X)"))
         {
             w.Line(m.IsString
-                ? "public int CompareTo(" + self + " other) => string.CompareOrdinal(Value, other.Value);"
+                ? (m.IgnoreCase
+                    ? "public int CompareTo(" + self + " other) => string.Compare(Value, other.Value, global::System.StringComparison.OrdinalIgnoreCase);"
+                    : "public int CompareTo(" + self + " other) => string.CompareOrdinal(Value, other.Value);")
                 : "public int CompareTo(" + self + " other) => _value.CompareTo(other._value);");
             w.Line();
         }
@@ -170,6 +178,11 @@ internal static class PrimitiveEmitter
     private static void EmitFormat(CodeWriter w, PrimitiveModel m)
     {
         var userFormat = m.Has("TryFormat(Span<char>,int,ReadOnlySpan<char>,IFormatProvider)");
+        if (Shaped(m))
+        {
+            EmitShapedFormat(w, m, userFormat);
+            return;
+        }
         var empty = m.IsValueObject && !m.IsString ? "IsEmpty ? \"\" : " : "";
 
         if (!m.Has("ToString()"))
@@ -229,6 +242,126 @@ internal static class PrimitiveEmitter
         }
     }
 
+    /// <summary>The text has a <c>[PrimitiveFormat]</c> shape (⚑VO20): any non-string, or a string with a prefix.</summary>
+    private static bool Shaped(PrimitiveModel m) => m.Format is { } f && (!m.IsString || f.Prefix.Length > 0);
+
+    private static string Comparison(PrimitiveModel m) => m.IgnoreCase ? "OrdinalIgnoreCase" : "Ordinal";
+
+    /// <summary>
+    /// Format of a <c>[PrimitiveFormat]</c> type (primitive values log VO-P5): an empty format writes the prefix and the shaped
+    /// value; another format goes to the backing type for the value alone. An empty value writes nothing.
+    /// </summary>
+    private static void EmitShapedFormat(CodeWriter w, PrimitiveModel m, bool userFormat)
+    {
+        var prefix = m.Format!.Prefix;
+        if (!m.Has("ToString()"))
+        {
+            w.Line("/// <summary>The value as its declared text" + (m.IsValueObject || m.IsString ? "; <c>\"\"</c> when empty" : "") + ".</summary>");
+            w.Line(m.IsString
+                ? "public override string ToString() => Value.Length == 0 ? \"\" : " + Literal(prefix) + " + Value;"
+                : "public override string ToString() => ToString(null, null);");
+            w.Line();
+        }
+        if (!m.Has("ToString(string,IFormatProvider)"))
+        {
+            if (m.IsString)
+            {
+                w.Line("/// <summary>The value as its declared text; <paramref name=\"format\"/> and <paramref name=\"provider\"/> are not used.</summary>");
+                w.Line("public string ToString(string? format, " + Provider + "? provider) => ToString();");
+            }
+            else
+            {
+                w.Line("/// <summary>The declared text when <paramref name=\"format\"/> is empty, else the value alone formatted with it; invariant culture when <paramref name=\"provider\"/> is null.</summary>");
+                w.Line("public string ToString(string? format, " + Provider + "? provider)");
+                w.Open();
+                w.Line("global::System.Span<char> buffer = stackalloc char[128];");
+                w.Line("return TryFormat(buffer, out int written, format, provider) ? new string(buffer.Slice(0, written)) : " + FormattedText(m) + ";");
+                w.Close();
+            }
+            w.Line();
+        }
+        if (userFormat) return;
+
+        w.Line("/// <summary>Formats the declared text into <paramref name=\"destination\"/> without allocating" + (m.IsString ? "" : "; a non-empty <paramref name=\"format\"/> formats the value alone") + (m.IsValueObject || m.IsString ? "; nothing when empty" : "") + ".</summary>");
+        w.Line("public bool TryFormat(global::System.Span<char> destination, out int charsWritten, global::System.ReadOnlySpan<char> format = default, "
+            + Provider + "? provider = null)");
+        w.Open();
+        if (m.IsString)
+        {
+            w.Line("string value = Value;");
+            EmitEmptyStringFormat(w, "charsWritten");
+            w.Line("if (destination.Length < " + prefix.Length + " + value.Length)");
+            w.Open();
+            w.Line("charsWritten = 0;");
+            w.Line("return false;");
+            w.Close();
+            w.Line(Literal(prefix) + ".CopyTo(destination);");
+            w.Line("value.CopyTo(destination.Slice(" + prefix.Length + "));");
+            w.Line("charsWritten = " + prefix.Length + " + value.Length;");
+            w.Line("return true;");
+        }
+        else
+        {
+            if (m.IsValueObject) EmitEmptyFormat(w, "charsWritten");
+            w.Line("if (!format.IsEmpty) return " + (m.Kind == BackingKind.Guid
+                ? "_value.TryFormat(destination, out charsWritten, format);"
+                : "_value.TryFormat(destination, out charsWritten, format, provider ?? " + Invariant + ");"));
+            EmitShapedValue(w, m, "destination", "\"" + EscapeBody(prefix) + "\"", "charsWritten");
+        }
+        w.Close();
+        w.Line();
+    }
+
+    /// <summary>The prefix, then the value in its style, into <paramref name="destination"/> (chars or UTF-8 bytes).</summary>
+    private static void EmitShapedValue(CodeWriter w, PrimitiveModel m, string destination, string prefixLiteral, string written)
+    {
+        var prefix = m.Format!.Prefix;
+        var target = destination;
+        if (prefix.Length > 0)
+        {
+            w.Line("if (!" + prefixLiteral + ".TryCopyTo(" + destination + "))");
+            w.Open();
+            w.Line(written + " = 0;");
+            w.Line("return false;");
+            w.Close();
+            target = destination + ".Slice(" + prefix.Length + ")";
+        }
+        var call = m.Kind == BackingKind.Guid
+            ? "_value.TryFormat(" + target + ", out int length, \"D\")"
+            : "_value.TryFormat(" + target + ", out int length, " + ValueSpecifier(m) + ", provider ?? " + Invariant + ")";
+        w.Line("if (" + call + ")");
+        w.Open();
+        w.Line(written + " = " + (prefix.Length > 0 ? prefix.Length + " + length;" : "length;"));
+        w.Line("return true;");
+        w.Close();
+        w.Line(written + " = 0;");
+        w.Line("return false;");
+    }
+
+    /// <summary>The format the backing type writes the shaped value with: hex or decimal digits, Guid <c>D</c>, ISO date.</summary>
+    private static string ValueSpecifier(PrimitiveModel m)
+    {
+        var f = m.Format!;
+        if (m.Kind == BackingKind.DateOnly) return "\"O\"";
+        if (!m.IsInteger) return "default";
+        if (f.Hex) return f.Digits > 0 ? "\"X" + f.Digits + "\"" : "\"X\"";
+        return f.Digits > 0 ? "\"D" + f.Digits + "\"" : "default";
+    }
+
+    private static void EmitEmptyStringFormat(CodeWriter w, string written)
+    {
+        w.Line("if (value.Length == 0)");
+        w.Open();
+        w.Line(written + " = 0;");
+        w.Line("return true;");
+        w.Close();
+    }
+
+    /// <summary>A C# string literal of printable ASCII (YFPV0006 refuses anything else in a prefix).</summary>
+    private static string Literal(string text) => "\"" + EscapeBody(text) + "\"";
+
+    private static string EscapeBody(string text) => text.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
     private static void EmitEmptyFormat(CodeWriter w, string written)
     {
         w.Line("if (IsEmpty)");
@@ -262,8 +395,34 @@ internal static class PrimitiveEmitter
         w.Line("public bool TryFormat(global::System.Span<byte> utf8Destination, out int bytesWritten, global::System.ReadOnlySpan<char> format = default, "
             + Provider + "? provider = null)");
         w.Open();
-        if (m.IsString)
+        if (m.IsString && Shaped(m))
+        {
+            var prefix = m.Format!.Prefix;
+            w.Line("string value = Value;");
+            EmitEmptyStringFormat(w, "bytesWritten");
+            w.Line("if (!" + Literal(prefix) + "u8.TryCopyTo(utf8Destination))");
+            w.Open();
+            w.Line("bytesWritten = 0;");
+            w.Line("return false;");
+            w.Close();
+            w.Line("if (global::System.Text.Unicode.Utf8.FromUtf16(global::System.MemoryExtensions.AsSpan(value), utf8Destination.Slice(" + prefix.Length + "), out _, out int length) == global::System.Buffers.OperationStatus.Done)");
+            w.Open();
+            w.Line("bytesWritten = " + prefix.Length + " + length;");
+            w.Line("return true;");
+            w.Close();
+            w.Line("bytesWritten = 0;");
+            w.Line("return false;");
+        }
+        else if (m.IsString)
             w.Line("return global::System.Text.Unicode.Utf8.FromUtf16(global::System.MemoryExtensions.AsSpan(Value), utf8Destination, out _, out bytesWritten) == global::System.Buffers.OperationStatus.Done;");
+        else if (m.ValueUtf8Format && !userFormat && Shaped(m))
+        {
+            if (m.IsValueObject) EmitEmptyFormat(w, "bytesWritten");
+            w.Line("if (!format.IsEmpty) return " + (m.Kind == BackingKind.Guid
+                ? "_value.TryFormat(utf8Destination, out bytesWritten, format);"
+                : "_value.TryFormat(utf8Destination, out bytesWritten, format, provider ?? " + Invariant + ");"));
+            EmitShapedValue(w, m, "utf8Destination", Literal(m.Format!.Prefix) + "u8", "bytesWritten");
+        }
         else if (m.ValueUtf8Format && !userFormat)
         {
             if (m.IsValueObject) EmitEmptyFormat(w, "bytesWritten");
@@ -323,6 +482,15 @@ internal static class PrimitiveEmitter
             if (m.IsString)
             {
                 if (m.IsValueObject) EmitEmptyParse(w, "s.Length == 0");
+                if (Shaped(m))
+                {
+                    var prefix = m.Format!.Prefix;
+                    w.Line("if (s.Length >= " + prefix.Length + " && global::System.Text.Ascii.EqualsIgnoreCase(global::System.MemoryExtensions.AsSpan(s, 0, " + prefix.Length + "), " + Literal(prefix) + "))");
+                    w.Open();
+                    EmitPrefixOnlyRefused(w, "s.Length", prefix.Length);
+                    w.Line("s = s.Substring(" + prefix.Length + ");");
+                    w.Close();
+                }
                 w.Line("return GeneratedTryCreate(s, out result);");
             }
             else
@@ -335,7 +503,9 @@ internal static class PrimitiveEmitter
             w.Line("/// <summary>Reads the text of a <see cref=\"" + m.Name + "\"/> through <see cref=\"TryFrom\"/>" + (m.IsValueObject ? "; empty text is the empty value" : "") + ".</summary>");
             w.Line("public static bool TryParse(global::System.ReadOnlySpan<char> s, " + Provider + "? provider, out " + self + " result)");
             w.Open();
+            if (Shaped(m) && !m.IsString) w.Line("s = global::System.MemoryExtensions.Trim(s);");
             if (m.IsValueObject) EmitEmptyParse(w, "s.IsEmpty");
+            if (Shaped(m)) EmitStripPrefix(w, m, "s", Literal(m.Format!.Prefix), "'0'", "'x'");
             if (m.IsString)
                 w.Line("return GeneratedTryCreate(s.ToString(), out result);");
             else
@@ -349,6 +519,36 @@ internal static class PrimitiveEmitter
         }
     }
 
+    /// <summary>Removes the prefix when present (ASCII case ignored), then <c>0x</c> of a hex value; a string that is only the prefix is refused.</summary>
+    private static void EmitStripPrefix(CodeWriter w, PrimitiveModel m, string text, string prefixLiteral, string zero, string x)
+    {
+        var f = m.Format!;
+        if (f.Prefix.Length > 0)
+        {
+            w.Line("if (" + text + ".Length >= " + f.Prefix.Length + " && global::System.Text.Ascii.EqualsIgnoreCase(" + text + ".Slice(0, " + f.Prefix.Length + "), " + prefixLiteral + "))");
+            if (m.IsString)
+            {
+                w.Open();
+                EmitPrefixOnlyRefused(w, text + ".Length", f.Prefix.Length);
+                w.Line(text + " = " + text + ".Slice(" + f.Prefix.Length + ");");
+                w.Close();
+            }
+            else
+                w.Line("    " + text + " = " + text + ".Slice(" + f.Prefix.Length + ");");
+        }
+        if (f.Hex)
+            w.Line("if (" + text + ".Length > 2 && " + text + "[0] == " + zero + " && (" + text + "[1] | 0x20) == " + x + ") " + text + " = " + text + ".Slice(2);");
+    }
+
+    private static void EmitPrefixOnlyRefused(CodeWriter w, string length, int prefixLength)
+    {
+        w.Line("if (" + length + " == " + prefixLength + ")");
+        w.Open();
+        w.Line("result = default;");
+        w.Line("return false;");
+        w.Close();
+    }
+
     private static void EmitEmptyParse(CodeWriter w, string test)
     {
         w.Line("if (" + test + ")");
@@ -360,6 +560,8 @@ internal static class PrimitiveEmitter
 
     private static string ParseCall(PrimitiveModel m, string text) => m.Kind switch
     {
+        _ when m.Format is { Hex: true } => m.ValueType + ".TryParse(" + text + ", global::System.Globalization.NumberStyles.AllowHexSpecifier, provider ?? " + Invariant + ", out " + m.ValueType + " value)",
+        _ when Shaped(m) && m.IsInteger => m.ValueType + ".TryParse(" + text + ", global::System.Globalization.NumberStyles.AllowLeadingSign, provider ?? " + Invariant + ", out " + m.ValueType + " value)",
         BackingKind.Bool => "bool.TryParse(" + text + ", out bool value)",
         BackingKind.Guid => "global::System.Guid.TryParse(" + text + ", out global::System.Guid value)",
         BackingKind.DateOnly => "global::System.DateOnly.TryParseExact(" + text + ", \"O\", " + Invariant
@@ -393,7 +595,9 @@ internal static class PrimitiveEmitter
         }
         else if (m.ValueUtf8Parse && m.IsNumber)
         {
+            if (Shaped(m)) w.Line("utf8Text = utf8Text[global::System.Text.Ascii.Trim(utf8Text)];");
             if (m.IsValueObject) EmitEmptyParse(w, "utf8Text.IsEmpty");
+            if (Shaped(m)) EmitStripPrefix(w, m, "utf8Text", Literal(m.Format!.Prefix) + "u8", "(byte)'0'", "(byte)'x'");
             w.Line("if (" + ParseCall(m, "utf8Text") + ") return GeneratedTryCreate(value, out result);");
             w.Line("result = default;");
             w.Line("return false;");
@@ -401,7 +605,7 @@ internal static class PrimitiveEmitter
         else
         {
             // The text of a Guid, date or bool is short ASCII: transcode on the stack and parse the characters.
-            w.Line("global::System.Span<char> text = stackalloc char[64];");
+            w.Line("global::System.Span<char> text = stackalloc char[" + (Shaped(m) ? 128 : 64) + "];");
             w.Line("if (utf8Text.Length > text.Length || global::System.Text.Unicode.Utf8.ToUtf16(utf8Text, text, out _, out int written) != global::System.Buffers.OperationStatus.Done)");
             w.Open();
             w.Line("result = default;");
@@ -571,8 +775,10 @@ internal static class PrimitiveEmitter
     private static void EmitLog(CodeWriter w, PrimitiveModel m)
     {
         var self = m.SelfType;
+        var shapedLog = !m.Sensitive && m.Format is { Shapes: true };
         var call = m.Sensitive
             ? "writer.WriteClassified(field, in value)"
+            : shapedLog ? "writer.WriteSpanFormattable(field, in value)"
             : m.Kind switch
             {
                 BackingKind.String => "writer.Write(field, value.Value)",
@@ -582,6 +788,7 @@ internal static class PrimitiveEmitter
             };
         w.Line(m.Sensitive
             ? "/// <summary>Logs the display mask the Privacy generator writes, or omits the value (⚑VO10).</summary>"
+            : shapedLog ? "/// <summary>Logs the declared text ([PrimitiveFormat]) from a stack buffer: no allocation.</summary>"
             : "/// <summary>Logs the value itself: no formatting, no allocation.</summary>");
         w.Line("static void global::YFex.Diagnostics.ILogValue<" + self + ">.Write(in " + self + " value, ref global::YFex.Diagnostics.LogWriter writer, ushort field)");
         w.Line("    => " + call + ";");

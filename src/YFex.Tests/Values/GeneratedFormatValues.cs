@@ -1,0 +1,81 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+
+namespace YFex.Tests.Values.Formats;
+
+// VO-P5: declarations with [PrimitiveFormat] (⚑VO20; build details in primitive values log VO-P5).
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<ComPort, ushort>))]
+[PrimitiveFormat(Prefix = "COM")]
+internal readonly partial struct ComPort : IPrimitiveValue<ComPort, ushort>, IComparable<ComPort>, IValueObject,
+    IUtf8SpanFormattable, IUtf8SpanParsable<ComPort>
+{
+    static bool IPrimitiveValue<ComPort, ushort>.IsValid(ushort value) => value is >= 1 and <= 4096;
+}
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<VendorId, ushort>))]
+[PrimitiveFormat(Prefix = "VID_", Style = PrimitiveTextStyle.Hex, Digits = 4)]
+internal readonly partial struct VendorId : IPrimitiveValue<VendorId, ushort>, IUtf8SpanFormattable, IUtf8SpanParsable<VendorId>;
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<Offset, int>))]
+[PrimitiveFormat(Style = PrimitiveTextStyle.Hex)]
+internal readonly partial struct Offset : IPrimitiveValue<Offset, int>, IUtf8SpanFormattable, IUtf8SpanParsable<Offset>;
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<Lane, int>))]
+[PrimitiveFormat(Prefix = "L", Digits = 3)]
+internal readonly partial struct Lane : IPrimitiveValue<Lane, int>, IUtf8SpanFormattable, IUtf8SpanParsable<Lane>;
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<HardwareId, string>))]
+[PrimitiveFormat(IgnoreCase = true)]
+internal readonly partial struct HardwareId : IPrimitiveValue<HardwareId, string>, IComparable<HardwareId>, IValueObject;
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<OrderCode, string>))]
+[PrimitiveFormat(Prefix = "ORD-")]
+internal readonly partial struct OrderCode : IPrimitiveValue<OrderCode, string>, IValueObject, IUtf8SpanFormattable, IUtf8SpanParsable<OrderCode>
+{
+    public const int MaxLength = 6;
+}
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<DeviceKey, Guid>))]
+[PrimitiveFormat(Prefix = "dev:")]
+internal readonly partial struct DeviceKey : IPrimitiveValue<DeviceKey, Guid>, IUtf8SpanFormattable, IUtf8SpanParsable<DeviceKey>;
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<ReleaseDay, DateOnly>))]
+[PrimitiveFormat(Prefix = "R")]
+internal readonly partial struct ReleaseDay : IPrimitiveValue<ReleaseDay, DateOnly>, IUtf8SpanFormattable, IUtf8SpanParsable<ReleaseDay>;
+
+[JsonConverter(typeof(PrimitiveValueJsonConverter<Fee, decimal>))]
+[PrimitiveFormat(Prefix = "R$")]
+internal readonly partial struct Fee : IPrimitiveValue<Fee, decimal>, IUtf8SpanFormattable, IUtf8SpanParsable<Fee>;
+
+/// <summary>No options: its own text (hand-written, with group separators), and JSON as that text.</summary>
+[JsonConverter(typeof(PrimitiveValueJsonConverter<BuildNumber, ulong>))]
+[PrimitiveFormat]
+internal readonly partial struct BuildNumber : IPrimitiveValue<BuildNumber, ulong>
+{
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+        => Value.TryFormat(destination, out charsWritten, "N0", CultureInfo.InvariantCulture);
+
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out BuildNumber result)
+    {
+        result = default;
+        return ulong.TryParse(s, NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out ulong value) && TryFrom(value, out result);
+    }
+}
+
+internal sealed record FormatEnvelope(
+    ComPort Port,
+    VendorId Vendor,
+    Offset Offset,
+    Lane Lane,
+    HardwareId Hardware,
+    OrderCode Order,
+    DeviceKey Device,
+    ReleaseDay Release,
+    Fee Fee,
+    BuildNumber Build,
+    Dictionary<VendorId, int> Counts,
+    Dictionary<OrderCode, int> Orders);
+
+[JsonSerializable(typeof(FormatEnvelope))]
+internal sealed partial class FormatJson : JsonSerializerContext;

@@ -12,6 +12,8 @@ namespace YFex;
 /// JSON <c>null</c> is one too (a <c>Nullable</c> property reads it as no value). An <see cref="IValueObject"/> type reads the
 /// empty <typeparamref name="T"/> (<c>0</c>, <c>""</c>) back as its empty value without checking it. No reflection: source-generated
 /// contexts and Native AOT use it as is.
+/// <para>A type with <see cref="PrimitiveFormatAttribute"/> (<c>HasTextFormat</c>) is written as its text in a JSON string
+/// (<c>"VID_0403"</c>) and read only from a JSON string, through its parse; a JSON number is refused.</para>
 /// <para>Attach it with a hand-written attribute, so the System.Text.Json source generator sees it (YFPV0004 warns without it).</para>
 /// </summary>
 /// <example><code>
@@ -24,12 +26,15 @@ public sealed class PrimitiveValueJsonConverter<TSelf, T> : JsonConverter<TSelf>
     where TSelf : struct, IPrimitiveValue<TSelf, T>
     where T : notnull, IEquatable<T>
 {
+    private const int TextLength = 128;
+
     private static readonly bool s_emptyIsDefault = typeof(IValueObject).IsAssignableFrom(typeof(TSelf));
 
     /// <inheritdoc/>
     public override TSelf Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType == JsonTokenType.Null) throw Refused(null);
+        if (TSelf.HasTextFormat) return ReadFormattedText(ref reader);
         if (typeof(T) == typeof(string))
         {
             if (reader.TokenType != JsonTokenType.String) throw Refused(null);
@@ -58,6 +63,13 @@ public sealed class PrimitiveValueJsonConverter<TSelf, T> : JsonConverter<TSelf>
     /// <inheritdoc/>
     public override void Write(Utf8JsonWriter writer, TSelf value, JsonSerializerOptions options)
     {
+        if (TSelf.HasTextFormat)
+        {
+            Span<char> formatted = stackalloc char[TextLength];
+            if (value.TryFormat(formatted, out int length, default, CultureInfo.InvariantCulture)) writer.WriteStringValue(formatted[..length]);
+            else writer.WriteStringValue(value.ToString(null, CultureInfo.InvariantCulture));
+            return;
+        }
         T v = value.Value;
         if (typeof(T) == typeof(string)) writer.WriteStringValue((string)(object)v);
         else if (typeof(T) == typeof(bool)) writer.WriteBooleanValue(Unsafe.As<T, bool>(ref v));
@@ -91,12 +103,12 @@ public sealed class PrimitiveValueJsonConverter<TSelf, T> : JsonConverter<TSelf>
     /// <inheritdoc/>
     public override void WriteAsPropertyName(Utf8JsonWriter writer, TSelf value, JsonSerializerOptions options)
     {
-        if (typeof(T) == typeof(string))
+        if (typeof(T) == typeof(string) && !TSelf.HasTextFormat)
         {
             writer.WritePropertyName((string)(object)value.Value);
             return;
         }
-        Span<char> text = stackalloc char[64];
+        Span<char> text = stackalloc char[TextLength];
         if (value.TryFormat(text, out int written, default, CultureInfo.InvariantCulture)) writer.WritePropertyName(text[..written]);
         else writer.WritePropertyName(value.ToString(null, CultureInfo.InvariantCulture));
     }
@@ -122,6 +134,23 @@ public sealed class PrimitiveValueJsonConverter<TSelf, T> : JsonConverter<TSelf>
         Span<char> text = stackalloc char[64];
         int length = reader.HasValueSequence ? checked((int)reader.ValueSequence.Length) : reader.ValueSpan.Length;
         if (length > text.Length) throw Refused(null);
+        int written = reader.CopyString(text);
+        if (s_emptyIsDefault && written == 0) return default;
+        return TSelf.TryParse(text[..written], CultureInfo.InvariantCulture, out TSelf value) ? value : throw Refused(null);
+    }
+
+    /// <summary>A JSON string read through the type's own parse (<see cref="PrimitiveFormatAttribute"/>): prefix, hex, digits.</summary>
+    private static TSelf ReadFormattedText(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType != JsonTokenType.String) throw Refused(null);
+        int length = reader.HasValueSequence ? checked((int)reader.ValueSequence.Length) : reader.ValueSpan.Length;
+        if (typeof(T) == typeof(string) || length > TextLength)
+        {
+            string s = reader.GetString()!;
+            if (s_emptyIsDefault && s.Length == 0) return default;
+            return TSelf.TryParse(s, CultureInfo.InvariantCulture, out TSelf parsed) ? parsed : throw Refused(null);
+        }
+        Span<char> text = stackalloc char[TextLength];
         int written = reader.CopyString(text);
         if (s_emptyIsDefault && written == 0) return default;
         return TSelf.TryParse(text[..written], CultureInfo.InvariantCulture, out TSelf value) ? value : throw Refused(null);

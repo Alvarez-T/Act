@@ -211,6 +211,107 @@ public sealed class DiagnosticTests
         run.Sources.Should().HaveCount(2 * types.Length + 2);
     }
 
+    [Theory]
+    [InlineData("bool", "", "a bool value has no text to shape")]
+    [InlineData("decimal", "Style = PrimitiveTextStyle.Hex", "Style = Hex")]
+    [InlineData("Guid", "Style = PrimitiveTextStyle.Hex", "Style = Hex")]
+    [InlineData("string", "Style = PrimitiveTextStyle.Hex", "Style = Hex")]
+    [InlineData("int", "Style = (PrimitiveTextStyle)7", "unknown Style")]
+    [InlineData("DateOnly", "Digits = 4", "pads integers")]
+    [InlineData("ushort", "Digits = 6", "1 to 5")]
+    [InlineData("ushort", "Style = PrimitiveTextStyle.Hex, Digits = 5", "1 to 4 hex")]
+    [InlineData("int", "Digits = -1", "Digits = -1")]
+    [InlineData("int", "IgnoreCase = true", "applies to string values")]
+    [InlineData("int", "Prefix = \"\"", "empty Prefix")]
+    [InlineData("int", "Prefix = \"N \"", "printable ASCII")]
+    [InlineData("string", "Prefix = \"Nº\"", "printable ASCII")]
+    [InlineData("int", "Prefix = \"N1\"", "last character '1'")]
+    [InlineData("int", "Prefix = \"N-\"", "last character '-'")]
+    [InlineData("decimal", "Prefix = \"R.\"", "last character '.'")]
+    [InlineData("uint", "Prefix = \"KA\", Style = PrimitiveTextStyle.Hex", "last character 'A'")]
+    [InlineData("Guid", "Prefix = \"id-f\"", "last character 'f'")]
+    [InlineData("DateOnly", "Prefix = \"D2\"", "last character '2'")]
+    public void YFPV0006_an_option_the_backing_type_cannot_use(string backing, string options, string message)
+    {
+        var run = Run("[PrimitiveFormat(" + options + ")] internal readonly partial struct Id : IPrimitiveValue<Id, " + backing + ">;");
+        run.Ids().Should().Equal("YFPV0006");
+        run.Messages("YFPV0006").Single().Should().Contain(message);
+        run.Sources.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""
+        [PrimitiveFormat(Prefix = "K")]
+        internal readonly struct Key : IPrimitiveValue<Key, int>
+        {
+            private readonly int _v;
+            private Key(int v) => _v = v;
+            public int Value => _v;
+            public static Key From(int value) => new(value);
+            public bool Equals(Key o) => _v == o._v;
+            public override bool Equals(object? o) => o is Key k && Equals(k);
+            public override int GetHashCode() => _v;
+            public static bool operator ==(Key a, Key b) => a.Equals(b);
+            public static bool operator !=(Key a, Key b) => !a.Equals(b);
+            public string ToString(string? f, IFormatProvider? p) => _v.ToString(f, p);
+            public bool TryFormat(Span<char> d, out int n, ReadOnlySpan<char> f, IFormatProvider? p) => _v.TryFormat(d, out n, f, p);
+            public static Key Parse(string s, IFormatProvider? p) => new(int.Parse(s, p));
+            public static Key Parse(ReadOnlySpan<char> s, IFormatProvider? p) => new(int.Parse(s, p));
+            public static bool TryParse(string? s, IFormatProvider? p, out Key r) { var ok = int.TryParse(s, p, out var v); r = new(v); return ok; }
+            public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? p, out Key r) { var ok = int.TryParse(s, p, out var v); r = new(v); return ok; }
+        }
+        """)]
+    [InlineData("""
+        [PrimitiveFormat]
+        internal readonly partial struct Key : IPrimitiveValue<Key, int>
+        {
+            private readonly int _v;
+            private Key(int v) => _v = v;
+            public int Value => _v;
+            public static Key From(int value) => new(value);
+            public bool Equals(Key o) => _v == o._v;
+            public override bool Equals(object? o) => o is Key k && Equals(k);
+            public override int GetHashCode() => _v;
+            public static bool operator ==(Key a, Key b) => a.Equals(b);
+            public static bool operator !=(Key a, Key b) => !a.Equals(b);
+            public string ToString(string? f, IFormatProvider? p) => _v.ToString(f, p);
+            public bool TryFormat(Span<char> d, out int n, ReadOnlySpan<char> f, IFormatProvider? p) => _v.TryFormat(d, out n, f, p);
+            public static Key Parse(string s, IFormatProvider? p) => new(int.Parse(s, p));
+            public static Key Parse(ReadOnlySpan<char> s, IFormatProvider? p) => new(int.Parse(s, p));
+            public static bool TryParse(string? s, IFormatProvider? p, out Key r) { var ok = int.TryParse(s, p, out var v); r = new(v); return ok; }
+            public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? p, out Key r) { var ok = int.TryParse(s, p, out var v); r = new(v); return ok; }
+        }
+        """)]
+    public void YFPV0006_the_attribute_on_a_hand_written_implementer(string source)
+    {
+        var run = Run(source);
+        run.Ids().Should().Equal("YFPV0006");
+        run.Messages("YFPV0006").Single().Should().Contain("hand-written");
+        run.Sources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void YFPV0003_canonical_bytes_of_a_value_that_ignores_case()
+    {
+        var run = Run("[PrimitiveFormat(IgnoreCase = true)] internal readonly partial struct Code : IPrimitiveValue<Code, string>, ICanonicalValue<Code> { public const int MaxLength = 8; }");
+        run.Ids().Should().Equal("YFPV0003");
+        run.Messages("YFPV0003").Single().Should().Contain("IgnoreCase").And.Contain("Normalize");
+    }
+
+    [Fact]
+    public void Every_backing_type_but_bool_compiles_with_a_prefix()
+    {
+        var types = new[] { "byte", "sbyte", "short", "ushort", "int", "uint", "long", "ulong", "decimal", "Guid", "DateOnly", "string" };
+        var source = string.Join("\n", types.Select((t, i) =>
+            "[PrimitiveFormat(Prefix = \"P_\")] internal readonly partial struct P" + i + " : IPrimitiveValue<P" + i + ", " + t + ">, IComparable<P" + i + ">, IValueObject, IUtf8SpanFormattable, IUtf8SpanParsable<P" + i + ">;"));
+        source += "\n" + string.Join("\n", types.Take(8).Select((t, i) =>
+            "[PrimitiveFormat(Prefix = \"H\\\\\\\"\", Style = PrimitiveTextStyle.Hex, Digits = 2)] internal readonly partial struct H" + i + " : IPrimitiveValue<H" + i + ", " + t + ">, IUtf8SpanFormattable, IUtf8SpanParsable<H" + i + ">;"));
+        var run = Run(source);
+        run.GeneratorDiagnostics.Should().BeEmpty();
+        run.CompileProblems.Should().BeEmpty();
+        run.Sources.Should().HaveCount(types.Length + 8);
+    }
+
     private static string Storage(string backing) => backing switch
     {
         "bool" => "Bool",

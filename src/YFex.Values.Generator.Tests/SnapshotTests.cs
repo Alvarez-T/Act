@@ -130,6 +130,64 @@ public sealed class SnapshotTests
         }
         """);
 
+    [Fact]
+    public void Format_decimal_with_prefix() => Verify("FormatPrefix", "Shop.ComPort.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [JsonConverter(typeof(PrimitiveValueJsonConverter<ComPort, ushort>))]
+        [PrimitiveFormat(Prefix = "COM")]
+        public readonly partial struct ComPort : IPrimitiveValue<ComPort, ushort>, IValueObject, IUtf8SpanFormattable, IUtf8SpanParsable<ComPort>;
+        """);
+
+    [Fact]
+    public void Format_hex_with_digits_and_utf8() => Verify("FormatHex", "Shop.VendorId.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [JsonConverter(typeof(PrimitiveValueJsonConverter<VendorId, ushort>))]
+        [PrimitiveFormat(Prefix = "VID_", Style = PrimitiveTextStyle.Hex, Digits = 4)]
+        public readonly partial struct VendorId : IPrimitiveValue<VendorId, ushort>, IComparable<VendorId>, IUtf8SpanFormattable, IUtf8SpanParsable<VendorId>;
+        """);
+
+    [Fact]
+    public void Format_string_ignoring_case() => Verify("FormatIgnoreCase", "Shop.HardwareId.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [JsonConverter(typeof(PrimitiveValueJsonConverter<HardwareId, string>))]
+        [PrimitiveFormat(IgnoreCase = true)]
+        public readonly partial struct HardwareId : IPrimitiveValue<HardwareId, string>, IComparable<HardwareId>, IValueObject;
+        """);
+
+    [Fact]
+    public void Format_string_with_prefix_and_utf8() => Verify("FormatStringPrefix", "Shop.OrderCode.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [JsonConverter(typeof(PrimitiveValueJsonConverter<OrderCode, string>))]
+        [PrimitiveFormat(Prefix = "ORD-")]
+        public readonly partial struct OrderCode : IPrimitiveValue<OrderCode, string>, IValueObject, IUtf8SpanFormattable, IUtf8SpanParsable<OrderCode>
+        {
+            public const int MaxLength = 12;
+        }
+        """);
+
+    [Fact]
+    public void Format_guid_with_prefix() => Verify("FormatGuid", "Shop.DeviceKey.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [PrimitiveFormat(Prefix = "dev:")]
+        internal readonly partial struct DeviceKey : IPrimitiveValue<DeviceKey, Guid>, IUtf8SpanFormattable, IUtf8SpanParsable<DeviceKey>;
+        """);
+
+    [Fact]
+    public void Format_without_options_over_hand_written_text() => Verify("FormatHandWritten", "Shop.Build.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [PrimitiveFormat]
+        internal readonly partial struct Build : IPrimitiveValue<Build, ulong>
+        {
+            public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+                => Value.TryFormat(destination, out charsWritten, "N0", System.Globalization.CultureInfo.InvariantCulture);
+            public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Build result)
+            {
+                result = default;
+                return ulong.TryParse(s, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out ulong v) && TryFrom(v, out result);
+            }
+        }
+        """);
+
     private static void Verify(string name, string hint, string declaration, [CallerFilePath] string testFile = "")
     {
         var run = GeneratorHarness.Run(Usings + "\n" + declaration);

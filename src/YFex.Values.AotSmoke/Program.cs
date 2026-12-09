@@ -72,6 +72,24 @@ Check(RawValue.From(Markup.From(1.25m)).As<Markup>() == Markup.From(1.25m), "raw
 Check(RawValue.From(ticket).As<TicketId>() == ticket, "raw Guid round trip");
 Check(RawValue.From(Opening.From(new DateOnly(2026, 12, 9))).As<Opening>().Value == new DateOnly(2026, 12, 9), "raw date round trip");
 
+// Text formats (VO-P5): prefix, hex digits, ignore-case, JSON as text.
+Check(VendorId.From(0x0403).ToString() == "VID_0403" && VendorId.Parse("vid_403").Value == 0x0403 && VendorId.Parse("0x403"u8).Value == 0x0403,
+    "hex text with prefix");
+Check(Port.From(7).ToString() == "COM7" && Port.Parse("com7") == Port.From(7) && !Port.TryParse("COM", null, out _), "decimal text with prefix");
+Check(DeviceName.From("Usb/A") == DeviceName.From("USB/a") && DeviceName.From("Usb/A").GetHashCode() == DeviceName.From("usb/a").GetHashCode(),
+    "string ignoring case");
+Check(VendorId.From(0x0403).TryFormat(utf8, out int vendorLength) && utf8[..vendorLength].SequenceEqual("VID_0403"u8), "hex UTF-8");
+var device = new DeviceEnvelope(VendorId.From(0x10C4), Port.From(3), DeviceName.From("usb/x"), new Dictionary<VendorId, int> { [VendorId.From(1)] = 2 });
+string deviceJson = System.Text.Json.JsonSerializer.Serialize(device, SmokeJson.Default.DeviceEnvelope);
+Check(deviceJson == "{\"Vendor\":\"VID_10C4\",\"Port\":\"COM3\",\"Name\":\"usb/x\",\"Counts\":{\"VID_0001\":2}}", "text JSON wrote " + deviceJson);
+var deviceRead = System.Text.Json.JsonSerializer.Deserialize(deviceJson, SmokeJson.Default.DeviceEnvelope);
+Check(deviceRead is not null && deviceRead.Vendor == device.Vendor && deviceRead.Port == device.Port && deviceRead.Name == DeviceName.From("USB/X")
+    && deviceRead.Counts[VendorId.From(1)] == 2, "text JSON read");
+bool refused = false;
+try { System.Text.Json.JsonSerializer.Deserialize("{\"Vendor\":1027}", SmokeJson.Default.DeviceEnvelope); }
+catch (System.Text.Json.JsonException) { refused = true; }
+Check(refused, "text JSON refuses a number");
+
 if (failures.Count == 0)
 {
     Console.WriteLine("ok");
@@ -130,6 +148,23 @@ namespace YFex.Values.AotSmoke
         public static RawType RawType { get; } = RawType.Define<Opening>("smoke.opening", ValueKind.Date, RawType.SpanFormatter<Opening>());
     }
 
+    [JsonConverter(typeof(PrimitiveValueJsonConverter<VendorId, ushort>))]
+    [PrimitiveFormat(Prefix = "VID_", Style = PrimitiveTextStyle.Hex, Digits = 4)]
+    internal readonly partial struct VendorId : IPrimitiveValue<VendorId, ushort>, IUtf8SpanFormattable, IUtf8SpanParsable<VendorId>;
+
+    [JsonConverter(typeof(PrimitiveValueJsonConverter<Port, ushort>))]
+    [PrimitiveFormat(Prefix = "COM")]
+    internal readonly partial struct Port : IPrimitiveValue<Port, ushort>
+    {
+        static bool IPrimitiveValue<Port, ushort>.IsValid(ushort value) => value >= 1;
+    }
+
+    [JsonConverter(typeof(PrimitiveValueJsonConverter<DeviceName, string>))]
+    [PrimitiveFormat(IgnoreCase = true)]
+    internal readonly partial struct DeviceName : IPrimitiveValue<DeviceName, string>;
+
+    internal sealed record DeviceEnvelope(VendorId Vendor, Port Port, DeviceName Name, Dictionary<VendorId, int> Counts);
+
     internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -138,6 +173,7 @@ namespace YFex.Values.AotSmoke
     internal sealed record Envelope(CustomerId Customer, Sku Sku, OrderId Order, Weight Weight, Day Day, Dictionary<CustomerId, int> Counts);
 
     [JsonSerializable(typeof(Envelope))]
+    [JsonSerializable(typeof(DeviceEnvelope))]
     internal sealed partial class SmokeJson : JsonSerializerContext;
 
     internal static class Generic

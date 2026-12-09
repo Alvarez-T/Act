@@ -48,6 +48,12 @@ public interface IPrimitiveValue<TSelf, T> :
     static virtual T Normalize(T value) => value;
 
     /// <summary>
+    /// True when the type's text is its identity (<see cref="PrimitiveFormatAttribute"/>, ⚑VO20): <see cref="PrimitiveValueJsonConverter{TSelf, T}"/>
+    /// then writes and reads that text as a JSON string instead of a number. The generator writes it; default false.
+    /// </summary>
+    static virtual bool HasTextFormat => false;
+
+    /// <summary>
     /// Logs the formatted value from a stack buffer; a <see cref="SensitiveAttribute"/> type is written as omitted (⚑VO10).
     /// Generated types write <typeparamref name="T"/> itself; a hand-written <c>Write</c> on the type wins.
     /// </summary>

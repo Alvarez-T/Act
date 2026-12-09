@@ -5,7 +5,7 @@
 
 ## Now
 
-- next: VO-P5 — core [PrimitiveFormat] and PrimitiveTextStyle; the generator reads them for format, parse, string equality and JSON text
+- next: commit VO-P5; then the Devices move of ⚑VO19 (a request in the Devices plan)
 
 ## Goal
 
@@ -33,7 +33,7 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 | VO-P2 | committed 2026-12-09 | VO-P1, ⚑VO1, ⚑VO3, ⚑VO4, ⚑VO5, ⚑VO6, ⚑VO7, ⚑VO8, ⚑VO10 | `YFex.Values.Generator` (declaration, generated members, opt-ins of ⚑VO6, ⚑VO7, YFPV0001–YFPV0004), core `PrimitiveValueJsonConverter<TSelf, T>`; core references the generator | snapshot and diagnostic tests; generated and hand-written twins behave the same (equality, format, parse, log, JSON by reflection and source-generated); 0 B per `From` and format; Native AOT 0 IL warnings |
 | VO-P3 | committed 2026-12-09 | VO-P1, ⚑VO16 | `KeyId`, `InstallationId`, `Percentual` implement the marker; Vogen removed from `src/YFex/YFex.csproj` | their tests green; `Percentual` keeps its scale through `From`; core AOT smoke 0 IL warnings |
 | VO-P4 | committed 2026-12-09 | VO-P2, ⚑VO9, ⚑VO11, ⚑VO12, ⚑VO23 | `INewId<X>`, `ICanonicalValue<X>` and `IRawValue<X>` opt-ins, YFPV0005 | golden canonical bytes per backing type; raw round trip through `RawValue`; `New` with a fake `TimeProvider` |
-| VO-P5 | planned | VO-P2, ⚑VO20, ⚑VO21 | core `[PrimitiveFormat]` and `PrimitiveTextStyle`; the generator reads them for format, parse, string equality and JSON text | snapshot tests per style; prefix, hex digits and ignore-case round trip through format, parse and JSON; 0 B per format and parse |
+| VO-P5 | built 2026-12-09 | VO-P2, ⚑VO20, ⚑VO21 | core `[PrimitiveFormat]` and `PrimitiveTextStyle`; the generator reads them for format, parse, string equality and JSON text | snapshot tests per style; prefix, hex digits and ignore-case round trip through format, parse and JSON; 0 B per format and parse |
 
 ## Ecosystem fit
 

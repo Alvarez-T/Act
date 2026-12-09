@@ -41,4 +41,11 @@ internal static class Diagnostics
         "'{0}' lists IRawValue<{0}> {1}",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
         description: "The stored key of a raw type is written once by hand, so renaming the C# type never changes stored rule data; the generator writes ToRaw and TryFromRaw for the storage kind of the backing type (primitive values ⚑VO12).");
+
+    public static readonly DiagnosticDescriptor UnsupportedFormat = new(
+        "YFPV0006",
+        "A [PrimitiveFormat] option the primitive value cannot use",
+        "'{0}' has [PrimitiveFormat] {1}",
+        Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+        description: "Hex and Digits shape integers, IgnoreCase string equality; a prefix is printable ASCII whose last character the value's text cannot start with, so text without it never reads as another value; a hand-written implementer gets nothing from the attribute (primitive values ⚑VO20).");
 }

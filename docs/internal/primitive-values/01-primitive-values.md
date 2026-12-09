@@ -170,6 +170,35 @@ the members of each listed interface it knows from `T`, and reports an interface
 Never generated: `TypeConverter` (not trim-safe), implicit conversions from `T` (would skip `IsValid`), explicit casts
 (`Value` and `From` say it).
 
+### 5.1 Text format
+
+Core `[PrimitiveFormat(Prefix, Style, Digits, IgnoreCase)]` with `PrimitiveTextStyle.Default | Hex` (⚑VO20) shapes the text;
+the generator reads it, and writes `static bool IPrimitiveValue<X, T>.HasTextFormat => true`, so
+`PrimitiveValueJsonConverter` writes and reads the text as a JSON string instead of a number.
+
+```csharp
+[JsonConverter(typeof(PrimitiveValueJsonConverter<UsbVendorId, ushort>))]
+[PrimitiveFormat(Prefix = "VID_", Style = PrimitiveTextStyle.Hex, Digits = 4)]
+public readonly partial struct UsbVendorId : IPrimitiveValue<UsbVendorId, ushort>, IUtf8SpanFormattable, IUtf8SpanParsable<UsbVendorId>;
+
+UsbVendorId.From(0x0403).ToString();   // "VID_0403"; Parse reads "vid_403", "0403", "0x403"; JSON "VID_0403"
+```
+
+| Option | Backing types | Format | Parse |
+|---|---|---|---|
+| `Prefix` | all but bool | before the value; nothing for an empty value | optional, ASCII case ignored; only the prefix is refused |
+| `Style = Hex` | integers | upper-case digits; signed as two's complement | either case, optional `0x` |
+| `Digits` | integers | minimum digits, zero padded | any count |
+| `IgnoreCase` | string | — | — (equality, hash and order with `OrdinalIgnoreCase`; `Value` keeps its case) |
+| none | all but bool | the type's own text (its hand-written `TryFormat`, if any) | the type's own parse |
+
+- Numbers, Guid and dates trim white space before the prefix; strings are left to `Normalize`. A non-empty `format`
+  argument formats the value alone, without prefix or padding.
+- A prefix is printable ASCII, and its last character is not one the value's text can start with, so text without the
+  prefix never reads as another value. A string's `Value` and `MaxLength` exclude the prefix.
+- Canonical bytes, raw values and the YFex.Data column hold the value without prefix; the log writes the text when a
+  prefix, hex or digits shape it.
+
 ## 6. Diagnostics
 
 Prefix `YFPV` (the generator's own range, as `YFU` for unions; `YFV` is Validation's):
@@ -177,10 +206,13 @@ Prefix `YFPV` (the generator's own range, as `YFU` for unions; `YFV` is Validati
 - YFPV0001 error: the declaration is not `readonly partial struct`, or declares an instance field or primary constructor.
 - YFPV0002 error: `T` is not a supported backing type (§2).
 - YFPV0003 error: a listed interface `T` cannot support (`IComparable<X>` over a non-comparable `T`; `ICanonicalValue<X>`
-  over a string without `MaxLength`).
+  over a string without `MaxLength`, or over a string with `[PrimitiveFormat(IgnoreCase = true)]`: equal values, different bytes).
 - YFPV0004 warning: no `[JsonConverter]` on a public primitive value (it would serialize as `{}`).
 - YFPV0005 error: `IRawValue<X>` listed without a `RawType` property, or its `RawType.Define` names another storage kind
   than §5 gives `T`.
+- YFPV0006 error: a `[PrimitiveFormat]` option `T` cannot use (§5.1: `Hex` or `Digits` on a non-integer, `Digits` wider
+  than `T`, `IgnoreCase` on a non-string, the attribute on bool, a prefix that is not printable ASCII or ends with a
+  character the value's text starts with), or the attribute on a hand-written implementer.
 
 ## 7. What other generators see
 

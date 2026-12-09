@@ -17,6 +17,7 @@ internal static class PrimitiveParser
     private const string SensitiveAttribute = "YFex.Privacy.SensitiveAttribute";
     private const string JsonConverterAttribute = "System.Text.Json.Serialization.JsonConverterAttribute";
     private const string DebuggerDisplayAttribute = "System.Diagnostics.DebuggerDisplayAttribute";
+    private const string PrimitiveFormatAttribute = "YFex.PrimitiveFormatAttribute";
 
     private static readonly SymbolDisplayFormat s_typeFormat = SymbolDisplayFormat.FullyQualifiedFormat;
     private static readonly SymbolDisplayFormat s_shortFormat = SymbolDisplayFormat.MinimallyQualifiedFormat;
@@ -29,11 +30,13 @@ internal static class PrimitiveParser
     {
         var node = (TypeDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(node, cancellationToken) is not INamedTypeSymbol type) return null;
-        if (!node.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword))) return null;
         if (FindMarker(type) is not { } marker) return null;
+        var formatAttribute = type.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == PrimitiveFormatAttribute);
+        if (!node.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword))) return HandWritten(type, formatAttribute, cancellationToken);
         if (!ContributesMarker(node, context.SemanticModel, cancellationToken)) return null;
         if (!IsFirstContributingPart(type, node, context.SemanticModel.Compilation, cancellationToken)) return null;
-        if (type.GetMembers("Value").Any(m => m is IPropertySymbol { IsStatic: false } && !m.IsImplicitlyDeclared)) return null;
+        if (type.GetMembers("Value").Any(m => m is IPropertySymbol { IsStatic: false } && !m.IsImplicitlyDeclared))
+            return HandWritten(type, formatAttribute, cancellationToken);
 
         var diagnostics = new List<DiagnosticInfo>();
         var location = node.Identifier.GetLocation();
@@ -74,6 +77,7 @@ internal static class PrimitiveParser
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.UnsupportedOptIn, location, name,
                 "IComparable<" + name + ">", valueType.ToDisplayString(), NotImplemented("IComparable<" + valueType.ToDisplayString() + ">")));
         var operators = ReadOperators(type, valueType, location, diagnostics);
+        var format = formatAttribute is null ? null : ReadFormat(type, formatAttribute, kind, valueType.ToDisplayString(), location, diagnostics, cancellationToken);
 
         var hasMaxLength = kind == BackingKind.String && type.GetMembers("MaxLength").OfType<IFieldSymbol>()
             .Any(f => f.IsConst && f.Type.SpecialType == SpecialType.System_Int32);
@@ -81,6 +85,9 @@ internal static class PrimitiveParser
         if (isCanonical && kind == BackingKind.String && !hasMaxLength && !WritesCanonicalLength(type))
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.UnsupportedOptIn, location, name, "ICanonicalValue<" + name + ">", valueType.ToDisplayString(),
                 "declare 'public const int MaxLength' to bound MaxCanonicalLength"));
+        if (isCanonical && format is { IgnoreCase: true } && !type.GetMembers("TryWriteCanonical").Any())
+            diagnostics.Add(DiagnosticInfo.Create(Diagnostics.UnsupportedOptIn, location, name, "ICanonicalValue<" + name + ">", valueType.ToDisplayString(),
+                "[PrimitiveFormat(IgnoreCase = true)] makes values equal whose bytes differ; fold the case in Normalize instead"));
         var isRaw = Lists(type, "YFex.IRawValue`1", type);
         if (isRaw) CheckRawType(type, kind, valueType.ToDisplayString(), context.SemanticModel.Compilation, location, diagnostics, cancellationToken);
 
@@ -110,10 +117,88 @@ internal static class PrimitiveParser
             NewId: Lists(type, "YFex.INewId`1", type),
             Canonical: isCanonical,
             Raw: isRaw,
+            format,
             new EquatableArray<string>(UserMembers(type).ToArray()),
             HintName(type));
         return new ParseResult(model, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
     }
+
+    /// <summary>A hand-written implementer is left alone (⚑VO22); <c>[PrimitiveFormat]</c> on it would do nothing (YFPV0006).</summary>
+    private static ParseResult? HandWritten(INamedTypeSymbol type, AttributeData? formatAttribute, CancellationToken cancellationToken)
+    {
+        if (formatAttribute is null) return null;
+        var diagnostic = DiagnosticInfo.Create(Diagnostics.UnsupportedFormat, AttributeLocation(formatAttribute, cancellationToken), type.Name,
+            "but is hand-written (it declares its own Value, or is not partial), so the generator leaves it alone; implement HasTextFormat, TryFormat and TryParse yourself");
+        return new ParseResult(null, new EquatableArray<DiagnosticInfo>([diagnostic]));
+    }
+
+    private static Location? AttributeLocation(AttributeData attribute, CancellationToken cancellationToken)
+        => attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation();
+
+    /// <summary>
+    /// The options of <c>[PrimitiveFormat]</c> (⚑VO20), each checked against the backing type (YFPV0006): Hex and Digits for
+    /// integers, IgnoreCase for strings, nothing for bool, a printable ASCII prefix whose last character the value's text
+    /// cannot start with.
+    /// </summary>
+    private static TextFormatModel? ReadFormat(INamedTypeSymbol type, AttributeData attribute, BackingKind kind, string backing, Location fallback,
+        List<DiagnosticInfo> diagnostics, CancellationToken cancellationToken)
+    {
+        string prefix = "";
+        int style = 0, digits = 0;
+        bool ignoreCase = false;
+        foreach (var argument in attribute.NamedArguments)
+        {
+            switch (argument.Key)
+            {
+                case "Prefix": prefix = argument.Value.Value as string ?? ""; break;
+                case "Style": style = argument.Value.Value is int value ? value : 0; break;
+                case "Digits": digits = argument.Value.Value is int count ? count : 0; break;
+                case "IgnoreCase": ignoreCase = argument.Value.Value is true; break;
+            }
+        }
+        var location = AttributeLocation(attribute, cancellationToken) ?? fallback;
+        var before = diagnostics.Count;
+        void Refuse(string reason) => diagnostics.Add(DiagnosticInfo.Create(Diagnostics.UnsupportedFormat, location, type.Name, reason));
+
+        var isInteger = kind is not (BackingKind.Bool or BackingKind.Decimal or BackingKind.Guid or BackingKind.DateOnly or BackingKind.String);
+        if (kind == BackingKind.Bool) Refuse("but a bool value has no text to shape");
+        if (style is not (0 or 1)) Refuse("with an unknown Style (" + style + ")");
+        var hex = style == 1;
+        if (hex && !isInteger) Refuse("with Style = Hex, which needs an integer backing type; '" + backing + "' is not one");
+        if (digits != 0 && !isInteger) Refuse("with Digits, which pads integers; '" + backing + "' is not one");
+        else if (digits < 0 || isInteger && digits > MaxDigits(kind, hex))
+            Refuse("with Digits = " + digits + "; a '" + backing + "' needs 1 to " + MaxDigits(kind, hex) + (hex ? " hex" : "") + " digits (0 for no padding)");
+        if (ignoreCase && kind != BackingKind.String) Refuse("with IgnoreCase, which applies to string values; prefix and hex digits already parse in any case");
+        if (attribute.NamedArguments.Any(a => a.Key == "Prefix"))
+        {
+            if (prefix.Length == 0) Refuse("with an empty Prefix; leave it out instead");
+            else if (prefix.Any(c => c < '!' || c > '~')) Refuse("with Prefix \"" + prefix + "\", which must be printable ASCII without spaces");
+            else if (StartsValueText(prefix[prefix.Length - 1], kind, hex))
+                Refuse("with Prefix \"" + prefix + "\", whose last character '" + prefix[prefix.Length - 1] + "' can start the value's text, so text without the prefix would read as another value");
+        }
+        return diagnostics.Count > before ? null : new TextFormatModel(prefix, hex, digits, ignoreCase);
+    }
+
+    /// <summary>The widest invariant text of an integer in the style, without sign.</summary>
+    private static int MaxDigits(BackingKind kind, bool hex) => kind switch
+    {
+        BackingKind.Byte or BackingKind.SByte => hex ? 2 : 3,
+        BackingKind.Int16 or BackingKind.UInt16 => hex ? 4 : 5,
+        BackingKind.Int32 or BackingKind.UInt32 => hex ? 8 : 10,
+        BackingKind.Int64 => hex ? 16 : 19,
+        _ => hex ? 16 : 20,
+    };
+
+    private static bool StartsValueText(char c, BackingKind kind, bool hex) => kind switch
+    {
+        BackingKind.String or BackingKind.Bool => false,
+        BackingKind.Guid => IsHexDigit(c) || c is '{' or '(',
+        _ when hex => IsHexDigit(c),
+        BackingKind.Decimal => c is >= '0' and <= '9' or '+' or '-' or '.',
+        _ => c is >= '0' and <= '9' or '+' or '-',
+    };
+
+    private static bool IsHexDigit(char c) => c is >= '0' and <= '9' or >= 'A' and <= 'F' or >= 'a' and <= 'f';
 
     /// <summary>The marker the type implements as itself: <c>YFex.IPrimitiveValue&lt;Type, T&gt;</c>.</summary>
     private static INamedTypeSymbol? FindMarker(INamedTypeSymbol type)
