@@ -1,5 +1,9 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-09 · VO-P5 · committed
+
+- Commits: YFex c207dc8
+
 ## 2026-12-09 · VO-P5 · built
 
 - Built: core PrimitiveFormatAttribute (Prefix, Style, Digits, IgnoreCase) and PrimitiveTextStyle (Default, Hex) in src/YFex/Values; IPrimitiveValue static virtual HasTextFormat (default false); PrimitiveValueJsonConverter writes and reads the text as a JSON string when HasTextFormat (stack buffer of 128 chars, longer text through a string); YFex.Values.Generator reads the attribute for format, parse (UTF-16 and UTF-8), string equality, hash and order, the log, and writes HasTextFormat; YFPV0006 (AnalyzerReleases.Unshipped.md); YFPV0003 for ICanonicalValue with IgnoreCase; 01 §5.1 and §6 written; YFex.Values.AotSmoke extended
