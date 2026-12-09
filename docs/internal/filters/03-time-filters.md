@@ -242,35 +242,56 @@ lastCursor = changes.Cursor;          // the result carries the next cursor
 Uses: offline sync, a live list catching up after a reconnect, a scheduled alert that sends "new since the last run"
 (06 §6). The survey of every change position in YFex is done in the change-feeds design (its 01): the position is a core `ChangeCursor` (commit-ordered, with an epoch, `Reset` when too old) and rows that leave the filter come back as key-only tombstones; `(instant, tie-break id)` is not offered, because it skips rows committed late with an earlier stamp. ⚑FL31 records the choice (requested by change-feeds ⚑CF4). Later phase.
 
-## 6. Union fields: `DateFilter` and `InstantFilter` (⚑FL11)
+## 6. Union fields: `DateFilter` and `InstantFilter` (⚑FL11, ⚑FL119–FL122)
 
 A date field usually accepts a fixed range **or** a relative period **or** an aging band. One parameter, several kinds:
-a union. Filters are matched per row, but a union is **resolved once per query** into a plain `ValueRange` or `RangeSet`,
-so the per-row path never touches the union.
+a union. Filters are matched per row, but a union is **resolved once per query** into plain ranges (or a window read in
+the zone), so the per-row path never touches the union **(built: FL-P2 step 6b, core `Filters/DateFilter.cs`,
+`ResolvedInstants.cs`; text, hash and `IContextualFilter` come in step 7)**.
 
 ```csharp
 /// <summary>A date field: a fixed range, a period counted from today, or an aging band.</summary>
 public readonly partial struct DateFilter : IFilterUnion<ValueRange<DateOnly>, Period, Aging>   // default: NoFilter
 {
     public ResolvedDays Resolve(in CalendarNow now);            // the calendar-and-now pair (⚑FL99, time T-P6); days and ValidUntil (⚑FL112)
-    public DateFilter Shift(int periods);                     // a range shifts by its own length; a period by whole periods (⚑FL109)
+    public DateFilter Shift(int periods);                     // ⚑FL121, below
     public static implicit operator DateFilter(DateOnly day);  // union conversions do not chain through ValueRange
+}
+
+public readonly partial struct InstantFilter : IFilterUnion<ValueRange<DateTimeOffset>, Period, TimeWindow, WeekdaySet>
+{
+    public ResolvedInstants Resolve(in CalendarNow now);        // ⚑FL119 (ChangedSince joins in FL-P9)
+}
+
+public readonly record struct ResolvedInstants : IFilter<DateTimeOffset>
+{
+    public bool Matches(in DateTimeOffset instant);           // 0 B, never throws
+    public DateTimeOffset ValidUntil { get; }                 // a period: the next midnight; else MaxValue
+    public FilterTerm ToTerm();                               // ranges, or FilterTerm.Local (⚑FL120)
 }
 // the union generator writes storage, constructors, TryGetValue, equality and the JSON classifier;
 // core writes Resolve, Shift, text and hash by hand (FL-P4's filter generator does it for app unions)
-
-// InstantFilter: NoFilter | ValueRange<DateTimeOffset> | Period (resolved to instants) | TimeWindow | WeekdaySet
-// (ChangedSince joins in FL-P9)
 ```
 ```csharp
 new SalesSearch(Date: Period.ThisMonth);
 new SalesSearch(Date: ValueRange.Between(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)));
 new SalesSearch(Date: Aging.OlderThan(90));
+new SalesSearch(At: TimeWindow.Between(new TimeOnly(22, 0), new TimeOnly(6, 0)));
 
-// handler: one line, whatever the user picked
-sales = sales.Where(q.Date, s => s.Date, calendar);
+// handler: one line, whatever the user picked (⚑FL122; DateOnly, DateTimeOffset and their nullable forms)
+sales = sales.Where(q.Date, s => s.Date, now).Where(q.At, s => s.At, now);
 ```
 
+- **Resolution.** A fixed range resolves to itself, valid for ever; a period or an aging from the place's today, valid
+  until its next midnight. On an instant field a period gives its instants in the zone; a `TimeWindow` or `WeekdaySet`
+  cannot become ranges (it repeats every day and its UTC time moves with daylight saving), so `ResolvedInstants` reads
+  each instant's local time or day in the zone (⚑FL119). A window or weekday set that leaves no time out needs no zone.
+- **Term** of a window or weekdays on an instant field: `FilterTerm.Local(ZoneId, LocalPart, Term)`, the zone's IANA id
+  (a Windows id is converted) and the filter's own term (⚑FL120, 05 §1).
+- **Shift** (⚑FL121): a range with both ends by its own length in days (1–31 January by -1 is 1–31 December, 10–20
+  March by -1 is 27 February–9 March); a period by whole periods, each resolved to its own days (⚑FL109); an open-ended
+  range, an `Aging` and no filter stay. A range picked by hand that covers a whole month still shifts by days: compare
+  by months with a `Period` (FL-Q37).
 - **Core ships `DateFilter` and `InstantFilter`** as generated unions (⚑FL11, ⚑FL70), dates being everywhere.
 - **Apps declare their own unions** (⚑FL11, 03 §6.1).
 - **JSON of a union** is untagged: the case is picked from the JSON shape each filter type declares (⚑FL101, unions

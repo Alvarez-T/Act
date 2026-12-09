@@ -93,6 +93,15 @@ public closed record FilterTerm(bool AcceptsEmpty)
         }
     }
 
+    /// <summary>
+    /// Instants whose local time of day or day of the week, read in the zone <paramref name="ZoneId"/> (IANA), passes
+    /// <paramref name="Term"/> (⚑FL120, 03 §4): an <c>InstantFilter</c> holding a <c>TimeWindow</c> or a <c>WeekdaySet</c>.
+    /// <paramref name="Term"/> is that filter's own term (a <see cref="Range"/> or <see cref="AnyOf"/> of <see cref="TimeOnly"/>,
+    /// an <see cref="In"/> of <see cref="DayOfWeek"/>) with <c>AcceptsEmpty</c> false: the empties bit is this term's. A
+    /// projection without zone conversion (SQLite) reports it as not accepted, a leftover (05 §6).
+    /// </summary>
+    public sealed record Local(string ZoneId, LocalPart Part, FilterTerm Term, bool AcceptsEmpty) : FilterTerm(AcceptsEmpty);
+
     // Terms are immutable: the four fixed ones are shared instead of allocated per call.
     internal static readonly All Unrestricted = new(true);
     internal static readonly All NotEmpty = new(false);

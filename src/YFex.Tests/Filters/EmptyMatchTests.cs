@@ -226,6 +226,7 @@ public class EmptyMatchTests
             FilterTerm.In => "in",
             FilterTerm.Text => "text",
             FilterTerm.AnyOf => "any of",
+            FilterTerm.Local => "local",
         };
         Assert.Equal("all", Kind(EmptyMatch.Any.ToTerm()));
         Assert.Equal("nothing", Kind(EmptyMatch.Nothing.ToTerm()));

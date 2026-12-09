@@ -1,0 +1,118 @@
+namespace YFex.Filters;
+
+/// <summary>
+/// What an <see cref="InstantFilter"/> means in a place at an instant, and until when that holds (filters ⚑FL119): instant
+/// ranges (a fixed range, a period's instants), or a <see cref="TimeWindow"/> or <see cref="WeekdaySet"/> read in the place's
+/// zone. A window repeats every day and its UTC time moves with daylight saving, so it cannot become a list of ranges: each
+/// instant is read as local time in the zone, then tested. Matches without boxing or allocating.
+/// </summary>
+/// <example><code>
+/// var at = q.At.Resolve(CalendarNow.ForDisplay(store, time));
+/// sales.Where(s =&gt; at.Matches(s.At));                       // "this month", "22:00..06:00", "weekend" alike
+/// if (time.GetUtcNow() &gt;= at.ValidUntil) at = …;           // today rolled over: resolve again
+/// </code></example>
+public readonly record struct ResolvedInstants : IFilter<DateTimeOffset>
+{
+    private const byte InstantsKind = 0;
+    private const byte TimeOfDayKind = 1;
+    private const byte DayOfWeekKind = 2;
+
+    private readonly RangeSet<DateTimeOffset> _instants;
+    private readonly TimeWindow _window;
+    private readonly WeekdaySet _days;
+    private readonly TimeZoneInfo? _zone;
+    private readonly byte _kind;
+
+    private ResolvedInstants(RangeSet<DateTimeOffset> instants, TimeWindow window, WeekdaySet days, TimeZoneInfo? zone,
+        byte kind, DateTimeOffset validUntil)
+    {
+        _instants = instants;
+        _window = window;
+        _days = days;
+        _zone = zone;
+        _kind = kind;
+        ValidUntil = validUntil;
+    }
+
+    internal static ResolvedInstants Ranges(RangeSet<DateTimeOffset> instants, DateTimeOffset validUntil)
+        => new(instants, default, default, null, InstantsKind, validUntil);
+
+    internal static ResolvedInstants InZone(TimeWindow window, TimeZoneInfo zone)
+        => new(default, window, default, zone, TimeOfDayKind, DateTimeOffset.MaxValue);
+
+    internal static ResolvedInstants InZone(WeekdaySet days, TimeZoneInfo zone)
+        => new(default, default, days, zone, DayOfWeekKind, DateTimeOffset.MaxValue);
+
+    /// <summary>
+    /// The first instant of tomorrow in the place's zone for a period: until then the filter resolves the same; caches and
+    /// live lists resolve again from it. <see cref="DateTimeOffset.MaxValue"/> otherwise: a fixed range, a window or weekdays
+    /// mean the same every day.
+    /// </summary>
+    public DateTimeOffset ValidUntil { get; }
+
+    /// <summary>No filter: every instant and every empty field passes.</summary>
+    public bool IsUnrestricted => _kind switch
+    {
+        TimeOfDayKind => _window.IsUnrestricted,
+        DayOfWeekKind => _days.IsUnrestricted,
+        _ => _instants.IsUnrestricted,
+    };
+
+    /// <summary>No instant and no empty field passes.</summary>
+    public bool AllowsNothing => _kind switch
+    {
+        TimeOfDayKind => _window.AllowsNothing,
+        DayOfWeekKind => _days.AllowsNothing,
+        _ => _instants.AllowsNothing,
+    };
+
+    /// <summary>An empty field passes.</summary>
+    public bool AcceptsEmpty => _kind switch
+    {
+        TimeOfDayKind => _window.AcceptsEmpty,
+        DayOfWeekKind => _days.AcceptsEmpty,
+        _ => _instants.AcceptsEmpty,
+    };
+
+    /// <summary>Whether <paramref name="instant"/> passes, read in the place's zone for a window or weekdays. Never boxes, allocates or throws.</summary>
+    public bool Matches(in DateTimeOffset instant) => _kind switch
+    {
+        TimeOfDayKind => _window.Matches(new TimeOnly((LocalTicks(instant) % TimeSpan.TicksPerDay + TimeSpan.TicksPerDay) % TimeSpan.TicksPerDay)),
+        DayOfWeekKind => _days.Matches((DayOfWeek)(int)((LocalDay(instant) % 7 + 8) % 7)),
+        _ => _instants.Matches(instant),
+    };
+
+    /// <summary>
+    /// The untyped twin: the ranges' term, or <see cref="FilterTerm.Local"/> with the zone's IANA id and the window's or
+    /// weekdays' own term (⚑FL120); a window or weekday set with no restriction on the time needs no zone and gives
+    /// <see cref="FilterTerm.All"/> or <see cref="FilterTerm.Nothing"/>.
+    /// </summary>
+    public FilterTerm ToTerm()
+    {
+        switch (_kind)
+        {
+            case TimeOfDayKind:
+                if (!_window.HasWindow) return _window.ToTerm();
+                return new FilterTerm.Local(IanaId(_zone!), LocalPart.TimeOfDay, _window.WithoutEmpty().ToTerm(), _window.AcceptsEmpty);
+            case DayOfWeekKind:
+                if (_days.Count is 0 or 7) return _days.ToTerm();
+                return new FilterTerm.Local(IanaId(_zone!), LocalPart.DayOfWeek, (_days & Filter.NotEmpty).ToTerm(), _days.AcceptsEmpty);
+            default:
+                return _instants.ToTerm();
+        }
+    }
+
+    // The local clock as ticks from 0001-01-01 00:00 (a Monday). Not DateTimeOffset.ToOffset: near MinValue or MaxValue (an
+    // unset field) the local time leaves DateTime's range and it throws, while Matches never throws.
+    private long LocalTicks(in DateTimeOffset instant) => instant.UtcTicks + _zone!.GetUtcOffset(instant).Ticks;
+
+    // The local day number, rounded down, so a local time before 0001-01-01 falls on day -1 (a Sunday).
+    private long LocalDay(in DateTimeOffset instant)
+    {
+        var ticks = LocalTicks(instant);
+        return ticks >= 0 ? ticks / TimeSpan.TicksPerDay : (ticks + 1) / TimeSpan.TicksPerDay - 1;
+    }
+
+    private static string IanaId(TimeZoneInfo zone)
+        => zone.HasIanaId ? zone.Id : TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var iana) ? iana : zone.Id;
+}

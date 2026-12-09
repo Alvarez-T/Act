@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using YFex.Time;
 
 namespace YFex.Filters;
 
@@ -61,6 +62,30 @@ public static class FilterEnumerable
                 }
             }
         }
+
+        /// <summary>
+        /// The rows whose date <paramref name="field"/> <paramref name="filter"/> passes, resolved once with
+        /// <paramref name="now"/>'s calendar (⚑FL122): "this month" means the place's month at that instant.
+        /// </summary>
+        /// <exception cref="NotSupportedException">The rows are an <see cref="IQueryable{T}"/> (see the first overload).</exception>
+        public IEnumerable<TRow> Where(DateFilter filter, Func<TRow, DateOnly> field, in CalendarNow now)
+            => rows.Where(filter.Resolve(now).Days, field);
+
+        /// <inheritdoc cref="Where(IEnumerable{TRow}, DateFilter, Func{TRow, DateOnly}, in CalendarNow)"/>
+        public IEnumerable<TRow> Where(DateFilter filter, Func<TRow, DateOnly?> field, in CalendarNow now)
+            => rows.Where(filter.Resolve(now).Days, field);
+
+        /// <summary>
+        /// The rows whose instant <paramref name="field"/> <paramref name="filter"/> passes, resolved once with
+        /// <paramref name="now"/>'s calendar (⚑FL122): a time window or weekdays are read in the place's zone.
+        /// </summary>
+        /// <exception cref="NotSupportedException">The rows are an <see cref="IQueryable{T}"/> (see the first overload).</exception>
+        public IEnumerable<TRow> Where(InstantFilter filter, Func<TRow, DateTimeOffset> field, in CalendarNow now)
+            => rows.Where(filter.Resolve(now), field);
+
+        /// <inheritdoc cref="Where(IEnumerable{TRow}, InstantFilter, Func{TRow, DateTimeOffset}, in CalendarNow)"/>
+        public IEnumerable<TRow> Where(InstantFilter filter, Func<TRow, DateTimeOffset?> field, in CalendarNow now)
+            => rows.Where(filter.Resolve(now), field);
     }
 
     // A query source filtered here would be read whole: the IQueryable overloads belong to the SQL bridge (FL-P3).

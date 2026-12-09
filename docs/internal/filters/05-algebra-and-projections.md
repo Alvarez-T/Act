@@ -17,7 +17,7 @@ Projections that need another library live in that library (core holds types, li
   Only resolved filters match, so `Matches` never sees "me".
 - **`FilterTerm`** (core, passive data) is the untyped twin of a resolved filter, as `RawValue` is of a typed value: a small
   closed set of term kinds (`Range`, `In` (values distinct, in `RawValue` order, with `Negated`), `Text` (mode, fold, the text in its fold's form, `Negated`), `Flags`, `Contains` for list fields, `Prefix` for paths, `Exists` with
-  nested terms, `AnyOf` (the bands of a `RangeSet<T>` as `Range` terms, two or more, sorted and disjoint, ⚑FL100), `All`, `Nothing`), each with the empties bit, so presence needs no kind of its own (`EmptyMatch.Empty` is
+  nested terms, `AnyOf` (the bands of a `RangeSet<T>` as `Range` terms, two or more, sorted and disjoint, ⚑FL100), `Local` (an instant's local time of day or weekday in a named zone, ⚑FL120), `All`, `Nothing`), each with the empties bit, so presence needs no kind of its own (`EmptyMatch.Empty` is
   `Nothing(AcceptsEmpty: true)`, `NotEmpty` is `All(false)`), values as `RawValue` (app types take part through `IRawValue<T>`, no type
   list anywhere). Every projection is written **once per term kind** instead of once per filter type and `T`; a
   dataset defined in JSON over a `[Readable]` row can match without knowing the CLR types.
@@ -75,7 +75,8 @@ only within the `ValidUntil` of their resolution.
 `Matches(in T)` on the type; `Matches(T?)` extension for nullable struct fields (core `FilterMatching`; no value or an empty value object answers by the empties bit); `rows.Where(filter, selector)` on
 `IEnumerable<TRow>` (core `FilterEnumerable`, built in FL-P1: an empty field, `null`, `""` or an empty value object, passes
 by the empties bit; a nullable struct field has its own overload; no filter returns the rows unchanged; an `IQueryable<TRow>`
-throws `NotSupportedException`, since it would be read whole, until FL-P3 adds the query overloads); the
+throws `NotSupportedException`, since it would be read whole, until FL-P3 adds the query overloads);
+`rows.Where(q.Date, s => s.Date, now)` for `DateFilter` and `InstantFilter`, resolved once with `in CalendarNow` (⚑FL122); the
 generated `Matches(in TRow)` of a filter record (04 §6). One closure per query, none per row; no boxing; no allocation.
 Allocation tests in FL-P1 prove it (07).
 
