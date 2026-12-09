@@ -48,6 +48,9 @@ internal sealed record ContainerModel(string Keyword, string Name);
 /// <param name="HasMaxLength">A string-backed type declares <c>const int MaxLength</c>: <c>From</c> checks it.</param>
 /// <param name="ValueUtf8Format">The backing type formats UTF-8 itself.</param>
 /// <param name="ValueUtf8Parse">The backing type parses UTF-8 itself.</param>
+/// <param name="NewId">The declaration lists <c>INewId&lt;X&gt;</c>: Guid types get <c>New</c> (⚑VO9).</param>
+/// <param name="Canonical">The declaration lists <c>ICanonicalValue&lt;X&gt;</c> (⚑VO11).</param>
+/// <param name="Raw">The declaration lists <c>IRawValue&lt;X&gt;</c> and writes its <c>RawType</c> (⚑VO12).</param>
 internal sealed record PrimitiveModel(
     string Namespace,
     EquatableArray<ContainerModel> Containers,
@@ -65,6 +68,9 @@ internal sealed record PrimitiveModel(
     bool ValueUtf8Format,
     bool ValueUtf8Parse,
     bool HasDebuggerDisplay,
+    bool NewId,
+    bool Canonical,
+    bool Raw,
     EquatableArray<string> UserMembers,
     string HintName)
 {
@@ -100,6 +106,7 @@ internal sealed record DiagnosticInfo(string Id, string FilePath, TextSpan Span,
             "YFPV0001" => Diagnostics.NotReadonlyPartialStruct,
             "YFPV0002" => Diagnostics.UnsupportedBackingType,
             "YFPV0003" => Diagnostics.UnsupportedOptIn,
+            "YFPV0005" => Diagnostics.MissingRawType,
             _ => Diagnostics.MissingJsonConverter,
         };
         var tree = FilePath.Length == 0 ? null : compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath == FilePath);

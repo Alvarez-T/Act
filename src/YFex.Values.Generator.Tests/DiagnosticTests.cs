@@ -1,6 +1,6 @@
 namespace YFex.Values.Generator.Tests;
 
-/// <summary>YFPV0001–YFPV0004 (primitive values 01 §6) and the hand-written implementers the generator leaves alone (⚑VO22).</summary>
+/// <summary>YFPV0001–YFPV0005 (primitive values 01 §6) and the hand-written implementers the generator leaves alone (⚑VO22).</summary>
 public sealed class DiagnosticTests
 {
     private const string Usings = """
@@ -8,6 +8,7 @@ public sealed class DiagnosticTests
         using System.Numerics;
         using System.Text.Json.Serialization;
         using YFex;
+        using YFex.Canonical;
         namespace Shop;
         """;
 
@@ -48,6 +49,79 @@ public sealed class DiagnosticTests
         var run = Run("internal readonly partial struct Code : IPrimitiveValue<Code, string>, " + listed + ";");
         run.Ids().Should().Contain("YFPV0003");
         run.Messages("YFPV0003").Should().Contain(m => m.Contains(needed));
+    }
+
+    [Fact]
+    public void YFPV0003_canonical_bytes_of_a_string_need_MaxLength()
+    {
+        var run = Run("internal readonly partial struct Code : IPrimitiveValue<Code, string>, ICanonicalValue<Code>;");
+        run.Ids().Should().Equal("YFPV0003");
+        run.Messages("YFPV0003").Single().Should().Contain("MaxLength");
+        run.Sources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void YFPV0005_raw_value_without_RawType()
+    {
+        var run = Run("internal readonly partial struct Code : IPrimitiveValue<Code, int>, IRawValue<Code>;");
+        run.Ids().Should().Equal("YFPV0005");
+        run.Messages("YFPV0005").Single().Should().Contain("declares no RawType").And.Contain("ValueKind.Int64");
+        run.Sources.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("int", "Int32", "Int64")]
+    [InlineData("ulong", "Int64", "Decimal")]
+    [InlineData("string", "Guid", "Text")]
+    [InlineData("DateOnly", "DateTime", "Date")]
+    public void YFPV0005_raw_value_with_another_storage_kind(string backing, string written, string needed)
+    {
+        var run = Run("internal readonly partial struct Code : IPrimitiveValue<Code, " + backing + ">, IRawValue<Code> "
+            + "{ public static RawType RawType { get; } = RawType.Define<Code>(\"code\", ValueKind." + written + "); }");
+        run.Ids().Should().Equal("YFPV0005");
+        run.Messages("YFPV0005").Single().Should().Contain("ValueKind." + written).And.Contain("stored as ValueKind." + needed);
+    }
+
+    [Fact]
+    public void A_non_Guid_new_id_writes_New_itself()
+    {
+        var run = Run("""
+            internal readonly partial struct EventKey : IPrimitiveValue<EventKey, long>, INewId<EventKey>
+            {
+                public static EventKey New(TimeProvider? time = null) => From((time ?? TimeProvider.System).GetUtcNow().ToUnixTimeMilliseconds() << 22);
+            }
+            """);
+        run.GeneratorDiagnostics.Should().BeEmpty();
+        run.CompileProblems.Should().BeEmpty();
+        run.Sources.Values.Single().Should().NotContain("CreateVersion7");
+    }
+
+    [Fact]
+    public void A_non_Guid_new_id_without_New_is_a_compile_error()
+    {
+        var run = Run("internal readonly partial struct EventKey : IPrimitiveValue<EventKey, long>, INewId<EventKey>;");
+        run.GeneratorDiagnostics.Should().BeEmpty();
+        run.CompileProblems.Should().Contain(d => d.Id == "CS0535");
+    }
+
+    [Fact]
+    public void Members_written_by_hand_replace_the_opt_in_members()
+    {
+        var run = Run("""
+            internal readonly partial struct OrderId : IPrimitiveValue<OrderId, Guid>, INewId<OrderId>, ICanonicalValue<OrderId>, IRawValue<OrderId>
+            {
+                public static RawType RawType { get; } = RawType.Define<OrderId>("order-id-by-hand", ValueKind.Guid);
+                public static OrderId New(TimeProvider? time = null) => From(Guid.NewGuid());
+                public static int MaxCanonicalLength => 16;
+                public static bool TryWriteCanonical(in OrderId value, Span<byte> destination, out int written) => value.Value.TryWriteBytes(destination, false, out written);
+                public RawValue ToRaw() => RawValue.Typed(RawType, Value);
+                public static bool TryFromRaw(in RawValue raw, out OrderId value) { var ok = raw.TryRead(RawType, out Guid g); value = From(g); return ok; }
+            }
+            """);
+        run.GeneratorDiagnostics.Should().BeEmpty();
+        run.CompileProblems.Should().BeEmpty();
+        var source = run.Sources.Values.Single();
+        source.Should().NotContain("CreateVersion7").And.NotContain("TryWriteCanonical").And.NotContain("ToRaw");
     }
 
     [Fact]
@@ -125,10 +199,25 @@ public sealed class DiagnosticTests
         var types = new[] { "bool", "byte", "sbyte", "short", "ushort", "int", "uint", "long", "ulong", "decimal", "Guid", "DateOnly", "string" };
         var source = string.Join("\n", types.Select((t, i) =>
             "internal readonly partial struct V" + i + " : IPrimitiveValue<V" + i + ", " + t + ">, IComparable<V" + i + ">, IValueObject, IUtf8SpanFormattable, IUtf8SpanParsable<V" + i + ">;"));
+        source += "\n" + string.Join("\n", types.Select((t, i) =>
+            "internal readonly partial struct W" + i + " : IPrimitiveValue<W" + i + ", " + t + ">, IValueObject, ICanonicalValue<W" + i + ">, IRawValue<W" + i + ">"
+            + (t == "string" ? "{ public const int MaxLength = 8; " : "{ ")
+            + "public static RawType RawType { get; } = RawType.Define<W" + i + ">(\"w" + i + "\", ValueKind." + Storage(t) + "); }"));
+        source += "\ninternal readonly partial struct N : IPrimitiveValue<N, Guid>, INewId<N>;";
         source += "\ninternal readonly partial struct Tagged<TTag> : IPrimitiveValue<Tagged<TTag>, long>, IComparable<Tagged<TTag>>;";
         var run = Run(source);
         run.GeneratorDiagnostics.Should().BeEmpty();
         run.CompileProblems.Should().BeEmpty();
-        run.Sources.Should().HaveCount(types.Length + 1);
+        run.Sources.Should().HaveCount(2 * types.Length + 2);
     }
+
+    private static string Storage(string backing) => backing switch
+    {
+        "bool" => "Bool",
+        "ulong" or "decimal" => "Decimal",
+        "Guid" => "Guid",
+        "DateOnly" => "Date",
+        "string" => "Text",
+        _ => "Int64",
+    };
 }

@@ -72,8 +72,17 @@ internal static class PrimitiveParser
         var isComparable = Lists(type, "System.IComparable`1", type);
         if (isComparable && !Implements(valueType, "System.IComparable`1", valueType))
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.UnsupportedOptIn, location, name,
-                "IComparable<" + name + ">", valueType.ToDisplayString(), "IComparable<" + valueType.ToDisplayString() + ">"));
+                "IComparable<" + name + ">", valueType.ToDisplayString(), NotImplemented("IComparable<" + valueType.ToDisplayString() + ">")));
         var operators = ReadOperators(type, valueType, location, diagnostics);
+
+        var hasMaxLength = kind == BackingKind.String && type.GetMembers("MaxLength").OfType<IFieldSymbol>()
+            .Any(f => f.IsConst && f.Type.SpecialType == SpecialType.System_Int32);
+        var isCanonical = Lists(type, "YFex.Canonical.ICanonicalValue`1", type);
+        if (isCanonical && kind == BackingKind.String && !hasMaxLength && !WritesCanonicalLength(type))
+            diagnostics.Add(DiagnosticInfo.Create(Diagnostics.UnsupportedOptIn, location, name, "ICanonicalValue<" + name + ">", valueType.ToDisplayString(),
+                "declare 'public const int MaxLength' to bound MaxCanonicalLength"));
+        var isRaw = Lists(type, "YFex.IRawValue`1", type);
+        if (isRaw) CheckRawType(type, kind, valueType.ToDisplayString(), context.SemanticModel.Compilation, location, diagnostics, cancellationToken);
 
         if (IsPublic(type) && !HasAttribute(type, JsonConverterAttribute))
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.MissingJsonConverter, location, name, valueType.ToDisplayString(s_shortFormat)));
@@ -94,11 +103,13 @@ internal static class PrimitiveParser
             Utf8Parse: Lists(type, "System.IUtf8SpanParsable`1", type),
             operators,
             Sensitive: HasAttribute(type, SensitiveAttribute),
-            HasMaxLength: kind == BackingKind.String && type.GetMembers("MaxLength").OfType<IFieldSymbol>()
-                .Any(f => f.IsConst && f.Type.SpecialType == SpecialType.System_Int32),
+            HasMaxLength: hasMaxLength,
             ValueUtf8Format: valueType.AllInterfaces.Any(i => i.ToDisplayString() == "System.IUtf8SpanFormattable"),
             ValueUtf8Parse: Implements(valueType, "System.IUtf8SpanParsable`1", valueType),
             HasDebuggerDisplay: HasAttribute(type, DebuggerDisplayAttribute),
+            NewId: Lists(type, "YFex.INewId`1", type),
+            Canonical: isCanonical,
+            Raw: isRaw,
             new EquatableArray<string>(UserMembers(type).ToArray()),
             HintName(type));
         return new ParseResult(model, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
@@ -140,6 +151,52 @@ internal static class PrimitiveParser
         },
     };
 
+    private static string NotImplemented(string needed) => "it does not implement '" + needed + "'";
+
+    private static bool WritesCanonicalLength(INamedTypeSymbol type)
+        => type.GetMembers().OfType<IPropertySymbol>().Any(p => p.IsStatic && p.Name.EndsWith("MaxCanonicalLength"));
+
+    /// <summary>The <c>ValueKind</c> member name a backing type is stored as in a <c>RawValue</c> (⚑VO12, primitive values log VO-P4).</summary>
+    public static string RawStorage(BackingKind kind) => kind switch
+    {
+        BackingKind.Bool => "Bool",
+        BackingKind.UInt64 or BackingKind.Decimal => "Decimal",
+        BackingKind.Guid => "Guid",
+        BackingKind.DateOnly => "Date",
+        BackingKind.String => "Text",
+        _ => "Int64",
+    };
+
+    /// <summary>
+    /// YFPV0005: an <c>IRawValue&lt;X&gt;</c> declaration writes <c>public static RawType RawType { get; } = RawType.Define&lt;X&gt;("key", ValueKind.K)</c>,
+    /// with the storage kind the generated <c>ToRaw</c> uses (otherwise <c>RawValue.Typed</c> throws on first use).
+    /// </summary>
+    private static void CheckRawType(INamedTypeSymbol type, BackingKind kind, string backing, Compilation compilation, Location location,
+        List<DiagnosticInfo> diagnostics, CancellationToken cancellationToken)
+    {
+        var storage = RawStorage(kind);
+        var expected = "'public static RawType RawType { get; } = RawType.Define<" + type.Name + ">(\"<stored key>\", ValueKind." + storage + ")'";
+        var property = type.GetMembers().OfType<IPropertySymbol>()
+            .FirstOrDefault(p => p.IsStatic && (p.Name == "RawType" || p.Name.EndsWith(".RawType")) && p.Type.ToDisplayString() == "YFex.RawType");
+        if (property is null)
+        {
+            diagnostics.Add(DiagnosticInfo.Create(Diagnostics.MissingRawType, location, type.Name, "but declares no RawType; add " + expected));
+            return;
+        }
+        foreach (var reference in property.DeclaringSyntaxReferences)
+        {
+            var syntax = reference.GetSyntax(cancellationToken);
+            var model = compilation.GetSemanticModel(syntax.SyntaxTree);
+            foreach (var access in syntax.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+            {
+                if (model.GetSymbolInfo(access, cancellationToken).Symbol is not IFieldSymbol { ContainingType: { } enumType } field
+                    || enumType.ToDisplayString() != "YFex.ValueKind" || field.Name == storage) continue;
+                diagnostics.Add(DiagnosticInfo.Create(Diagnostics.MissingRawType, access.GetLocation(), type.Name,
+                    "with storage ValueKind." + field.Name + ", but a '" + backing + "' value is stored as ValueKind." + storage + "; write " + expected));
+            }
+        }
+    }
+
     /// <summary>The arithmetic opt-ins listed by the type (⚑VO7), each checked against the backing type (YFPV0003).</summary>
     private static Operators ReadOperators(INamedTypeSymbol type, ITypeSymbol value, Location location, List<DiagnosticInfo> diagnostics)
     {
@@ -153,7 +210,7 @@ internal static class PrimitiveParser
                 return;
             }
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.UnsupportedOptIn, location, type.Name,
-                Display(listed, type.Name, listedArguments, type), value.ToDisplayString(), Display(needed, value.ToDisplayString(), neededArguments, value)));
+                Display(listed, type.Name, listedArguments, type), value.ToDisplayString(), NotImplemented(Display(needed, value.ToDisplayString(), neededArguments, value))));
         }
 
         Check(Operators.Add, "System.Numerics.IAdditionOperators`3", [type, type, type], "System.Numerics.IAdditionOperators`3", [value, value, value]);

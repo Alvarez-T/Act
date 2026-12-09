@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Native AOT smoke for primitive values (primitive values VO-P2, VO-P3): core types reached through IPrimitiveValue<TSelf, T>
-       and logged through the marker; generated values through format, parse, log and a source-generated JSON context.
+  <!-- Native AOT smoke for primitive values (primitive values VO-P2, VO-P3, VO-P4): core types reached through IPrimitiveValue<TSelf, T>
+       and logged through the marker; generated values through format, parse, log and a source-generated JSON context;
+       VO-P4: New with a fake clock, canonical bytes, raw round trips.
        Publish, run, expect exit code 0 and "ok". -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

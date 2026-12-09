@@ -1,11 +1,11 @@
 # Primitive values — generated single-value types for the whole ecosystem — Design
 
-> Status: building 2026-12-09 · prefix ⚑VO1–VO22 · open 0 · next VO-P4
+> Status: building 2026-12-09 · prefix ⚑VO1–VO23 · open 0 · next VO-P5
 > Kind: infrastructure · Repos: YFex · Origin: 2026-12-09, data-schema ⚑DS35 chose a core marker IPrimitiveValue<TSelf, T> and a YFex generator in place of Vogen; the user asked what else the generator should offer
 
 ## Now
 
-- next: VO-P4 — INewId, ICanonicalValue and IRawValue opt-ins; VO-P5 — [PrimitiveFormat]
+- next: VO-P5 — core [PrimitiveFormat] and PrimitiveTextStyle; the generator reads them for format, parse, string equality and JSON text
 
 ## Goal
 
@@ -32,7 +32,7 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 | VO-P1 | committed 2026-12-09 | ⚑VO2 | core marker `IPrimitiveValue<TSelf, T>` with its default log writer | a hand-written implementer round trips `From`/`Value`, is reached generically through the marker, and logs through the default; core builds |
 | VO-P2 | committed 2026-12-09 | VO-P1, ⚑VO1, ⚑VO3, ⚑VO4, ⚑VO5, ⚑VO6, ⚑VO7, ⚑VO8, ⚑VO10 | `YFex.Values.Generator` (declaration, generated members, opt-ins of ⚑VO6, ⚑VO7, YFPV0001–YFPV0004), core `PrimitiveValueJsonConverter<TSelf, T>`; core references the generator | snapshot and diagnostic tests; generated and hand-written twins behave the same (equality, format, parse, log, JSON by reflection and source-generated); 0 B per `From` and format; Native AOT 0 IL warnings |
 | VO-P3 | committed 2026-12-09 | VO-P1, ⚑VO16 | `KeyId`, `InstallationId`, `Percentual` implement the marker; Vogen removed from `src/YFex/YFex.csproj` | their tests green; `Percentual` keeps its scale through `From`; core AOT smoke 0 IL warnings |
-| VO-P4 | planned | VO-P2, ⚑VO9, ⚑VO11, ⚑VO12 | `INewId<X>`, `ICanonicalValue<X>` and `IRawValue<X>` opt-ins, YFPV0005 | golden canonical bytes per backing type; raw round trip through `RawValue`; `New` with a fake `TimeProvider` |
+| VO-P4 | built 2026-12-09 | VO-P2, ⚑VO9, ⚑VO11, ⚑VO12, ⚑VO23 | `INewId<X>`, `ICanonicalValue<X>` and `IRawValue<X>` opt-ins, YFPV0005 | golden canonical bytes per backing type; raw round trip through `RawValue`; `New` with a fake `TimeProvider` |
 | VO-P5 | planned | VO-P2, ⚑VO20, ⚑VO21 | core `[PrimitiveFormat]` and `PrimitiveTextStyle`; the generator reads them for format, parse, string equality and JSON text | snapshot tests per style; prefix, hex digits and ignore-case round trip through format, parse and JSON; 0 B per format and parse |
 
 ## Ecosystem fit

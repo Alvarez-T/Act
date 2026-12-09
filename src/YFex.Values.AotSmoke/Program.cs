@@ -1,4 +1,5 @@
 using YFex;
+using YFex.Canonical;
 using YFex.Cryptography;
 using YFex.Diagnostics;
 using YFex.Installations;
@@ -53,6 +54,24 @@ var read = System.Text.Json.JsonSerializer.Deserialize(json, SmokeJson.Default.E
 Check(read is not null && read.Customer == envelope.Customer && read.Sku == envelope.Sku && read.Order == envelope.Order
     && read.Weight == envelope.Weight && read.Day == envelope.Day && read.Counts[CustomerId.From(1)] == 2, "source-generated JSON read");
 
+// Opt-ins (VO-P4): new ids, canonical bytes, raw values.
+var at = new DateTimeOffset(2026, 12, 9, 13, 45, 30, 123, TimeSpan.Zero);
+TicketId ticket = TicketId.New(new FixedTime(at));
+Span<byte> canonical = stackalloc byte[16];
+Check(ticket.Value.Version == 7 && TicketId.TryWriteCanonical(ticket, canonical, out int ticketLength) && ticketLength == 16
+    && (((long)canonical[0] << 40) | ((long)canonical[1] << 32) | ((long)canonical[2] << 24) | ((long)canonical[3] << 16) | ((long)canonical[4] << 8) | canonical[5])
+        == at.ToUnixTimeMilliseconds(), "generated New with a fake clock");
+Check(Generic.NewOf<TicketId>(new FixedTime(at)).Value.Version == 7, "New through INewId");
+Check(StoreNumber.TryWriteCanonical(StoreNumber.From(0x01020304), canonical, out int storeLength)
+    && canonical[..storeLength].SequenceEqual(new byte[] { 1, 2, 3, 4 }), "canonical int");
+Check(Markup.TryWriteCanonical(Markup.From(10.50m), canonical, out int rateLength) && canonical[..rateLength].SequenceEqual(new byte[] { 0, 1, 0x69 }),
+    "canonical decimal");
+Check(RawValue.From(StoreNumber.From(42)).As<StoreNumber>() == StoreNumber.From(42) && !StoreNumber.TryFromRaw(RawValue.From(0), out _),
+    "raw int round trip");
+Check(RawValue.From(Markup.From(1.25m)).As<Markup>() == Markup.From(1.25m), "raw decimal round trip");
+Check(RawValue.From(ticket).As<TicketId>() == ticket, "raw Guid round trip");
+Check(RawValue.From(Opening.From(new DateOnly(2026, 12, 9))).As<Opening>().Value == new DateOnly(2026, 12, 9), "raw date round trip");
+
 if (failures.Count == 0)
 {
     Console.WriteLine("ok");
@@ -90,6 +109,32 @@ namespace YFex.Values.AotSmoke
     [JsonConverter(typeof(PrimitiveValueJsonConverter<Day, DateOnly>))]
     internal readonly partial struct Day : IPrimitiveValue<Day, DateOnly>;
 
+    internal readonly partial struct TicketId : IPrimitiveValue<TicketId, Guid>, INewId<TicketId>, ICanonicalValue<TicketId>, IRawValue<TicketId>
+    {
+        public static RawType RawType { get; } = RawType.Define<TicketId>("smoke.ticket-id", ValueKind.Guid, RawType.SpanFormatter<TicketId>());
+    }
+
+    internal readonly partial struct StoreNumber : IPrimitiveValue<StoreNumber, int>, ICanonicalValue<StoreNumber>, IRawValue<StoreNumber>
+    {
+        public static RawType RawType { get; } = RawType.Define<StoreNumber>("smoke.store-number", ValueKind.Int64, RawType.SpanFormatter<StoreNumber>());
+        static bool IPrimitiveValue<StoreNumber, int>.IsValid(int value) => value > 0;
+    }
+
+    internal readonly partial struct Markup : IPrimitiveValue<Markup, decimal>, ICanonicalValue<Markup>, IRawValue<Markup>
+    {
+        public static RawType RawType { get; } = RawType.Define<Markup>("smoke.markup", ValueKind.Decimal, RawType.SpanFormatter<Markup>());
+    }
+
+    internal readonly partial struct Opening : IPrimitiveValue<Opening, DateOnly>, IRawValue<Opening>
+    {
+        public static RawType RawType { get; } = RawType.Define<Opening>("smoke.opening", ValueKind.Date, RawType.SpanFormatter<Opening>());
+    }
+
+    internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     internal sealed record Envelope(CustomerId Customer, Sku Sku, OrderId Order, Weight Weight, Day Day, Dictionary<CustomerId, int> Counts);
 
     [JsonSerializable(typeof(Envelope))]
@@ -97,6 +142,8 @@ namespace YFex.Values.AotSmoke
 
     internal static class Generic
     {
+        public static TId NewOf<TId>(TimeProvider time) where TId : INewId<TId> => TId.New(time);
+
         public static T ReadBack<TSelf, T>(T stored) where TSelf : struct, IPrimitiveValue<TSelf, T> where T : notnull, IEquatable<T>
             => TSelf.From(stored).Value;
 

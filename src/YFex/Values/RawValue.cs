@@ -148,6 +148,14 @@ public readonly struct RawValue : IEquatable<RawValue>, IComparable<RawValue>, I
     public static RawValue Typed(RawType type, Guid value)
         => new(ValueKind.Guid, Payload16.Of(value), null, 0, CheckStorage(type, ValueKind.Guid));
 
+    /// <summary>Date-stored value of <paramref name="type"/> (primitive values ⚑VO23).</summary>
+    public static RawValue Typed(RawType type, DateOnly value)
+        => new(ValueKind.Date, Payload16.Of((long)value.DayNumber), null, 0, CheckStorage(type, ValueKind.Date));
+
+    /// <summary>Bool-stored value of <paramref name="type"/> (primitive values ⚑VO23).</summary>
+    public static RawValue Typed(RawType type, bool value)
+        => new(ValueKind.Bool, Payload16.Of(value ? 1L : 0L), null, 0, CheckStorage(type, ValueKind.Bool));
+
     /// <summary>
     /// This value re-tagged as <paramref name="type"/> (plain numbers are converted to its numeric storage; a primitive
     /// type strips the tag). <see cref="None"/> stays None.
@@ -235,6 +243,22 @@ public readonly struct RawValue : IEquatable<RawValue>, IComparable<RawValue>, I
     {
         bool ok = Fits(type) && _kind == ValueKind.Guid;
         value = ok ? _raw.Read<Guid>() : default;
+        return ok;
+    }
+
+    /// <summary>Storage of a value that <see cref="Fits"/> <paramref name="type"/>, as a date.</summary>
+    public bool TryRead(RawType type, out DateOnly value)
+    {
+        bool ok = Fits(type) && _kind == ValueKind.Date;
+        value = ok ? DateOnly.FromDayNumber((int)_raw.Read<long>()) : default;
+        return ok;
+    }
+
+    /// <summary>Storage of a value that <see cref="Fits"/> <paramref name="type"/>, as bool.</summary>
+    public bool TryRead(RawType type, out bool value)
+    {
+        bool ok = Fits(type) && _kind == ValueKind.Bool;
+        value = ok && _raw.Read<long>() != 0;
         return ok;
     }
 

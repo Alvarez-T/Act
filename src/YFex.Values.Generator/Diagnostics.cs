@@ -24,9 +24,9 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor UnsupportedOptIn = new(
         "YFPV0003",
         "The backing type cannot support a listed interface",
-        "'{0}' lists '{1}', but its backing type '{2}' does not implement '{3}'",
+        "'{0}' lists '{1}', which its backing type '{2}' cannot support: {3}",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
-        description: "Comparison and arithmetic opt-ins are written through the backing type's own interfaces (primitive values ⚑VO7).");
+        description: "Comparison and arithmetic opt-ins are written through the backing type's own interfaces (primitive values ⚑VO7); canonical bytes of a string need a 'const int MaxLength' to bound MaxCanonicalLength (⚑VO11).");
 
     public static readonly DiagnosticDescriptor MissingJsonConverter = new(
         "YFPV0004",
@@ -34,4 +34,11 @@ internal static class Diagnostics
         "'{0}' has no [JsonConverter] and would serialize as {{}}; add [JsonConverter(typeof(global::YFex.PrimitiveValueJsonConverter<{0}, {1}>))]",
         Category, DiagnosticSeverity.Warning, isEnabledByDefault: true,
         description: "Source generators do not see each other's output: System.Text.Json reads the converter only from an attribute written in source (primitive values ⚑VO8).");
+
+    public static readonly DiagnosticDescriptor MissingRawType = new(
+        "YFPV0005",
+        "A raw primitive value needs its RawType line",
+        "'{0}' lists IRawValue<{0}> {1}",
+        Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+        description: "The stored key of a raw type is written once by hand, so renaming the C# type never changes stored rule data; the generator writes ToRaw and TryFromRaw for the storage kind of the backing type (primitive values ⚑VO12).");
 }

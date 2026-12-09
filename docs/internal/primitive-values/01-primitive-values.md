@@ -163,8 +163,9 @@ the members of each listed interface it knows from `T`, and reports an interface
 | `IComparable<X>` | `CompareTo`, `IComparisonOperators<X, X, bool>` | `IComparable<T>` | ⚑VO7 |
 | `IAdditionOperators<X, X, X>`, `ISubtractionOperators<…>`, `IMultiplyOperators<X, T, X>`, `IAdditiveIdentity<X, X>`… | the operator through `T`'s, result through `From` | `T` has the operator | ⚑VO7 |
 | `IUtf8SpanFormattable`, `IUtf8SpanParsable<X>` | UTF-8 format and parse | `T` has them, or string (transcoded) | ⚑VO7 |
-| `ICanonicalValue<X>` | `MaxCanonicalLength`, `TryWriteCanonical`: Guid 16 B big endian, integers big endian, string UTF-8 | fixed-size or string | ⚑VO11 |
-| `IRawValue<X>` | `ToRaw`, `TryFromRaw`; you write the one `RawType` line with its stored key | numeric, text, date, Guid kinds | ⚑VO12 |
+| `INewId<X>` (core) | `New(TimeProvider? time = null)`: a version 7 Guid of the clock's UTC now, through `From`; another `T` writes `New` itself | Guid | ⚑VO9 |
+| `ICanonicalValue<X>` | `MaxCanonicalLength`, `TryWriteCanonical`: integers fixed width big endian, Guid 16 B big endian, decimal as `CanonicalWriter.WriteDecimal`, bool 1 B, DateOnly day number 4 B big endian, string UTF-8 of `Value` | any; string needs `const int MaxLength` | ⚑VO11 |
+| `IRawValue<X>` | `ToRaw`, `TryFromRaw` through the type's checks; you write the one `RawType` line with its stored key and storage kind: integers `Int64`, ulong and decimal `Decimal`, Guid, string `Text`, DateOnly `Date`, bool | any | ⚑VO12, ⚑VO23 |
 
 Never generated: `TypeConverter` (not trim-safe), implicit conversions from `T` (would skip `IsValid`), explicit casts
 (`Value` and `From` say it).
@@ -175,9 +176,11 @@ Prefix `YFPV` (the generator's own range, as `YFU` for unions; `YFV` is Validati
 
 - YFPV0001 error: the declaration is not `readonly partial struct`, or declares an instance field or primary constructor.
 - YFPV0002 error: `T` is not a supported backing type (§2).
-- YFPV0003 error: a listed interface `T` cannot support (`IComparable<X>` over a non-comparable `T`).
+- YFPV0003 error: a listed interface `T` cannot support (`IComparable<X>` over a non-comparable `T`; `ICanonicalValue<X>`
+  over a string without `MaxLength`).
 - YFPV0004 warning: no `[JsonConverter]` on a public primitive value (it would serialize as `{}`).
-- YFPV0005 error: `IRawValue<X>` listed without a `RawType` property.
+- YFPV0005 error: `IRawValue<X>` listed without a `RawType` property, or its `RawType.Define` names another storage kind
+  than §5 gives `T`.
 
 ## 7. What other generators see
 

@@ -87,6 +87,49 @@ public sealed class SnapshotTests
         }
         """);
 
+    [Fact]
+    public void Guid_id_with_new_canonical_and_raw() => Verify("GuidNewId", "Shop.OrderId.PrimitiveValue.g.cs", """
+        namespace Shop;
+        using YFex.Canonical;
+        [JsonConverter(typeof(PrimitiveValueJsonConverter<OrderId, Guid>))]
+        public readonly partial struct OrderId : IPrimitiveValue<OrderId, Guid>, INewId<OrderId>, ICanonicalValue<OrderId>, IRawValue<OrderId>
+        {
+            public static RawType RawType { get; } = RawType.Define<OrderId>("order-id", ValueKind.Guid, RawType.SpanFormatter<OrderId>());
+        }
+        """);
+
+    [Fact]
+    public void Int_code_with_canonical_and_raw() => Verify("IntCanonicalRaw", "Shop.StoreNumber.PrimitiveValue.g.cs", """
+        namespace Shop;
+        using YFex.Canonical;
+        internal readonly partial struct StoreNumber : IPrimitiveValue<StoreNumber, int>, ICanonicalValue<StoreNumber>, IRawValue<StoreNumber>
+        {
+            public static RawType RawType { get; } = RawType.Define<StoreNumber>("store-number", ValueKind.Int64);
+            static bool IPrimitiveValue<StoreNumber, int>.IsValid(int value) => value > 0;
+        }
+        """);
+
+    [Fact]
+    public void String_code_with_canonical_and_raw() => Verify("StringCanonicalRaw", "Shop.Sku.PrimitiveValue.g.cs", """
+        namespace Shop;
+        using YFex.Canonical;
+        internal readonly partial struct Sku : IPrimitiveValue<Sku, string>, IValueObject, ICanonicalValue<Sku>, IRawValue<Sku>
+        {
+            public const int MaxLength = 16;
+            public static RawType RawType { get; } = RawType.Define<Sku>("sku", ValueKind.Text);
+        }
+        """);
+
+    [Fact]
+    public void Decimal_with_canonical_and_raw() => Verify("DecimalCanonicalRaw", "Shop.Rate.PrimitiveValue.g.cs", """
+        namespace Shop;
+        using YFex.Canonical;
+        internal readonly partial struct Rate : IPrimitiveValue<Rate, decimal>, ICanonicalValue<Rate>, IRawValue<Rate>
+        {
+            public static RawType RawType { get; } = RawType.Define<Rate>("rate", ValueKind.Decimal);
+        }
+        """);
+
     private static void Verify(string name, string hint, string declaration, [CallerFilePath] string testFile = "")
     {
         var run = GeneratorHarness.Run(Usings + "\n" + declaration);

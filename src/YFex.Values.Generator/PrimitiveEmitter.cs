@@ -40,6 +40,9 @@ internal static class PrimitiveEmitter
         EmitParse(w, m);
         if (m.Utf8Parse) EmitUtf8Parse(w, m);
         if (m.Operators != Operators.None) EmitOperators(w, m);
+        if (m.NewId && m.Kind == BackingKind.Guid && !m.Has("New(TimeProvider)")) EmitNewId(w, m);
+        if (m.Canonical) EmitCanonical(w, m);
+        if (m.Raw) EmitRaw(w, m);
         if (m.IsString && !m.Has("op_Implicit(X)"))
         {
             w.Line("/// <summary>The text of the value (string identities convert to <see cref=\"string\"/>, ⚑VO5).</summary>");
@@ -429,6 +432,142 @@ internal static class PrimitiveEmitter
         w.Line();
     }
 
+    private static void EmitNewId(CodeWriter w, PrimitiveModel m)
+    {
+        w.Line("/// <summary>A new version 7 id taken at <paramref name=\"time\"/>'s UTC now (the system clock when null), through <see cref=\"From\"/>.</summary>");
+        w.Line("public static " + m.SelfType + " New(global::System.TimeProvider? time = null)");
+        w.Line("    => From(global::System.Guid.CreateVersion7((time ?? global::System.TimeProvider.System).GetUtcNow()));");
+        w.Line();
+    }
+
+    /// <summary>Canonical bytes of ⚑VO11 and the VO-P4 build details: fixed-width big endian, normalized decimal, UTF-8 text.</summary>
+    private static void EmitCanonical(CodeWriter w, PrimitiveModel m)
+    {
+        var self = m.SelfType;
+        if (!m.Has("MaxCanonicalLength"))
+        {
+            w.Line("/// <summary>Upper bound of <see cref=\"TryWriteCanonical\"/>'s output.</summary>");
+            w.Line("public static int MaxCanonicalLength => " + CanonicalLength(m) + ";");
+            w.Line();
+        }
+        if (m.Has("TryWriteCanonical(X,Span<byte>,int)")) return;
+        w.Line("/// <summary>Writes the canonical bytes of <paramref name=\"value\"/> (" + CanonicalSummary(m) + "); false when <paramref name=\"destination\"/> is too short.</summary>");
+        w.Line("public static bool TryWriteCanonical(in " + self + " value, global::System.Span<byte> destination, out int written)");
+        w.Open();
+        switch (m.Kind)
+        {
+            case BackingKind.Bool:
+            case BackingKind.Byte:
+            case BackingKind.SByte:
+                w.Line("if (destination.IsEmpty)");
+                w.Open();
+                w.Line("written = 0;");
+                w.Line("return false;");
+                w.Close();
+                w.Line(m.Kind switch
+                {
+                    BackingKind.Bool => "destination[0] = value._value ? (byte)1 : (byte)0;",
+                    BackingKind.SByte => "destination[0] = unchecked((byte)value._value);",
+                    _ => "destination[0] = value._value;",
+                });
+                w.Line("written = 1;");
+                w.Line("return true;");
+                break;
+            case BackingKind.Guid:
+                w.Line("return value._value.TryWriteBytes(destination, bigEndian: true, out written);");
+                break;
+            case BackingKind.Decimal:
+                w.Line("return GeneratedTryWriteDecimal(value._value, destination, out written);");
+                break;
+            case BackingKind.String:
+                w.Line("if (global::System.Text.Unicode.Utf8.FromUtf16(global::System.MemoryExtensions.AsSpan(value.Value), destination, out _, out written, replaceInvalidSequences: false) == global::System.Buffers.OperationStatus.Done)");
+                w.Line("    return true;");
+                w.Line("written = 0;");
+                w.Line("return false;");
+                break;
+            default:
+                var (method, argument) = m.Kind switch
+                {
+                    BackingKind.Int16 => ("TryWriteInt16BigEndian", "value._value"),
+                    BackingKind.UInt16 => ("TryWriteUInt16BigEndian", "value._value"),
+                    BackingKind.Int32 => ("TryWriteInt32BigEndian", "value._value"),
+                    BackingKind.UInt32 => ("TryWriteUInt32BigEndian", "value._value"),
+                    BackingKind.Int64 => ("TryWriteInt64BigEndian", "value._value"),
+                    BackingKind.UInt64 => ("TryWriteUInt64BigEndian", "value._value"),
+                    _ => ("TryWriteInt32BigEndian", "value._value.DayNumber"),
+                };
+                w.Line("bool ok = global::System.Buffers.Binary.BinaryPrimitives." + method + "(destination, " + argument + ");");
+                w.Line("written = ok ? " + CanonicalLength(m) + " : 0;");
+                w.Line("return ok;");
+                break;
+        }
+        w.Close();
+        w.Line();
+    }
+
+    private static string CanonicalLength(PrimitiveModel m) => m.Kind switch
+    {
+        BackingKind.Bool or BackingKind.Byte or BackingKind.SByte => "1",
+        BackingKind.Int16 or BackingKind.UInt16 => "2",
+        BackingKind.Int32 or BackingKind.UInt32 or BackingKind.DateOnly => "4",
+        BackingKind.Int64 or BackingKind.UInt64 => "8",
+        BackingKind.String => "MaxLength * 3",
+        _ => "16",
+    };
+
+    private static string CanonicalSummary(PrimitiveModel m) => m.Kind switch
+    {
+        BackingKind.Bool => "one byte, 0 or 1",
+        BackingKind.Byte or BackingKind.SByte => "one byte",
+        BackingKind.Guid => "16 bytes, big endian",
+        BackingKind.Decimal => "normalized: sign, scale, LEB128 magnitude, as CanonicalWriter.WriteDecimal",
+        BackingKind.DateOnly => "the day number, 4 bytes big endian",
+        BackingKind.String => "the UTF-8 of the value",
+        _ => CanonicalLength(m) + " bytes, big endian",
+    };
+
+    /// <summary>Raw values of ⚑VO12 and ⚑VO23: the storage kind of <see cref="PrimitiveParser.RawStorage"/>, read back through the type's checks.</summary>
+    private static void EmitRaw(CodeWriter w, PrimitiveModel m)
+    {
+        var self = m.SelfType;
+        var t = m.ValueType;
+        if (!m.Has("ToRaw()"))
+        {
+            var stored = m.Kind switch
+            {
+                BackingKind.String => "Value",
+                BackingKind.UInt64 => "(decimal)_value",
+                BackingKind.Bool or BackingKind.Decimal or BackingKind.Guid or BackingKind.DateOnly or BackingKind.Int64 => "_value",
+                _ => "(long)_value",
+            };
+            w.Line("/// <summary>The value as a typed <see cref=\"global::YFex.RawValue\"/> of <c>RawType</c>, stored as ValueKind." + PrimitiveParser.RawStorage(m.Kind) + ".</summary>");
+            w.Line("public global::YFex.RawValue ToRaw() => global::YFex.RawValue.Typed(RawType, " + stored + ");");
+            w.Line();
+        }
+        if (m.Has("TryFromRaw(RawValue,X)")) return;
+        w.Line("/// <summary>Reads a value of <c>RawType</c>, or a plain value of its storage kind, through the type's checks.</summary>");
+        w.Line("public static bool TryFromRaw(in global::YFex.RawValue raw, out " + self + " value)");
+        w.Open();
+        var read = m.Kind switch
+        {
+            BackingKind.String => "raw.TryRead(RawType, out string? stored) && stored is not null",
+            BackingKind.UInt64 => "raw.TryRead(RawType, out decimal stored) && stored >= 0 && stored <= ulong.MaxValue && decimal.Truncate(stored) == stored",
+            BackingKind.Decimal => "raw.TryRead(RawType, out decimal stored)",
+            BackingKind.Bool => "raw.TryRead(RawType, out bool stored)",
+            BackingKind.Guid => "raw.TryRead(RawType, out global::System.Guid stored)",
+            BackingKind.DateOnly => "raw.TryRead(RawType, out global::System.DateOnly stored)",
+            BackingKind.Int64 => "raw.TryRead(RawType, out long stored)",
+            _ => "raw.TryRead(RawType, out long stored) && stored >= " + t + ".MinValue && stored <= " + t + ".MaxValue",
+        };
+        var argument = m.Kind is BackingKind.String or BackingKind.Decimal or BackingKind.Bool or BackingKind.Guid or BackingKind.DateOnly or BackingKind.Int64
+            ? "stored" : "(" + t + ")stored";
+        w.Line("if (" + read + ") return GeneratedTryCreate(" + argument + ", out value);");
+        w.Line("value = default;");
+        w.Line("return false;");
+        w.Close();
+        w.Line();
+    }
+
     private static void EmitLog(CodeWriter w, PrimitiveModel m)
     {
         var self = m.SelfType;
@@ -485,6 +624,45 @@ internal static class PrimitiveEmitter
             Helper(w, "TValue GeneratedNegate<TValue>(TValue value)", "global::System.Numerics.IUnaryNegationOperators<TValue, TValue>", "-value");
         if (m.Operators.HasFlag(Operators.AdditiveIdentity))
             Helper(w, "TValue GeneratedAdditiveIdentity<TValue>()", "global::System.Numerics.IAdditiveIdentity<TValue, TValue>", "TValue.AdditiveIdentity");
+        if (m.Canonical && m.Kind == BackingKind.Decimal && !m.Has("TryWriteCanonical(X,Span<byte>,int)")) EmitDecimalCanonical(w);
+    }
+
+    private static void EmitDecimalCanonical(CodeWriter w)
+    {
+        w.Line();
+        // The bytes of CanonicalWriter.WriteDecimal (YFex.Cryptography), so equal decimals (10.50m, 10.5m) give equal bytes.
+        w.Line("private static bool GeneratedTryWriteDecimal(decimal value, global::System.Span<byte> destination, out int written)");
+        w.Open();
+        w.Line("global::System.Span<int> bits = stackalloc int[4];");
+        w.Line("decimal.GetBits(value, bits);");
+        w.Line("global::System.UInt128 magnitude = ((global::System.UInt128)(uint)bits[2] << 64) | ((global::System.UInt128)(uint)bits[1] << 32) | (uint)bits[0];");
+        w.Line("byte scale = (byte)((bits[3] >> 16) & 0xFF);");
+        w.Line("bool negative = bits[3] < 0;");
+        w.Line("while (scale > 0 && magnitude % 10 == 0)");
+        w.Open();
+        w.Line("magnitude /= 10;");
+        w.Line("scale--;");
+        w.Close();
+        w.Line("if (magnitude == 0)");
+        w.Open();
+        w.Line("negative = false;");
+        w.Line("scale = 0;");
+        w.Close();
+        w.Line("written = 0;");
+        w.Line("if (destination.Length < 3) return false;");
+        w.Line("destination[0] = negative ? (byte)1 : (byte)0;");
+        w.Line("destination[1] = scale;");
+        w.Line("int index = 2;");
+        w.Line("while (magnitude >= 0x80)");
+        w.Open();
+        w.Line("if (index == destination.Length - 1) return false;");
+        w.Line("destination[index++] = (byte)((byte)(magnitude & 0x7F) | 0x80);");
+        w.Line("magnitude >>= 7;");
+        w.Close();
+        w.Line("destination[index++] = (byte)magnitude;");
+        w.Line("written = index;");
+        w.Line("return true;");
+        w.Close();
     }
 
     private static void Helper(CodeWriter w, string signature, string constraint, string body)

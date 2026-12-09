@@ -1,5 +1,18 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-09 · VO-P4 · built
+
+- Built: core INewId<TSelf> (src/YFex/Values/INewId.cs, namespace YFex: static abstract New(TimeProvider? time = null)); core RawValue.Typed(RawType, DateOnly), Typed(RawType, bool), TryRead(RawType, out DateOnly), TryRead(RawType, out bool) (⚑VO23); YFex.Values.Generator writes New (Guid types), MaxCanonicalLength and TryWriteCanonical, ToRaw and TryFromRaw, each skipped when the declaration writes it; YFPV0005 (AnalyzerReleases.Unshipped.md); YFPV0003 message generalized; 01 §5 and §6 updated; YFex.Values.AotSmoke extended
+- Decisions: user OK 2026-12-09 (proposal D1-D13): New(TimeProvider? time = null) with null as TimeProvider.System, through From; a non-Guid type listing INewId writes New itself, CS0535 when missing (⚑VO9 changed); canonical integers fixed width big endian two's complement; decimal as CanonicalWriter.WriteDecimal (normalized sign, scale, LEB128 magnitude, at most 16 B); bool 1 B 0 or 1; DateOnly day number int32 big endian; string UTF-8 of Value with no NFC step (ordinal equality; ill-formed UTF-16 writes nothing and returns false); a string without const int MaxLength is YFPV0003, MaxCanonicalLength = MaxLength * 3; raw storage: byte to long and uint as Int64, ulong and decimal as Decimal, Guid, string as Text, DateOnly as Date, bool as Bool; YFPV0005 also when the ValueKind written in RawType.Define differs; TryFromRaw reads plain values of the storage kind and goes through Normalize and IsValid; YFPV0003 message reads 'lists X, which its backing type T cannot support: reason'
+- Gotchas: core already has YFex.Rate: a smoke type named Rate is CS0104 under 'using YFex'; the first AOT publish failed and left no exe, caught by the timestamp check
+- Tests: YFex.Tests 1637/1637 (GeneratedOptInTests 11: golden canonical bytes for all 13 backing types, raw round trip through RawValue and its wire parts, plain values through the checks, New with a fake TimeProvider and ordering, generic New); YFex.Values.Generator.Tests 38/38 (4 new snapshots, YFPV0003 string without MaxLength, YFPV0005 missing and wrong kind, non-Guid INewId, hand-written members replace the opt-ins, every backing type compiles with canonical and raw); YFex.Unions.Generator.Tests 84/84; Release build of core and the generator 0 warnings; YFex.Values.AotSmoke Native AOT win-x64 0 IL warnings, exe 2026-12-09 14:33:41, ok
+- Not verified: decimal canonical bytes are not compared with YFex.Cryptography's CanonicalWriter.WriteDecimal in one test (core tests cannot reference the sibling; the golden rows follow its algorithm); YFex.Data's SchemaVersionNumber writes canonical bytes little endian and must keep its own TryWriteCanonical if it moves onto the generator (⚑VO17); YFex.Data has no sequence feature yet for the integer ids ⚑VO9 leaves to it
+- Next: VO-P5 ([PrimitiveFormat]); commit VO-P4 when the user asks
+
+## 2026-12-09 · docs · decided
+
+- Decisions: changed ⚑VO9 (other backing types may list INewId and write New themselves); user decided ⚑VO23
+
 ## 2026-12-09 · VO-P2 · committed
 
 - Commits: YFex 6587238
