@@ -63,6 +63,9 @@ Up to `MaxInlineValues` values: `col IN (@f0, @f1, …)`, one parameter each. Ab
 - Oracle by `JSON_TABLE` (12.2) instead of the request's "Oracle collections": a collection needs a `CREATE TYPE` in the
   schema and ODP.NET's UDT mapping, which is not checked under AOT; Oracle's 1 000-expression `IN` limit is avoided too.
 - SQL Server `OPENJSON` needs compatibility level 130 (2016).
+- SQL Server types each list by its kind: `bit`, `int`, `bigint` (also enum codes), `float`, `decimal(38, 10)` (⚑DS30, proposed),
+  `nvarchar(max)` (a shorter type truncates longer values silently), `date`, `time(7)`, `datetime2(7)`, `uniqueidentifier`.
+  A `varchar` column compared with `nvarchar` values converts the column, so its index is scanned, not sought.
 
 ## 4. Local time of day and weekday in a zone (⚑DS26)
 
