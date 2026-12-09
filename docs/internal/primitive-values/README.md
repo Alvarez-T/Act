@@ -1,11 +1,11 @@
 # Primitive values — generated single-value types for the whole ecosystem — Design
 
-> Status: building 2026-12-09 · prefix ⚑VO1–VO23 · open 0 · next VO-P5
-> Kind: infrastructure · Repos: YFex · Origin: 2026-12-09, data-schema ⚑DS35 chose a core marker IPrimitiveValue<TSelf, T> and a YFex generator in place of Vogen; the user asked what else the generator should offer
+> Status: building 2026-12-09 · prefix ⚑VO1–VO26 · open 3 · next user
+> Kind: infrastructure · Repos: YFex, YFex.Devices · Origin: 2026-12-09, data-schema ⚑DS35 chose a core marker IPrimitiveValue<TSelf, T> and a YFex generator in place of Vogen; the user asked what else the generator should offer
 
 ## Now
 
-- next: the Devices move of ⚑VO19 (a request in the Devices plan)
+- waiting on user: ⚑VO24–VO26
 
 ## Goal
 
@@ -54,7 +54,7 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 | YFex.Cluster (design), YFex.Data | better placement | integer id sequences and Snowflake ids, not core | ⚑VO9 |
 | YFex.Time | not used | `New` takes `TimeProvider`; ids are ordering, not security decisions | ⚑VO9 |
 | YFex.Cqrs, YFex.Messaging, YFex.Persistence, YFex.EventSourcing, YFex.Orchestration, YFex.Jobs, YFex.Offline | fits | message, stream, job and key ids may be declared as primitive values; their JSON through the core converter | ⚑VO17 |
-| YFex.Devices | same feature exists | `[DeviceValue<T>]` generator, 13 types: its features join the core generator, its types move | ⚑VO19, ⚑VO20 |
+| YFex.Devices | used | its 13 device values implement the marker with `[PrimitiveFormat]`; its `[DeviceValue<T>]` generator is gone; it found ⚑VO24–VO26 | ⚑VO19, ⚑VO20, ⚑VO24, ⚑VO25, ⚑VO26 |
 | YFex.Web | not a fit now | no OpenAPI or schema output in the ecosystem | ⚑VO15 |
 | YFex.Audit, YFex.Backup, YFex.CustomLogic, YFex.Capabilities, YFex.Search, YFex.Resilience, YFex.Networking, YFex.Notifications, YFex.Profiling, YFex.Security, YFex.System, YFex.Automation, YFex.Xml | not a fit | no single-value types of their own needing it today; may declare one when needed | — |
 | YFex.State, YFex.Mvvm, YFex.NavigatR, YFex.UI | not a fit | display through `ToString`/`ISpanFormattable`; no `TypeConverter` generated (UI binding keeps hand-written ones) | — |

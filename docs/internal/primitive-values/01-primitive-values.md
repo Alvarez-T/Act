@@ -17,13 +17,13 @@ generators see, and which existing types move.
   (55), format (35), a JSON converter that only parses and writes `.Value` (30), `implicit operator string` (12), `New()`
   with `Guid.CreateVersion7` (12) and comparison operators (15). Authentication's `AccountId`, `SessionId`, `ChallengeId`
   are the same 35 lines three times (inventory in §8).
-- YFex.Devices already has a generator of this kind: `[DeviceValue<T>]` (`YFex.Devices.Generators`, 13 types) with prefix,
-  hex digits, ignore-case and UTF-8. It adds its interface `IDeviceValue<TSelf>` only in generated code, so the other
-  generators cannot see it either (⚑VO19).
+- YFex.Devices had a generator of this kind: `[DeviceValue<T>]` (`YFex.Devices.Generators`, 13 types) with prefix,
+  hex digits, ignore-case and UTF-8. It added its interface `IDeviceValue<TSelf>` only in generated code, so the other
+  generators could not see it either; its types now implement the marker (⚑VO19).
 
 ## 2. What other generators offer
 
-YFex.Devices' `[DeviceValue<T>]` (in the ecosystem) offers: storage, equality and comparison, span and UTF-8 format and parse,
+YFex.Devices' former `[DeviceValue<T>]` (in the ecosystem) offered: storage, equality and comparison, span and UTF-8 format and parse,
 a JSON converter as text and dictionary key, `Prefix`, `Format` (decimal, hex, custom), `Digits`, `MaxLength`, `IgnoreCase`,
 and convention methods `IsValid`, `TryFormatValue`, `TryParseValue` (⚑VO19, ⚑VO20).
 
@@ -232,7 +232,7 @@ Inventory 2026-12-09 over every `YFex*` repository (tests and samples left out);
 | Group | Fit | Examples |
 |---|---|---|
 | Single value, infrastructure | moves when touched (⚑VO17) | core `KeyId`, `InstallationId`, `Currency`, `OperationId`, `Quantity`, `Length`, `Mass`, `Temperature`, `MacAddress`; Authentication ids and names; Authorization `Role`, `PolicyName`, `ClaimType`; EventSourcing ids; Data `SqlIdentifier`, `SchemaVersionNumber`; Licensing, Notifications, Orchestration, Audit, Backup ids; Rules `ApprovalMessageName`; Validation `RuleCode` |
-| Single value, generated already | moves (⚑VO19) | Devices' 13 `[DeviceValue<T>]` types |
+| Single value, generated already | implement the marker (⚑VO19) | Devices' 13 device values (`UsbVendorId`, `ComPortNumber`, `SerialSettings`, `DeviceInstanceId`…) |
 | Single value, domain | follow-up (⚑VO18) | Farma `CustomerId` (Vogen), Fiscal codes (`Cfop`, `Ncm`, `ChaveNFe`…), Domain `Cep`, `City`, `CompanyName`, Payment `PaymentId` |
 | Two values | by hand, implements the marker when a column needs it | `Percentual` (⚑VO16), `EmailAddress`, `PhoneNumber`, `TenancyPath`, `MessageKey`, `JobKey` (text plus a cached index: rule 2 of ⚑DS35) |
 | Not a fit | stays | `Money`, `PermissionKey`, `TraceId`, `Hash256`, packed `Cpf`/`Cnpj`/`Rg`, unions (`CpfCnpj`), bit sets (`WeekdaySet`, `EmptyMatch`) |
