@@ -151,3 +151,41 @@ Gaps:
   contextual filter takes `CalendarNow`. Every resolved type has `ValidUntil`; a record's is the earliest.
 - **Generic resolution** (⚑FL140). Generic code would need an interface naming the context; with only `CalendarNow`
   known, one now would have to change when `ActorFilter` adds its context.
+
+### 4.4 Step 3: names and gaps
+
+```csharp
+public sealed partial record SalesSearch(ValueRange<Money> Total = default, ValueSet<StoreId> StoreId = default,
+    TextMatch CustomerName = default, TextMatch Search = default, int Page = 1) : IQuery<PagedList<SaleRow>>;
+
+// generated (plain record)
+partial record SalesSearch : IFilterRecord<SalesSearch>
+{
+    public SalesSearch Canonical() => this with { Total = Total.Canonical(), StoreId = StoreId.Canonical(), … };
+    public void AppendTo(ref StableHash64 hash) { … }                    // version 1, fields by name
+    public bool Covers(in SalesSearch other) => Total.Covers(other.Total) && … ;
+    public static bool TryIntersect(in SalesSearch a, in SalesSearch b, out SalesSearch result) { … }
+}
+
+var allowed = SalesSearch.TryIntersect(userFilter, permission, out var both) ? both : …;   // FL-P6 uses it
+if (loaded.Covers(next)) rows.Where(r => next.Matches(in r));                           // narrowing, 05 §2.3
+```
+
+Names (new public API): core `IFilterRecord<TSelf>` (⚑FL144); generated `Canonical()`, `AppendTo(ref StableHash64)` on
+every filter record; `Covers(in TSelf)` and `static TryIntersect(in TSelf, in TSelf, out TSelf)` on records whose fields
+need no context (⚑FL141); `Resolved.Covers(in Resolved)` and `Resolved.AppendTo(ref StableHash64)` on records that resolve
+(⚑FL142, ⚑FL143). `Search` takes part in all four (it is a filter; only `Matches` leaves it out, ⚑FL136); `Page` and
+other non-filter parameters take part in none.
+
+Gaps:
+
+- **Intersection** (⚑FL141). 04 §6 lists `TSelf Intersect(in TSelf other)`, but `TextMatch` is not closed under
+  intersection (05 §2.1): two different searches are two filters. Generic code then keeps both (05 §2.2), which a single
+  record cannot hold.
+- **Records that resolve** (⚑FL142). Core's contextual types have `Canonical` and `AppendTo` but no `Covers` or
+  `TryIntersect` (05 §2.1: "after resolution"), and `ResolvedDays`, `ResolvedPeriod` and `ResolvedInstants` have internal
+  constructors, so generated code cannot build an intersected resolution.
+- **Hash** (⚑FL143). The hash input is a persisted format (07 §2): a version tag and golden values. Field names keep two
+  fields of the same filter type apart; sorting them keeps a reordered record's hash.
+- **Generic access** (⚑FL144). Cqrs cache keys (FL-P7) and saved views need `Canonical` and `AppendTo` for any record;
+  `Covers` and `TryIntersect` exist only on records that need no context.
