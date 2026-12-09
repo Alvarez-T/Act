@@ -31,6 +31,22 @@ public sealed partial record CategoryRow(
 | sibling order | optional | the app (positions), library (gaps) | without it, children sort by the view's sort or the key |
 | scope | optional | the app | a tenancy column (`TenancyPath`) leads every index when the table is shared by tenants (row security) |
 
+**Code as key.** When the key's type implements `IHierarchyKey<T>` (an `AccountCode` such as `002.111.244`, 01 §4), the
+key is its own path: the row has no `[HierarchyPath]` column, the parent is the code without its last segment (still a
+`[HierarchyParent]` column with its FK, so integrity stays checkable), and `[HierarchyDepth]` is optional. Moving such a
+node changes its key and every descendant's, and every foreign key that points at them: the generator reports a warning
+when a table is mapped this way, and the app uses it only for codes that never change (otherwise the key is an id and
+the code an ordinary column).
+
+```csharp
+// (sketch)
+[DataTable("account"), Hierarchy]
+public sealed partial record AccountRow(
+    [property: Key] AccountCode Code,                          // "002.111.244": key and path
+    [property: HierarchyParent] AccountCode? ParentCode,       // "002.111"; FK to account(code)
+    string Name);
+```
+
 A table with only `[HierarchyParent]` is an adjacency-only hierarchy: queries use the recursive CTE (§6) and moves are one
 row. A table may add `[Hierarchy(Closure = true)]` for the closure table (§7).
 
@@ -47,7 +63,14 @@ Emitted by the generator into the schema model, so every engine's DDL renderer w
 
 Per engine: PostgreSQL declares `path` `COLLATE "C"`; SQL Server `varchar(900) COLLATE Latin1_General_100_BIN2_UTF8`;
 SQLite needs nothing (`BINARY` is the default); Oracle `VARCHAR2(900 BYTE)` with binary comparison (the default
-`NLS_COMP`). A check constraint keeps the cheap invariants: `depth >= 0`, `(parent_id IS NULL) = (depth = 0)`.
+`NLS_COMP`). A check constraint keeps the cheap invariants: `depth >= 0`, `(parent_id IS NULL) = (depth = 0)`. On SQL
+Server the schema model gives every `[Hierarchy]` table `ALTER TABLE … SET (LOCK_ESCALATION = DISABLE)` (⚑HR41, §4.2).
+
+Two binding rules keep the range a seek (09 §1): path values are bound as `varchar` (`DbType.AnsiString`), because an
+Oracle `NVARCHAR2` bind converts the column into a full scan and a SQL Server `nvarchar` bind converts every row read;
+and Oracle tree statements run with `NLS_SORT = BINARY` (ODP.NET's default), because a linguistic `NLS_SORT` sorts
+`ORDER BY path` out of index order and, with `NLS_COMP = LINGUISTIC`, makes the range a full scan that returns no rows.
+A column-level `COLLATE BINARY` would make this independent of the session but needs `MAX_STRING_SIZE = EXTENDED`.
 
 ## 3. Queries
 
@@ -77,9 +100,14 @@ WHERE p.category_id IN (
      OR c.id = @node)
 ```
 
-When the node's path is not known yet, the bounds come from a subquery (`(SELECT path || '/' FROM category WHERE id =
-@node)`); the engines plan both as a range seek. This is the resolution ⚑HR28 proposes for `HierarchyFilter<T>` when `T` is
-the key of a mapped hierarchy (the request to filters, README Requests).
+The bounds are always parameters computed from the node's path, which comes from the per-request cache (§3.3) or one
+point read first; never from a subquery: with bounds unknown at plan time PostgreSQL misestimates the range and pages by
+walking the other table's key (935 ms for 10 categories), SQL Server seeks on one bound only, Oracle hashes (09 §2). For
+the same reason PostgreSQL plans tree statements with their values: unprepared, as YFex.Data runs commands, or with
+`plan_cache_mode = force_custom_plan` where an app turns on Npgsql auto-prepare. Measured against the expanded list, the
+semi-join is as fast or faster at 10, 1 000 and 100 000 categories on PostgreSQL, SQL Server and SQLite, and ties on
+Oracle once the list's own expansion is counted (09 §2). This is the resolution ⚑HR28 gives `HierarchyFilter<T>` when `T`
+is the key of a mapped hierarchy (the request to filters, README Requests).
 
 ### 3.2 Counts and subtree totals
 
@@ -96,9 +124,14 @@ it reads (rows carry their path), so "reveal node" and repeated filters cost no 
 
 ### 4.1 Insert (⚑HR15)
 
-`path = parent.path + '/' + id`, `depth = parent.depth + 1`, `parent.child_count + 1`, in one transaction. The key must be
-known before the insert: keys from a sequence block (`IQueryDialect.BuildNextSequence` exists) or `Guid` v7. With an
-identity column the library inserts, then updates the path (two statements, same transaction).
+`path = parent.path + '/' + id`, `depth = parent.depth + 1`, `parent.child_count + 1`, in one transaction. The table's
+mapping picks one of three key kinds:
+
+| Key kind | Mapped as | Insert |
+|---|---|---|
+| app-assigned id (recommended) | `[Key]` from a sequence block (`IQueryDialect.BuildNextSequence` exists; the app reserves a block of ids and hands them out in memory) or a `Guid` v7 | one statement, path written with the row |
+| identity column | `[Key]` generated by the database | insert, then update the path: two statements, same transaction |
+| code that is its own path | `[Key]` whose type implements `IHierarchyKey<T>` (§1, code as key) | one statement; nothing to compute, the library checks that the parent code exists |
 
 ### 4.2 Move (⚑HR16)
 
@@ -115,9 +148,14 @@ WHERE path = @old OR (path >= @lo AND path < @hi);
 
 - Cost: one indexed range update of the subtree's rows; no row outside the subtree changes (unlike nested sets).
 - Locks: rows are updated in path order; the two parents' rows are locked first in key order, so two concurrent moves
-  cannot deadlock on the parents.
-- Large subtrees (≥ a configured row count, default 50 000): the move runs as batches in path order inside the same
-  transaction, or is refused with `hierarchy.move-too-large` so the app can schedule it through YFex.Jobs (⚑HR16).
+  cannot deadlock on the parents. PostgreSQL and Oracle lock only the moved rows; SQLite holds its one database write
+  lock; on SQL Server, where a move of more than about 5 000 rows would escalate to an exclusive table lock, the table is
+  created with `LOCK_ESCALATION = DISABLE` (§2), so the move holds row locks only, about three key locks per moved node
+  (⚑HR41, 09 §3); READ_COMMITTED_SNAPSHOT is recommended so readers of the moved rows do not wait either.
+- Measured (09 §3): 10 000 nodes in 0.1–0.55 s, 100 000 in 1.5–3.4 s, one statement on every engine.
+- Large subtrees (≥ a configured row count, default 50 000, about a second on the server engines): refused with
+  `hierarchy.move-too-large` so the app can schedule it through YFex.Jobs (⚑HR16). Batches inside the same transaction
+  were measured and give nothing: slower, same locks.
 - The move returns a `TreeChange.Moved(key, oldPath, newPath)` (05 §5) for caches and live grids.
 
 ### 4.3 Delete
@@ -171,8 +209,32 @@ a link table) and for SQL that joins every ancestor; never the default.
 ## 8. Native types (⚑HR10)
 
 `ltree` and `hierarchyid` are not used in the first phases: they exist in one engine each, need driver types and give
-nothing the range predicate does not. Later, a dialect may store `HierarchyPath` as `ltree` (GiST index, `<@`) behind the
-same accessor; the contract does not change.
+nothing the range predicate does not. So that one can be added per database later, every place that touches the path
+column goes through one contract in `YFex.Data.Hierarchies`, built in HR-P2 with the plain-text storage as its only
+implementation:
+
+```csharp
+// (sketch) one implementation per storage; picked per engine by the dialect registration, overridable per table
+public interface IHierarchyPathStorage
+{
+    bool CanStore(Type keyType);                                         // e.g. hierarchyid: integer keys only
+    ColumnSpec PathColumn(int maxBytes);                                 // type, collation, index kind (§2)
+    object ToDb(string pathText);  string FromDb(object value);          // value conversion; text binds as AnsiString (§2)
+    SqlCondition Descendants(SqlColumn path, string pathText, bool includeSelf, int? maxDepth);  // §3, §3.1
+    SqlCondition Ancestors(SqlColumn path, string pathText);             // §3 Q4
+    SqlFragment MoveRewrite(SqlColumn path, string oldPrefix, string newPrefix);                // §4.2
+}
+```
+
+| Storage | Column | Descendants | Status |
+|---|---|---|---|
+| text (default, all four engines) | `varchar` with binary collation (§2) | ordinal range (01 §5) | HR-P2 |
+| PostgreSQL `ltree` | `ltree`, GiST index | `path <@ @p` | later, on request |
+| SQL Server `hierarchyid` | `hierarchyid`, depth-first index | `path.IsDescendantOf(@p) = 1` | later, on request |
+
+The generated accessor (§3), the writes (§4), `Verify` (§5) and `Below` (§3.1) call the storage and never spell path SQL
+themselves, so a native storage changes no caller and no core contract (`HierarchyPath` stays text in memory). A storage
+refuses key types it cannot hold with a generator diagnostic.
 
 ## 9. EF Core and MongoDB
 

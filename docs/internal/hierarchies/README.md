@@ -1,20 +1,12 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Design
 
-> Status: proposed 2026-12-05 · prefix ⚑HR1–HR40 · open 40 · next user
+> Status: approved 2026-12-09 · prefix ⚑HR1–HR43 · open 0 · next HR-P2
 > Kind: infrastructure (core contracts + packages in owner libraries) · Repos: YFex, YFex.Data, YFex.Persistence, YFex.EventSourcing, YFex.UI · Origin: 2026-12-05, the user (filters ⚑FL37) asked for one pattern to store, index, load on demand and query hierarchical data across relational, NoSQL and event sourcing
 
 ## Now
 
-- next: HR-P0 — answers to the decisions; spikes (range predicate on four engines, move cost, tree expand in the grid)
-- waiting on user: ⚑HR1–HR40
-- blocked: HR-P1 by ⚑HR1
-- blocked: HR-P2 by ⚑HR6
-- blocked: HR-P3 by ⚑HR9
-- blocked: HR-P4 by ⚑HR23
-- blocked: HR-P5 by ⚑HR24
-- blocked: HR-P6 by ⚑HR19
-- blocked: HR-P7 by ⚑HR20
-- blocked: HR-P8 by ⚑HR29
+- next: HR-P2 — `YFex.Data.Hierarchies` (08 §2); HR-P6 and HR-P8 also ready
+- blocked: HR-P5 by ⚑DG132 (data-and-logic)
 
 ## Goal
 
@@ -39,6 +31,7 @@ object graphs (06 §3); SQL in core.
 | [06-hierarchies-everywhere.md](06-hierarchies-everywhere.md) | survey of existing hierarchical code with evidence; duplications D1–D5; non-data hierarchies |
 | [07-examples.md](07-examples.md) | before/after: category query, lazy tree grid, `Below(node)` filter, event-sourced org chart, inherited settings |
 | [08-placement-and-phases.md](08-placement-and-phases.md) | where each piece lives and why; phase contents and acceptance |
+| [09-p0-spikes.md](09-p0-spikes.md) | HR-P0 measured: range and `LIKE` plans per engine, `Below` semi-join vs list, move cost and locks, grid expand |
 | [decisions.md](decisions.md) | every ⚑HR decision |
 | [log.md](log.md) | what was built, when, commits, tests |
 
@@ -48,15 +41,15 @@ Contents and acceptance in 08 §2.
 
 | Phase | State | Needs | Builds | Done when |
 |---|---|---|---|---|
-| HR-P0 | planned | — | decisions; spikes: range predicate plans on four engines, subtree move cost, `ObservableTree` expand in the grid | spike notes in this folder; 04 §7 budgets confirmed or corrected |
-| HR-P1 | blocked 2026-12-05 by ⚑HR1 | HR-P0, ⚑HR1, ⚑HR2, ⚑HR3, ⚑HR4, ⚑HR5, ⚑HR7, ⚑HR8 | core `YFex.Hierarchies`: `IHierarchyKey`, `HierarchyPath`, `HierarchyRange`, `HierarchyIndex`, sources, `TreeChange`; `TenancyPath` implements the key | `IsWithin` and range tests, `HierarchyIndex` tests and 1 M-node build, AOT smoke, 0 B ancestor walk |
-| HR-P2 | blocked 2026-12-05 by ⚑HR6 | HR-P1, ⚑HR6, ⚑HR12, ⚑HR13, ⚑HR15, ⚑HR16, ⚑HR17 | `YFex.Data.Hierarchies`: attributes, generator, indexes, `Tree` queries, writes, moves, `Verify` | per-engine results equal `HierarchyIndex`; `Verify` clean after moves; concurrent moves without deadlock |
-| HR-P3 | blocked 2026-12-05 by ⚑HR9 | HR-P2, ⚑HR9, ⚑HR14 | recursive CTE in `IQueryDialect`; closure table option | adjacency results equal path results; data cycles end at the depth guard on four engines |
-| HR-P4 | blocked 2026-12-05 by ⚑HR23 | HR-P2, ⚑HR23, ⚑HR25, ⚑HR26, ⚑HR27 | `ITreeSource` for Data, memory and Cqrs; keyset cursors, reveal, search in context, caches, `TreeChange` publishing | 04 §7 budgets on the 1 M-node tree; a change evicts only affected parents |
-| HR-P5 | blocked 2026-12-05 by ⚑HR24 | HR-P4, ⚑HR24 | `ObservableTree` (core); `YTreeDataGrid` and `YTreeView` paging (YFex.UI) | gallery pages, probes, StressKit 1 M nodes; selection and expansion survive reload and live changes |
-| HR-P6 | blocked 2026-12-05 by ⚑HR19 | HR-P1, ⚑HR19 | Persistence key-value tree layout | HR-P2 result tests on memory and file stores |
-| HR-P7 | blocked 2026-12-05 by ⚑HR20 | HR-P2, ⚑HR20, ⚑HR21 | event-sourced structure: `HierarchyIndex` fold state and snapshot, `IHierarchyWriter.ApplyAsync`, rebuild | org chart sample; replay of 100 000 events equals the live read model |
-| HR-P8 | blocked 2026-12-05 by ⚑HR29 | HR-P1, ⚑HR29, ⚑HR30, ⚑HR31 | duplications D1–D3 in Rules, Offline, AgentTelemetry, Jobs, Logging | owners' tests green; AgentTelemetry test with `_` in a folder name |
+| HR-P0 | built 2026-12-09 | — | decisions; spikes: range predicate plans on four engines, `Below` semi-join vs expanded `IN` list (05 §4), subtree move cost, `ObservableTree` expand in the grid | spike notes in this folder; 04 §7 budgets confirmed or corrected |
+| HR-P1 | built 2026-12-09 | HR-P0, ⚑HR1, ⚑HR2, ⚑HR3, ⚑HR4, ⚑HR5, ⚑HR7, ⚑HR8 | core `YFex.Hierarchies`: `IHierarchyKey`, `HierarchyPath`, `HierarchyRange`, `HierarchyIndex`, sources, `TreeChange`; `TenancyPath` implements the key | `IsWithin` and range tests, `HierarchyIndex` tests and 1 M-node build, AOT smoke, 0 B ancestor walk |
+| HR-P2 | planned | HR-P1, ⚑HR6, ⚑HR10, ⚑HR12, ⚑HR13, ⚑HR15, ⚑HR16, ⚑HR17, ⚑HR41 | `YFex.Data.Hierarchies`: attributes, generator, indexes, path storage contract with the text storage (02 §8), `Tree` queries, writes, moves, `Verify` | per-engine results equal `HierarchyIndex`; `Verify` clean after moves; concurrent moves without deadlock |
+| HR-P3 | planned | HR-P2, ⚑HR9, ⚑HR14 | recursive CTE in `IQueryDialect`; closure table option | adjacency results equal path results; data cycles end at the depth guard on four engines |
+| HR-P4 | planned | HR-P2, ⚑HR23, ⚑HR25, ⚑HR26, ⚑HR27 | `ITreeSource` for Data, memory and Cqrs; keyset cursors, reveal, search in context, caches, `TreeChange` publishing | 04 §7 budgets on the 1 M-node tree; a change evicts only affected parents |
+| HR-P5 | blocked 2026-12-05 by ⚑DG132 | HR-P4, ⚑HR24 | `ObservableTree` (core); `YTreeDataGrid` and `YTreeView` paging (YFex.UI) | gallery pages, probes, StressKit 1 M nodes; selection and expansion survive reload and live changes |
+| HR-P6 | planned | HR-P1, ⚑HR19 | Persistence key-value tree layout | HR-P2 result tests on memory and file stores |
+| HR-P7 | planned | HR-P2, ⚑HR20, ⚑HR21 | event-sourced structure: `HierarchyIndex` fold state and snapshot, `IHierarchyWriter.ApplyAsync`, rebuild | org chart sample; replay of 100 000 events equals the live read model |
+| HR-P8 | planned | HR-P1, ⚑HR29, ⚑HR30, ⚑HR31 | duplications D1–D3 in Rules, Offline, AgentTelemetry, Jobs, Logging | owners' tests green; AgentTelemetry test with `_` in a folder name |
 
 ## Ecosystem fit
 
@@ -107,7 +100,7 @@ Contents and acceptance in 08 §2.
 
 | ⚑ | Owner | Owner ⚑ | Change | Breaking | Needed by |
 |---|---|---|---|---|---|
-| ⚑HR35 | YFex.Filters | ⚑FL71 | ⚑FL37: resolve HierarchyFilter<T> in the order of hierarchies ⚑HR28 (IHierarchyKey → IsWithin and the ordinal range; key of a [Hierarchy] table → semi-join through its path, no expansion; app IHierarchySource → expansion and IN; adjacency-only → recursive CTE); take IHierarchyKey and IHierarchySource from core YFex.Hierarchies (⚑HR2, ⚑HR3); ScopeFilter SQL uses the range instead of LIKE (⚑HR8) | no | HR-P1 |
+| ⚑HR35 | YFex.Filters | ⚑FL71 | ⚑FL37: resolve HierarchyFilter<T> in the order of hierarchies ⚑HR28 (IHierarchyKey → IsWithin and the ordinal range; key of a [Hierarchy] table → semi-join through its path, no expansion; app IHierarchySource → expansion and IN; adjacency-only → recursive CTE); take IHierarchyKey and IHierarchySource from core YFex.Hierarchies (⚑HR2, ⚑HR3); TenancyFilter SQL uses the range instead of LIKE (⚑HR8) | no | HR-P1 |
 | ⚑HR36 | YFex.UI (data-and-logic) | [⚑DG132](../../../../YFex.UI/docs/plans/data-and-logic/decisions.md) | `YTreeDataGrid` (components plan C10) and `YTreeView` long child lists over core `ObservableTree` and `ITreeSource`: per-level keyset pages with counts, load-more row, reveal, search in context, selection and expansion by key, `TreeChange` applied to loaded parts; in the data-and-logic decisions | no (`YTreeDataGrid` is not built) | HR-P5 |
 | ⚑HR37 | YFex.Data | — | package `YFex.Data.Hierarchies` (attributes, generator output, indexes, `Tree` queries, writes, moves, `Verify`); `IQueryDialect.BuildRecursiveCte` with depth guard and cycle clause; substring/concat members for moves; the ordinal range as the descendant predicate of `YFex.Data.Filtering`; MongoDB path range; in the [data-schema README](../data-schema/README.md) requests table | no (additive) | HR-P2, HR-P3 |
 | ⚑HR38 | YFex.Persistence | — | `IKeyValueStore`: ordered `ScanAsync(prefix, startAfter, limit)` with values, atomic batch write, batch get; in the [YFex.Persistence README](../../../../YFex.Persistence/README.md) requests section | no (new members; providers implement them) | HR-P6 |

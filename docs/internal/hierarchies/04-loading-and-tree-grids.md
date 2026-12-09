@@ -9,7 +9,7 @@ node and builds the tree in memory, or runs one query per expanded node with no 
 
 ```csharp
 // (sketch) core YFex.Hierarchies
-public interface ITreeSource<TKey, TRow> where TKey : notnull
+public interface ITreeSource<TKey, TRow> where TKey : struct, IEquatable<TKey>   // ⚑HR42: null parent = top level
 {
     /// One page of a node's children (null parent = roots), in the view's order, each with its node info.
     ValueTask<TreePage<TKey, TRow>> ChildrenAsync(TreeRequest<TKey> request, CancellationToken ct);
@@ -97,8 +97,19 @@ Caches are keyed by tenant scope; the version is the tree's last event position 
 ## 6. Live updates (⚑HR25)
 
 Writes produce `TreeChange<TKey>` (05 §5): `Added(node, parent, position)`, `Updated(node)`, `Removed(node)`,
-`Moved(node, oldPath, newPath)`. They travel as YFex.Messaging events (or EventSourcing projections) to sources and
-caches. `ObservableTree` applies a change only to the loaded part:
+`Moved(node, oldPath, newPath)`.
+
+Live updates are opt-in; nothing listens or publishes unless asked:
+
+| Piece | Default | Turned on by |
+|---|---|---|
+| `TreeChange` returned by a write | always (a value; costs nothing when ignored) | — |
+| publishing it as a YFex.Messaging event (or an EventSourcing projection) | off | the hierarchy's registration, per table (`.PublishChanges()`, sketch) |
+| a plain read (`Tree` queries, `ITreeSource`, a report) | never live | — |
+| `ObservableTree` in a view model | loads on demand, not live | connecting it to the change stream (`.Live(changes)`, sketch) |
+| whole-tree cache (§5) | checks the tree's version when read | the change stream, when published, evicts it sooner |
+
+When connected, `ObservableTree` applies a change only to the loaded part:
 
 | Change | Loaded part affected | Effect |
 |---|---|---|
@@ -113,11 +124,11 @@ No change ever reloads the whole tree.
 
 Measured on the four engines with a generated tree of 1 000 000 nodes, depth 12, fan-out up to 5 000:
 
-| Operation | Budget |
-|---|---|
-| first screen (roots page of 100 with counts) | ≤ 20 ms database time, one query |
-| expand a node (page of 100) | ≤ 10 ms, one query, constant in the parent's child count |
-| reveal a node at depth 12 | ≤ 13 queries, ≤ 60 ms total |
-| descendants of a node with 100 000 below (keys only) | one range scan, no recursion |
-| move a subtree of 10 000 nodes | one statement, ≤ 1 s on PostgreSQL and SQL Server |
-| UI: expand inserting 1 000 rows | one collection change, no layout of off-screen rows (`Light` and `Drawn` modes) |
+| Operation | Budget | Measured in HR-P0 (09), median client time on the four engines |
+|---|---|---|
+| first screen (roots page of 100 with counts) | ≤ 20 ms database time, one query | 0.04–4.5 ms |
+| expand a node (page of 100) | ≤ 10 ms, one query; an index seek on SQL Server, SQLite and Oracle, constant in the parent's child count; PostgreSQL may read the remaining siblings by bitmap scan and top-N sort, HR-P4 checks a 50 000-child parent | 0.05–5.6 ms in the 5 000-child node; PostgreSQL 2.2 ms reading 4 900 siblings |
+| reveal a node at depth 12 | ≤ 13 queries, ≤ 60 ms total | 13 queries, 0.3–20 ms (deepest level of the tree: 11) |
+| descendants of a node with 100 000 below (keys only) | one range scan, no recursion | one index range scan; 9–34 ms |
+| move a subtree of 10 000 nodes | one statement, ≤ 1 s on PostgreSQL and SQL Server | 109 ms and 265 ms (SQLite 550, Oracle 235) |
+| UI: expand inserting 1 000 rows | one collection change, no layout of off-screen rows (`Light` and `Drawn` modes); costs no more than scrolling to as many new rows | headless: `Light` 22–49 ms (a scroll 23), `Drawn` 1.4–2.6 ms; under 4 ms off-screen |

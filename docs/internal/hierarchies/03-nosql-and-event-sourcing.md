@@ -10,7 +10,7 @@ the contract, no paging). Trees fit two layouts, chosen by size:
 | **whole tree as one value** | `tree/{name}` → the serialized `HierarchyIndex<TKey>` (05 §3) with node payloads | in memory | in memory | in memory | rewrite one value | up to ~10 000 nodes: menus, settings trees, categories on a device, a cached org chart (⚑HR26) |
 | **node per key + indexes** | `tree/{name}/n/{key}` → node; `tree/{name}/c/{parentKey}/{order:D10}/{key}` → empty (children index); `tree/{name}/p/{path}` → key (path index) | ordered prefix scan of `c/{parent}/` | prefix scan of `p/{path}/` (the same `[p+'/', p+'0')` range, 01 §5) | parse the path, get each `n/{key}` | rewrite the subtree's `p/` keys and one `c/` key | large trees on a server-side store (Redis, a document store behind `IKeyValueStore`) |
 
-The node-per-key layout needs from Persistence what it does not have yet (request in the README):
+The node-per-key layout needs from Persistence what it does not have yet (request ⚑HR38, accepted 2026-12-09, in the YFex.Persistence README):
 
 1. **Ordered scan with paging**: `ScanAsync(prefix, startAfter, limit)` returning keys and values in ordinal key order —
    children pages and keyset paging (04 §2) depend on order.

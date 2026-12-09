@@ -1,5 +1,40 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Log
 
+## 2026-12-09 · HR-P1 · built
+
+- Built: core src/YFex/Hierarchies: IHierarchyKey<TSelf> + AncestorEnumerator, HierarchyPath<TKey> (+ JSON converter), HierarchyRange, HierarchyIndex<TKey> (MoveCheck, RemoveMode, JSON converter), IHierarchySource<TKey>, ITreeSource<TKey, TRow>, TreeNodeInfo, TreeItem, TreeRequest, TreePage, TreeChange<TKey>; TenancyPath implements IHierarchyKey (text + length storage, PathText, SelfAndAncestors); AOT smoke src/YFex.Hierarchies.AotSmoke (in yfex.slnx)
+- Decisions: user OK 2026-12-09 for the build details: TreeChange as a closed record (Node on the base, JSON $type) instead of a union; HierarchyRange a record struct (High null = all, for the root) instead of a tuple; HierarchyIndex keeps sibling links, so ChildrenOf is a struct enumerator with Count; node depth 0 at the top as Data's column; Add false when present, Remove false when missing, Move throws unless CanMove is Ok; Below keeps unknown nodes; JSON keys + parent positions depth-first; IHierarchySource.BelowAsync instead of ExpandAsync(HierarchyFilter); HierarchyPath strict canonical parse, keys with / refused, FromKeys; walks end at the root
+- Deviations: 05 §1, §3, §4, §5 and 04 §1 sketches updated to the built shapes (⚑HR42, ⚑HR43 and the decisions above); IHierarchyEvent and IHierarchyWriter not built (HR-P2, HR-P7)
+- Tests: YFex.Tests Hierarchies 91/91 (IsWithin table shared by TenancyPath, HierarchyPath, an AccountCode key; range bounds for / and .; HierarchyIndex cycle, depth, remove modes, 1 000 000-node build under 1 s; 0 B walks), Tenancy 44/44, whole suite 1580/1580 Release; core Release build 0 warnings; AOT smoke win-x64 publish 0 warnings, run ok, 1 000 000 nodes in 27 ms
+- Not verified: AOT smoke on linux-x64 and macOS; the 1 s build budget on a slower machine (27 ms AOT, under 1 s in Debug tests here)
+- Next: HR-P2 (YFex.Data.Hierarchies) and HR-P6; filters FL-P7 maps HierarchyFilter onto IHierarchySource.BelowAsync and IHierarchyKey
+
+## 2026-12-09 · docs · decided
+
+- Decisions: user decided ⚑HR41, ⚑HR42, ⚑HR43
+
+## 2026-12-09 · HR-P0 · built
+
+- Built: spikes (a), (a2), (b), (c) and the 04 §7 database rows on a 1 000 000-node tree with 1 000 000 products, on PostgreSQL 17.12, SQL Server 2022 CU27, SQLite 3.46.1 and Oracle 23.26 Free (Docker in WSL2 via linuxKit) plus a headless YDataGrid run; results in 09-p0-spikes.md; design fixed in 01 §2, 01 §5, 02 §2, 02 §3.1, 02 §4.2, 02 §8, 04 §7, 05 §4; ⚑HR41 opened; throwaway code in _ignore/hierarchies-p0-spikes
+- Deviations: (c) used a throwaway FlatTree list instead of ObservablePagedCollection segments, headless Avalonia 12.1.4 (no GPU); the tree's deepest level is 11, not 12; SQLite ran in process on the Windows disk, the server engines in containers on the same laptop (times vary up to 2x between runs, ranges given)
+- Gotchas: Oracle NVARCHAR2 binds (DbType.String) make the path range a full scan; Oracle NLS_COMP=LINGUISTIC with a linguistic NLS_SORT returns no rows; column COLLATE BINARY needs MAX_STRING_SIZE=EXTENDED (ORA-43929); PostgreSQL generic plans lose LIKE's index and misplan the semi-join page (848 ms); subquery bounds misplan on PostgreSQL, SQL Server and Oracle; SQL Server escalates a 10 000-row move to OBJECT X; Microsoft.Data.Sqlite retries SQLITE_BUSY until CommandTimeout, not busy_timeout
+- Tests: no test suite (spikes): medians of 30 runs after 5 warm-ups, interleaved rounds for (a2); every (a2) variant returned the expected product count on four engines
+- Not verified: scoped (scope, path) index; Oracle covering (path, id) index together with the unique constraint on path; PostgreSQL keyset paging under a 50 000-child parent; desktop rendering of the grid expand (HR-P5); recursive CTE and closure shapes of 01 §2 (HR-P3)
+- Next: HR-P1; ⚑HR41 waits on the user before HR-P2
+
+## 2026-12-09 · docs · decided
+
+- Decisions: user decided ⚑HR19, ⚑HR38, ⚑HR23, ⚑HR24, ⚑HR26, ⚑HR29–HR34, ⚑HR36, ⚑HR37, ⚑HR39, ⚑HR40, ⚑HR27, ⚑HR11; changed ⚑HR25 (writes return TreeChange<TKey> (a value, always); publishing it as YFex.Messagi…)
+- Next: HR-P0 (all ⚑HR1–HR40 answered; design approved 2026-12-09 by the user)
+
+## 2026-12-08 · docs · decided
+
+- Decisions: changed ⚑HR28 (key type → IsWithin in memory, ⚑HR15 (the table's mapping picks one of three key kinds: app-assigned id (sequence blo…); key of a mapped hierarchy → semi-join through it…); user decided ⚑HR35, ⚑HR12–HR14, ⚑HR18, ⚑HR16, ⚑HR17, ⚑HR20–HR22
+
+## 2026-12-07 · docs · decided
+
+- Decisions: user decided ⚑HR1–HR6, ⚑HR7–HR9; changed ⚑HR10 (not used now; path storage goes through a per-engine contract in YFex.Data.Hier…)
+
 ## 2026-12-05 · docs · built
 
 - Built: design 01–08, decisions ⚑HR1–HR39 (all open), Phases HR-P0–HR-P8 with Needs, Ecosystem fit for every library of

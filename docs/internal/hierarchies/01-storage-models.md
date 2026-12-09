@@ -27,9 +27,9 @@ model is good or bad only by how it answers them.
 | `hierarchyid` (SQL Server) | binary path, depth-first order | `GetAncestor(1)` | `IsDescendantOf` | `GetAncestor(n)` | `GetReparentedValue` per row | SQL Server only | needs CLR type in clients; not in other engines |
 | Oracle `CONNECT BY` | `parent_id` | seek | `START WITH … CONNECT BY` | `CONNECT BY` reversed | 1 row | Oracle only | same depth cost as recursion |
 
-Measured shapes (to be confirmed by the HR-P0 spike, 08 §2): for a tree of 1 000 000 nodes, depth ≤ 12, the path range
-reads the descendants of any node with one index range scan; the recursive CTE runs one join per level and its plan
-cannot use a covering index on depth; the closure table answers Q3 equally fast but holds ~8 000 000 rows.
+Shapes for a tree of 1 000 000 nodes, depth ≤ 12: the path range reads the descendants of any node with one index range
+scan (measured on the four engines, 09 §1); the recursive CTE runs one join per level and its plan cannot use a covering
+index on depth; the closure table answers Q3 equally fast but holds ~8 000 000 rows (both estimates, checked in HR-P3).
 
 ## 3. The recommended default: path-indexed adjacency (⚑HR6)
 
@@ -89,6 +89,9 @@ WHERE path = @p OR (path >= @lo AND path < @hi)
   it wrong easily: 06 §2, D3).
 - No collation surprise: PostgreSQL uses a B-tree for `LIKE 'x%'` only with `text_pattern_ops` or the `C` collation; a
   range works with any B-tree on an ordinal column.
+- Index: the predicate is written for the `(scope?, path)` index with each engine's binary collation (02 §2); it plans an
+  index range scan on all four engines, prepared or not, where `LIKE` does not on SQLite nor in a PostgreSQL generic plan
+  (09 §1).
 - The same two bounds serve in memory (`string.CompareOrdinal`), in a key-value prefix scan (03 §1) and in a sorted
   in-memory index (`HierarchyIndex`, 05 §3).
 - `TenancyPath` gets the same predicate for `ScopeFilter` (filters 04 §2), which today plans `LIKE … || '/%'`.

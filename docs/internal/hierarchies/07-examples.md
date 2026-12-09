@@ -83,6 +83,16 @@ What the user sees: the 8 roots with "(12)" counts at once; expanding "1.01" loa
 loads the next page; "go to 1.01.02.007" opens the chain in 5 queries. Cons: sorting applies within a level only;
 a column total over the whole tree needs a server rollup (⚑HR18), not a sum of loaded rows.
 
+The same four pieces as a flat list with `PagedList` (core `ObservablePagedCollection`'s example), so a tree query goes
+through Cqrs like every other paged query (⚑HR27):
+
+| Flat list (exists) | Tree | Difference |
+|---|---|---|
+| `PageRequest(Page, PageSize, View)` | `TreeRequest(Parent, View, Limit, After)` | which parent; a keyset cursor instead of a page number (⚑HR23) |
+| `IQuery<PagedList<T>>`, handler returns `PagedList.From(…)` | `IQuery<TreePage<TKey, TRow>>`, handler calls the generated source, or filters by `parent_id` by hand for a table not marked `[Hierarchy]` | rows carry `TreeNodeInfo` (depth, child count) for indent and chevron |
+| `ObservablePagedCollection<T>` | `ObservableTree<TKey, TRow>` | one page per expanded node |
+| `YDataGrid` | `YTreeDataGrid` | indent and chevron in the first column |
+
 ## 3. A filter `Below(node)`
 
 **Before** (filters ⚑FL37 as proposed, `CategoryId` is a plain key): the app's `IHierarchySource<CategoryId>` expands

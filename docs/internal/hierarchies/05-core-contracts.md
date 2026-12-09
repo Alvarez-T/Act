@@ -20,10 +20,14 @@ public interface IHierarchyKey<TSelf> : IEquatable<TSelf> where TSelf : struct, 
     AncestorEnumerator<TSelf> SelfAndAncestors();  // struct enumerator, nearest first, no allocation
 }
 
-public static class HierarchyRange
+public readonly record struct HierarchyRange          // a value, not a tuple
 {
     // the half-open ordinal range of every strict descendant (01 §5): [text + sep, text + (sep + 1))
-    public static (string Low, string High) Descendants<T>(in T node) where T : struct, IHierarchyKey<T>;
+    public string Low { get; }
+    public string? High { get; }                       // null for the root: every non-empty path (IsAll)
+    public static HierarchyRange Descendants<T>(in T node) where T : struct, IHierarchyKey<T>;
+    public static HierarchyRange Descendants(ReadOnlySpan<char> path, char separator);
+    public bool Contains(ReadOnlySpan<char> path);
 }
 ```
 
@@ -47,37 +51,42 @@ public readonly record struct HierarchyPath<TKey> : IHierarchyKey<HierarchyPath<
 {
     public const int MaxLevels = 32, MaxLength = 900;
     public TKey Node { get; }                                   // the last segment
-    public HierarchyPath<TKey> Child(TKey key);                 // this + '/' + key
-    public KeyEnumerator<TKey> Keys { get; }                    // root first, parsed from the text, no allocation
+    public HierarchyPath<TKey> Child(TKey key);                 // this + '/' + key; a key text that is empty or has '/' is refused
+    public static HierarchyPath<TKey> FromKeys(params ReadOnlySpan<TKey> keys);
+    public KeyEnumerator Keys { get; }                          // root first, parsed from the text, no allocation
     public HierarchyPath<TKey> Rebase(in HierarchyPath<TKey> from, in HierarchyPath<TKey> to);   // the move rewrite (02 §4.2) in memory
 }
 ```
 
 Stored as one text column; JSON as the text; canonical bytes as `TenancyPath` does (length + UTF-8). Strongly typed ids
-(`CategoryId`) satisfy the constraints through their own formatting.
+(`CategoryId`) satisfy the constraints through their own formatting. Parsing is strict: each segment must format back to
+the same text (`012` is refused). A parent shares its child's string (text + length), so `Parent` and `SelfAndAncestors()`
+allocate nothing; `TenancyPath` stores itself the same way.
 
 ## 3. `HierarchyIndex<TKey>`: a tree in memory (⚑HR4)
 
 One in-memory structure for every small tree and every fold state:
 
 ```csharp
-public sealed class HierarchyIndex<TKey> where TKey : notnull, IEquatable<TKey>
+public sealed class HierarchyIndex<TKey> : IHierarchySource<TKey> where TKey : struct, IEquatable<TKey>   // ⚑HR42: null parent = top level
 {
-    public bool Add(TKey node, TKey? parent, int position = -1);
-    public MoveCheck CanMove(TKey node, TKey newParent);        // Ok | Cycle | MissingNode | TooDeep
+    public bool Add(TKey node, TKey? parent, int position = -1);           // false when present
+    public MoveCheck CanMove(TKey node, TKey? newParent);       // Ok | Cycle | MissingNode | TooDeep
     public void Move(TKey node, TKey? newParent, int position = -1);
-    public void Remove(TKey node, RemoveMode mode);             // RefuseIfChildren | Subtree | LiftChildren
-    public ReadOnlySpan<TKey> ChildrenOf(TKey? parent);         // in sibling order
-    public int Depth(TKey node);
-    public KeyEnumerator<TKey> SelfAndAncestors(TKey node);
-    public DescendantEnumerator<TKey> Descendants(TKey node, int maxDepth = int.MaxValue);   // depth-first
+    public bool Remove(TKey node, RemoveMode mode);             // RefuseIfChildren | Subtree | LiftChildren; false when missing
+    public ChildEnumerator ChildrenOf(TKey? parent);            // in sibling order, with Count
+    public int Depth(TKey node);                                // 0 for a top-level node, as the depth column (02 §1)
+    public AncestorEnumerator SelfAndAncestors(TKey node);
+    public DescendantEnumerator Descendants(TKey? node, int maxDepth = int.MaxValue);       // depth-first; null = whole tree
     public ValueSet<TKey> Below(params ReadOnlySpan<TKey> nodes);                            // for filters
-    public HierarchyIndex<TKey> Snapshot();                     // immutable copy for readers on other threads
+    public HierarchyIndex<TKey> Snapshot();                     // read-only copy for readers on other threads
+    public long Version { get; }
 }
 ```
 
-Arrays of keys and parent indexes inside (no node objects); depth and descendant walks without recursion; MemoryPack and
-JSON forms for snapshots and the whole-tree key-value value (03 §1). Users: EventSourcing fold state (03 §2.2), small-tree
+Arrays of keys, parent indexes and sibling links inside (no node objects), so children are an enumerator rather than a
+span; depth and descendant walks without recursion or stack; JSON `{"keys":[…],"parents":[…]}` in depth-first order for
+snapshots and the whole-tree key-value value (03 §1); the MemoryPack form is EventSourcing's, over `Descendants(null)` (⚑HR43). Users: EventSourcing fold state (03 §2.2), small-tree
 caches (04 §5), `IHierarchySource` in memory, filter expansion, menus and settings trees (06 §3), UI tests.
 
 ## 4. `IHierarchySource<TKey>` and `HierarchyFilter<T>` (⚑HR3, ⚑HR28)
@@ -86,7 +95,7 @@ Two roles, kept apart:
 
 | Contract | Level | Answers | Used by |
 |---|---|---|---|
-| `IHierarchySource<TKey>` | keys only | `ExpandAsync(HierarchyFilter<TKey>) → ValueSet<TKey>`, `PathOfAsync(key)`, `ChildrenKeysAsync(key)` | filters (resolution), Rules (scoped data), Authorization (grant covers below) |
+| `IHierarchySource<TKey>` | keys only | `BelowAsync(nodes) → ValueSet<TKey>` (filters map `HierarchyFilter<TKey>` onto it), `PathOfAsync(key)`, `ChildrenKeysAsync(parent)` | filters (resolution), Rules (scoped data), Authorization (grant covers below) |
 | `ITreeSource<TKey, TRow>` (04 §1) | rows | pages of children with node info, path to a node, search in context | UI, Cqrs queries, reports |
 
 `HierarchyFilter<T>` stays as filters ⚑FL37 defines it (`Below`, `Only`, `ChildrenOf`, text `below:7,9`). The
@@ -102,15 +111,22 @@ resolution order this design proposes to filters (request in the README):
 The registration that tells the bridge "`CategoryId` is the key of `CategoryRow`'s hierarchy" is generated from the
 `[Hierarchy]` mapping; nothing is written per query.
 
+The SQL column is what the default text storage writes. Every case takes its SQL from the table's path storage (02 §8),
+so a database-specific storage (PostgreSQL `ltree`, SQL Server `hierarchyid`, Oracle `CONNECT BY` for adjacency-only
+tables) can replace it per engine; the filter, the query and the call site do not change. Measured against the expanded
+`IN` list (10, 1 000 and 100 000 nodes, four engines): the semi-join is as fast or faster, and ties on Oracle at 100 000
+once the list's expansion is counted (09 §2).
+
 ## 5. `TreeChange<TKey>` and `IHierarchyEvent<TKey>` (⚑HR25)
 
 ```csharp
-public union TreeChange<TKey>(TreeChange<TKey>.Added, TreeChange<TKey>.Updated, TreeChange<TKey>.Removed, TreeChange<TKey>.Moved)
+[JsonPolymorphic(InferClosedTypePolymorphism = true)]        // related cases of one family: a closed hierarchy (yfex-csharp)
+public closed record TreeChange<TKey>(TKey Node) where TKey : struct, IEquatable<TKey>
 {
-    public sealed record Added(TKey Node, TKey? Parent, int Position);
-    public sealed record Updated(TKey Node);
-    public sealed record Removed(TKey Node, TKey? Parent);
-    public sealed record Moved(TKey Node, TKey? OldParent, TKey? NewParent, string OldPath, string NewPath);
+    public sealed record Added(TKey Node, TKey? Parent, int Position) : TreeChange<TKey>(Node);
+    public sealed record Updated(TKey Node) : TreeChange<TKey>(Node);
+    public sealed record Removed(TKey Node, TKey? Parent) : TreeChange<TKey>(Node);
+    public sealed record Moved(TKey Node, TKey? OldParent, TKey? NewParent, string OldPath, string NewPath) : TreeChange<TKey>(Node);
 }
 ```
 
