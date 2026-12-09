@@ -77,7 +77,9 @@ included ends, no empties, fixed partition). A rule's guard narrows a user's ran
 **Text.** `100..500` (both included), `100..`, `..500`, `>100`, `>=100`, `<500`, `<=500`, `=100` or `100`; exclusive ends
 in interval notation `[a..b)`, `(a..b]`; instants also accept the ISO 8601 interval `a/b` (half-open, `..` for an open end,
 as `ValidityPeriod` writes it). Values use `T`'s own invariant format, ISO 8601 (`O`) for `DateOnly`, `TimeOnly`,
-`DateTime` and `DateTimeOffset`; `% | ( ) [ ]` inside an end are `%`-escaped (negative `Money` writes parentheses).
+`DateTime` and `DateTimeOffset`; instants read only an ISO 8601 date and time, `DateTimeOffset` also with an offset or `Z`
+(⚑FL123: `22:00`, `2026-01-05` and `5 Jan 2026` are `Malformed`, as the loose parser filled them in with today's date or the
+server's offset); `% | ( ) [ ]` inside an end are `%`-escaped (negative `Money` writes parentheses).
 Empties: suffix `|empty`; `empty`; `!empty`; `nothing`. A partitioned `T` writes fixed ends with their partition and ends in
 the field's partition bare (⚑FL87): `BRL 10.00..BRL 20.00`, `USD 100.00..`, `10.00..20.00` (the field's currency); a bare end
 reads as the field's currency (⚑FL79), and one end with a currency fixes both (`USD 10..20`). `Money`'s wire text is format

@@ -138,6 +138,17 @@ public class FilterGoldenTests
         Case<TimeWindow, TimeOnly>("time-window.seconds-and-ticks", TimeWindow.Between(new TimeOnly(8, 0, 30), new TimeOnly(new TimeOnly(17, 59, 59).Ticks + 5_000_000))),
         Case<TimeWindow, TimeOnly>("time-window.not-empty", Filter.NotEmpty),
         Case<TimeWindow, TimeOnly>("time-window.nothing", TimeWindow.Nothing),
+
+        DateCase("date-filter.unrestricted", default),
+        DateCase("date-filter.this-month", Period.ThisMonth),
+        DateCase("date-filter.january-2026", ValueRange.Between(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31))),
+        DateCase("date-filter.older-than-90", Aging.OlderThan(90)),
+        DateCase("date-filter.empty", (ValueRange<DateOnly>)Filter.Empty),
+        InstantCase("instant-filter.unrestricted", default),
+        InstantCase("instant-filter.night", TimeWindow.Between(new TimeOnly(22, 0), new TimeOnly(6, 0))),
+        InstantCase("instant-filter.weekend", WeekdaySet.Weekend),
+        InstantCase("instant-filter.today", Period.Today),
+        InstantCase("instant-filter.since", ValueRange.AtLeast(new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.FromHours(-3)))),
     ];
 
     [Fact]
@@ -240,6 +251,41 @@ public class FilterGoldenTests
             Assert.True(period.TryFormat(utf8, out var written, default, CultureInfo.InvariantCulture), name);
             Assert.Equal(period, Period.Parse(utf8.AsSpan(0, written), CultureInfo.InvariantCulture));
             Assert.Equal(period, JsonSerializer.Deserialize<Period>(json));
+        });
+    }
+
+    // A union's text and JSON are its case's; its hash the canonical case's (⚑FL124, ⚑FL125).
+    private static GoldenCase DateCase(string name, DateFilter filter)
+    {
+        var text = filter.ToString(null, CultureInfo.InvariantCulture);
+        var json = JsonSerializer.Serialize(filter);
+        var hash = StableHash64.Create();
+        filter.AppendTo(ref hash);
+        return new GoldenCase(name, text, json, hash.Finish(), () =>
+        {
+            Assert.True(DateFilter.TryParse(text, CultureInfo.InvariantCulture, out var parsed, out var problem), $"{name}: {text} ({problem})");
+            Assert.Equal(filter, parsed);
+            var utf8 = new byte[1024];
+            Assert.True(filter.TryFormat(utf8, out var written, default, CultureInfo.InvariantCulture), name);
+            Assert.Equal(filter, DateFilter.Parse(utf8.AsSpan(0, written), CultureInfo.InvariantCulture));
+            Assert.Equal(filter, JsonSerializer.Deserialize<DateFilter>(json));
+        });
+    }
+
+    private static GoldenCase InstantCase(string name, InstantFilter filter)
+    {
+        var text = filter.ToString(null, CultureInfo.InvariantCulture);
+        var json = JsonSerializer.Serialize(filter);
+        var hash = StableHash64.Create();
+        filter.AppendTo(ref hash);
+        return new GoldenCase(name, text, json, hash.Finish(), () =>
+        {
+            Assert.True(InstantFilter.TryParse(text, CultureInfo.InvariantCulture, out var parsed, out var problem), $"{name}: {text} ({problem})");
+            Assert.Equal(filter, parsed);
+            var utf8 = new byte[1024];
+            Assert.True(filter.TryFormat(utf8, out var written, default, CultureInfo.InvariantCulture), name);
+            Assert.Equal(filter, InstantFilter.Parse(utf8.AsSpan(0, written), CultureInfo.InvariantCulture));
+            Assert.Equal(filter, JsonSerializer.Deserialize<InstantFilter>(json));
         });
     }
 

@@ -28,4 +28,5 @@ internal enum FilterTypeTag : byte
     Period = 7,
     Aging = 8,
     TimeWindow = 9,
+    NoFilter = 10,
 }

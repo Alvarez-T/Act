@@ -102,3 +102,13 @@ time-window.to-midnight	"22:00..00:00"	6dd1a6d530263f86
 time-window.seconds-and-ticks	"08:00:30..17:59:59.5"	63ae3e70ec2a4f33
 time-window.not-empty	"!empty"	f9c15e5c881095c4
 time-window.nothing	"nothing"	63ccc4b0c7869c77
+date-filter.unrestricted	""	d55df40c9d6cb887
+date-filter.this-month	"this-month"	9eb24e299aacb8a8
+date-filter.january-2026	"2026-01-01..2026-01-31"	f27e6272d4690005
+date-filter.older-than-90	"age>90"	f57c66f04d774251
+date-filter.empty	"empty"	a3b82668f1c48713
+instant-filter.unrestricted	""	d55df40c9d6cb887
+instant-filter.night	"22:00..06:00"	e734008cf2062dc0
+instant-filter.weekend	"sat,sun"	3ed5c8b019ab7ff9
+instant-filter.today	"today"	773bb92cffbc99fb
+instant-filter.since	"2026-01-05T10:00:00.0000000-03:00.."	7bb6bb6ed18f07f4

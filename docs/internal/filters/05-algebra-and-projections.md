@@ -59,7 +59,8 @@ only within the `ValidUntil` of their resolution.
 
 - Canonical: sets sorted and distinct; ranges with normalized ends (integers and `DateOnly`: exclusive ends become
   inclusive neighbours, so `> 5` and `>= 6` are the same filter); empties resolved (`Auto` becomes `Include`/`Exclude`);
-  unions reduced to their active case; text folded per its fold mode.
+  unions reduced to their active case (a case with no restriction to `NoFilter`, a window or weekday set that tests only
+  presence to the range; the union hashes as that case, `NoFilter` as type tag 10, ⚑FL124); text folded per its fold mode.
 - Hash: `AppendTo(ref StableHash64)` writes the type tag, the term kind and the ends as their `RawValue` canonical bytes
   (core `StableHash64`, XXH64, stable across processes and versions); a decimal's `Unit` (`Money`'s currency outside BRL,
   ⚑FL86) is appended only when set, so every hash written before is unchanged. The core log writer records such a value as

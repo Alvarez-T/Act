@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using YFex.Helpers;
 
 namespace YFex.Filters;
 
@@ -35,6 +36,12 @@ public readonly struct NoFilter : IEquatable<NoFilter>, IValueObject
 
     /// <summary>The text of no filter: empty.</summary>
     public override string ToString() => "";
+
+    /// <summary>
+    /// Appends no filter to a stable hash (⚑FL124, 05 §2.4): format version and type tag 10, nothing after them. A filter
+    /// union whose case has no restriction hashes the same, its canonical form being <see cref="NoFilter"/>.
+    /// </summary>
+    public void AppendTo(ref StableHash64 hash) => FilterHash.Begin(ref hash, FilterTypeTag.NoFilter);
 
     /// <summary>Always true.</summary>
     public static bool operator ==(NoFilter left, NoFilter right) => true;

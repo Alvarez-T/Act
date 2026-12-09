@@ -247,7 +247,7 @@ Uses: offline sync, a live list catching up after a reconnect, a scheduled alert
 A date field usually accepts a fixed range **or** a relative period **or** an aging band. One parameter, several kinds:
 a union. Filters are matched per row, but a union is **resolved once per query** into plain ranges (or a window read in
 the zone), so the per-row path never touches the union **(built: FL-P2 step 6b, core `Filters/DateFilter.cs`,
-`ResolvedInstants.cs`; text, hash and `IContextualFilter` come in step 7)**.
+`ResolvedInstants.cs`; text, hash, spec and `IContextualFilter` in step 7, `DateFilter.Text.cs`)**.
 
 ```csharp
 /// <summary>A date field: a fixed range, a period counted from today, or an aging band.</summary>
@@ -292,6 +292,11 @@ sales = sales.Where(q.Date, s => s.Date, now).Where(q.At, s => s.At, now);
   March by -1 is 27 February–9 March); a period by whole periods, each resolved to its own days (⚑FL109); an open-ended
   range, an `Aging` and no filter stay. A range picked by hand that covers a whole month still shifts by days: compare
   by months with a `Period` (FL-Q37).
+- **Text, hash, spec** (⚑FL124–FL126): both unions are `IContextualFilter`s. Text is the active case's; reading tries
+  `""` (no filter), `empty`/`!empty`/`nothing` (the range), then `DateFilter`: period, aging, range; `InstantFilter`:
+  weekdays, window, period, range; text no case reads reports the range's problem. The hash is the canonical case's
+  (05 §2.4). The spec is the case's; a window or weekdays writes `Rule` (⚑FL126), so it reads back; `Rule` reads as
+  the union's text, other operators as the range.
 - **Core ships `DateFilter` and `InstantFilter`** as generated unions (⚑FL11, ⚑FL70), dates being everywhere.
 - **Apps declare their own unions** (⚑FL11, 03 §6.1).
 - **JSON of a union** is untagged: the case is picked from the JSON shape each filter type declares (⚑FL101, unions

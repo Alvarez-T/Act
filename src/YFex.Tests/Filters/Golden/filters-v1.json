@@ -99,5 +99,15 @@
   "time-window.to-midnight": {"timeOfDay":["22:00","00:00"]},
   "time-window.seconds-and-ticks": {"timeOfDay":["08:00:30","17:59:59.5"]},
   "time-window.not-empty": {"empty":false},
-  "time-window.nothing": {"nothing":true}
+  "time-window.nothing": {"nothing":true},
+  "date-filter.unrestricted": null,
+  "date-filter.this-month": {"this":"month"},
+  "date-filter.january-2026": {"between":["2026-01-01","2026-01-31"]},
+  "date-filter.older-than-90": {"olderThan":{"days":90}},
+  "date-filter.empty": {"empty":"only"},
+  "instant-filter.unrestricted": null,
+  "instant-filter.night": {"timeOfDay":["22:00","06:00"]},
+  "instant-filter.weekend": {"weekdays":["sat","sun"]},
+  "instant-filter.today": "today",
+  "instant-filter.since": {">=":"2026-01-05T10:00:00-03:00"}
 }

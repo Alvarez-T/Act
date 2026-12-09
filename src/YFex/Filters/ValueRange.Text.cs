@@ -292,14 +292,24 @@ public readonly partial struct ValueRange<T>
             bare = ok && !hasPartition;
             return ok;
         }
+        // Instants read only ISO 8601 with a date and a time (⚑FL123): the loose parser fills a missing date with today and a
+        // missing offset with the server's, so a stored text would mean something else on another machine or day.
         if (typeof(T) == typeof(DateTime))
         {
-            // DateTime.TryParse would turn a UTC "...Z" into local time; keep the kind the text says.
+            // RoundtripKind keeps the kind the text says ("...Z" stays UTC instead of turning into local time).
             value = default!;
-            return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out Unsafe.As<T, DateTime>(ref value));
+            return DateTime.TryParseExact(text, IsoInstants.DateTimeFormats, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind,
+                out Unsafe.As<T, DateTime>(ref value));
+        }
+        if (typeof(T) == typeof(DateTimeOffset))
+        {
+            value = default!;
+            return DateTimeOffset.TryParseExact(text, IsoInstants.InstantFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal,
+                out Unsafe.As<T, DateTimeOffset>(ref value));
         }
         return T.TryParse(text, CultureInfo.InvariantCulture, out value!);
     }
+
 
     // One end's invariant text, unescaped: ISO 8601 for dates and times; a partitioned T with or without its partition.
     private static bool TryFormatEnd(in T value, Span<char> destination, out int written, bool withPartition)
@@ -357,4 +367,19 @@ public readonly partial struct ValueRange<T>
 
         private static char HexDigit(int value) => (char)(value < 10 ? '0' + value : 'A' + value - 10);
     }
+}
+
+// The formats instants are read in (⚑FL123), once for every ValueRange<T>.
+file static class IsoInstants
+{
+    // ISO 8601 date and time; K: "Z", an offset, or none (unspecified kind).
+    internal static readonly string[] DateTimeFormats =
+        ["yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mmK"];
+
+    // ISO 8601 date and time with an offset or "Z" (AssumeUniversal only applies to the "Z" forms, which carry no offset field).
+    internal static readonly string[] InstantFormats =
+    [
+        "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", "yyyy-MM-dd'T'HH:mm:sszzz", "yyyy-MM-dd'T'HH:mmzzz",
+        "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm'Z'",
+    ];
 }
