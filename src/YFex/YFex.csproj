@@ -13,12 +13,13 @@
 
   <ItemGroup>
     <PackageReference Include="System.Reactive" Version="7.0.0-preview.20" />
-    <PackageReference Include="Vogen" Version="8.0.4" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Generated unions (unions ⚑UN2): core declares the markers and uses the generator at build time. -->
     <ProjectReference Include="..\YFex.Unions.Generator\YFex.Unions.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Generated primitive values (primitive values ⚑VO1): core declares the marker and uses the generator at build time. -->
+    <ProjectReference Include="..\YFex.Values.Generator\YFex.Values.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

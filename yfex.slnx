@@ -48,4 +48,9 @@
   <Folder Name="/Hierarchies/">
     <Project Path="src/YFex.Hierarchies.AotSmoke/YFex.Hierarchies.AotSmoke.csproj" />
   </Folder>
+  <Folder Name="/Values/">
+    <Project Path="src/YFex.Values.Generator/YFex.Values.Generator.csproj" />
+    <Project Path="src/YFex.Values.Generator.Tests/YFex.Values.Generator.Tests.csproj" />
+    <Project Path="src/YFex.Values.AotSmoke/YFex.Values.AotSmoke.csproj" />
+  </Folder>
 </Solution>

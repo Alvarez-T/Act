@@ -23,6 +23,7 @@ public readonly record struct Percentual
       IUnaryNegationOperators<Percentual, Percentual>,
       IComparisonOperators<Percentual, Percentual, bool>,
       IRawValue<Percentual>,
+      IPrimitiveValue<Percentual, decimal>,
       global::YFex.Diagnostics.ILogValue<Percentual>
 {
     /// <summary>Logs as its raw value: no boxing and no formatting on the caller (YFex.Diagnostics).</summary>
@@ -99,6 +100,19 @@ public readonly record struct Percentual
 
     /// <summary>Returns the raw percentage value (47.5 for "47.5 %").</summary>
     public decimal ToPercentageValue() => _percentageValue;
+
+    /// <summary>
+    /// Wraps a stored percentage value (primitive values ⚑VO16). Its decimal places are the decimal's own scale, so a
+    /// <c>decimal(p, 4)</c> column reads back with 4 places: <c>From(47.5000m)</c> → "47.5000".
+    /// </summary>
+    public static Percentual From(decimal percentageValue) => new(percentageValue, percentageValue.Scale);
+
+    // Padded to DecimalPlaces: Math.Round never raises the scale (FromPercentage(47.5m) keeps 47.5 at 2 places), and From
+    // reads the places back from the scale.
+    decimal IPrimitiveValue<Percentual, decimal>.Value
+        => _percentageValue + new decimal(0, 0, 0, false, (byte)Math.Min(DecimalPlaces, MaxDecimalScale));
+
+    private const int MaxDecimalScale = 28;
 
     /// <summary>Returns the fraction equivalent (0.475 for "47.5 %").</summary>
     public decimal ToFraction() => _percentageValue / 100m;

@@ -17,8 +17,8 @@ namespace YFex.Cryptography;
 /// id.ToString("S", null);                // "01927c4e" (display form)
 /// </code>
 /// </summary>
-public readonly record struct KeyId(Guid Value) : ISpanFormattable, IUtf8SpanFormattable, ISpanParsable<KeyId>,
-    global::YFex.Diagnostics.ILogValue<KeyId>
+public readonly record struct KeyId(Guid Value) : IPrimitiveValue<KeyId, Guid>, ISpanFormattable, IUtf8SpanFormattable,
+    ISpanParsable<KeyId>, global::YFex.Diagnostics.ILogValue<KeyId>
 {
     /// <summary>Size of the binary form.</summary>
     public const int Size = 16;
@@ -28,6 +28,9 @@ public readonly record struct KeyId(Guid Value) : ISpanFormattable, IUtf8SpanFor
 
     /// <summary>A new identifier (Guid version 7). Not a secret: it contains a timestamp.</summary>
     public static KeyId New() => new(Guid.CreateVersion7());
+
+    /// <summary>Wraps a stored key id (primitive values ⚑VO16); every Guid is accepted.</summary>
+    public static KeyId From(Guid value) => new(value);
 
     /// <summary>True for <see langword="default"/> (no key).</summary>
     public bool IsEmpty => Value == Guid.Empty;

@@ -1,0 +1,11 @@
+; Unshipped analyzer release
+; https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.Analyzers/ReleaseTrackingAnalyzers.Help.md
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+YFPV0001 | YFex.Values | Error | A generated primitive value must be a readonly partial struct without instance fields or a primary constructor
+YFPV0002 | YFex.Values | Error | The backing type is not supported
+YFPV0003 | YFex.Values | Error | A listed opt-in interface the backing type cannot support
+YFPV0004 | YFex.Values | Warning | A public primitive value has no [JsonConverter]

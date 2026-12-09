@@ -6,13 +6,16 @@ namespace YFex.Installations;
 /// <summary>One installed copy of an application; creation and persistence belong to the Installations runtime.</summary>
 /// <remarks>Canonical bytes use big-endian Guid order. Text uses the Guid D format.</remarks>
 public readonly record struct InstallationId(Guid Value) :
-    ICanonicalValue<InstallationId>, ILogValue<InstallationId>,
+    IPrimitiveValue<InstallationId, Guid>, ICanonicalValue<InstallationId>, ILogValue<InstallationId>,
     ISpanFormattable, IUtf8SpanFormattable, ISpanParsable<InstallationId>, IUtf8SpanParsable<InstallationId>
 {
     public const int Size = 16;
     public static int MaxCanonicalLength => Size;
     public static bool IsSearchKey => true;
     public bool IsEmpty => Value == Guid.Empty;
+
+    /// <summary>Wraps a stored installation id (primitive values ⚑VO16); every Guid is accepted.</summary>
+    public static InstallationId From(Guid value) => new(value);
 
     public static bool TryWriteCanonical(in InstallationId value, Span<byte> destination, out int written)
         => value.Value.TryWriteBytes(destination, bigEndian: true, out written);

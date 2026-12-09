@@ -25,6 +25,8 @@
     <ProjectReference Include="..\YFex\YFex.csproj" />
     <!-- Generated unions in the tests themselves (unions UN-P1). -->
     <ProjectReference Include="..\YFex.Unions.Generator\YFex.Unions.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Generated primitive values in the tests themselves (primitive values VO-P2). -->
+    <ProjectReference Include="..\YFex.Values.Generator\YFex.Values.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

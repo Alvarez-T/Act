@@ -117,6 +117,7 @@ prefixes below predate that rule and keep their owner.
 | UI | decision, phase | YFex.UI/docs/plans/avalonia-components-plan | 2026-11-14 |
 | UN | decision, phase | YFex/docs/internal/unions | 2026-12-04 |
 | VI | decision, phase | YFex.UI/docs/plans/value-inputs | 2026-11-27 |
+| VO | decision, phase | YFex/docs/internal/primitive-values | 2026-12-09 |
 | VT | decision | YFex.Domain/docs/value-types-plan.md | 2026-11-18 |
 | VX | decision, phase | YFex/docs/internal/axaml-vsix | 2026-07-27 |
 | WE | decision | YFex/docs/internal/cluster | 2026-11-10 |
