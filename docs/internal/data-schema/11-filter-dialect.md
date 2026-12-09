@@ -28,7 +28,7 @@ switch the infrastructure rules forbid, and engine knowledge leaves the engine p
 ```csharp
 public interface IFilterDialect          // (sketch)
 {
-    int MaxParameters { get; }           // per command: SQL Server 2 100, SQLite 32 766, PostgreSQL 65 535, Oracle 65 535
+    int MaxParameters { get; }           // per command: SQL Server 2 098, SQLite 32 766, PostgreSQL 65 535, Oracle 65 535
     int MaxInlineValues { get; }         // above it an IN list becomes one list parameter (§3)
     string? InList(string column, string listParameter, ValueKind kind);          // null: no list parameter
     object ListParameterValue(ReadOnlySpan<RawValue> values, ValueKind kind);     // the bound value (§3)
@@ -62,7 +62,11 @@ Up to `MaxInlineValues` values: `col IN (@f0, @f1, …)`, one parameter each. Ab
 - `<type>` comes from the values' `ValueKind`. Negated: `NOT IN`, or `<> ALL(@f0)` on PostgreSQL.
 - Oracle by `JSON_TABLE` (12.2) instead of the request's "Oracle collections": a collection needs a `CREATE TYPE` in the
   schema and ODP.NET's UDT mapping, which is not checked under AOT; Oracle's 1 000-expression `IN` limit is avoided too.
-- SQL Server `OPENJSON` needs compatibility level 130 (2016).
+- SQL Server `OPENJSON` needs compatibility level 130 (2016); on a lower level the host sets
+  `new SqlServerDialect { HasOpenJson = false }` and `InList` answers `null` (⚑DS31). SQL Server's limit is 2 100
+  parameters per request, and SqlClient's `sp_executesql` takes 2 of them: a command carries 2 098 (checked).
+- OPENJSON rounds a decimal with more than 10 places to fit `decimal(38, 10)` with no error (checked), hence ⚑DS30's
+  exception; places are counted without trailing zeros.
 - SQL Server types each list by its kind: `bit`, `int`, `bigint` (also enum codes), `float`, `decimal(38, 10)` (⚑DS30),
   `nvarchar(max)` (a shorter type truncates longer values silently), `date`, `time(7)`, `datetime2(7)`, `uniqueidentifier`.
   A `varchar` column compared with `nvarchar` values converts the column, so its index is scanned, not sought.
@@ -75,7 +79,7 @@ The zone is a parameter, never text in the SQL.
 | Engine | Time of day | Day of week (0 = Sunday) | Zone value |
 |---|---|---|---|
 | PostgreSQL | `(col AT TIME ZONE @z)::time` | `EXTRACT(DOW FROM col AT TIME ZONE @z)` | IANA id |
-| SQL Server | `CAST(col AT TIME ZONE @z AS time)` | `DATEDIFF(day, '19000107', CAST(col AT TIME ZONE @z AS date)) % 7` | Windows id (`TimeZoneInfo.TryConvertIanaIdToWindowsId`) |
+| SQL Server | `CAST(col AT TIME ZONE @z AS time)` | `(DATEDIFF(day, '19000107', CAST(col AT TIME ZONE @z AS date)) % 7 + 7) % 7` (the `+ 7` keeps dates before 1900 non-negative) | Windows id (`TimeZoneInfo.TryConvertIanaIdToWindowsId`; a Windows id unchanged) |
 | Oracle | `CAST(col AT TIME ZONE :z AS TIMESTAMP) - TRUNC(CAST(col AT TIME ZONE :z AS DATE))` against `NUMTODSINTERVAL(:t, 'SECOND')` | `MOD(TRUNC(CAST(col AT TIME ZONE :z AS DATE)) - DATE '1900-01-07', 7)` | IANA id |
 | SQLite | none: not pushable | none | — |
 
