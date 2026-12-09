@@ -110,3 +110,44 @@ Gaps: ⚑FL133 (generic access), ⚑FL134 (field types), ⚑FL135 (row members),
 records). A row list is `PagedList<TRow>`, `IReadOnlyList<TRow>`, `TRow[]` or `IAsyncEnumerable<TRow>` (04 §6.1); a
 filter parameter is a public instance property whose type implements core `IFilter<TValue>`; a record with a field that
 needs a context (`DateFilter`, `InstantFilter`, `Period`, `Aging`) gets no `Matches(in TRow)` in step 1.
+
+### 4.3 Step 2: names and gaps
+
+```csharp
+public sealed partial record SalesSearch(DateFilter Date = default, InstantFilter PaidAt = default,
+    ValueRange<Money> Total = default) : IQuery<PagedList<SaleRow>>;
+
+// generated
+partial record SalesSearch : IFilterOf<SaleRow>
+{
+    public Resolved Resolve(in CalendarNow calendarNow) => new(Date.Resolve(calendarNow), PaidAt.Resolve(calendarNow), Total);
+
+    public readonly struct Resolved : IRowFilter<SaleRow>
+    {
+        public ResolvedDays Date { get; }              // contextual fields as resolved
+        public ResolvedInstants PaidAt { get; }
+        public ValueRange<Money> Total { get; }        // plain fields as declared
+        public DateTimeOffset ValidUntil { get; }      // the earliest of the fields: resolve again from it
+        public bool IsUnrestricted { get; } … public bool AllowsNothing { get; } …
+        public bool Matches(in SaleRow row) => Date.Days.Matches(row.Date) && PaidAt.Matches(row.PaidAt) && Total.Matches(row.Total);
+    }
+}
+
+var resolved = search.Resolve(CalendarNow.ForDisplay(store, time));
+rows.Where(r => resolved.Matches(in r));
+```
+
+Names (new public API, all generated): `Resolve(in CalendarNow calendarNow)` and the nested `Resolved` struct with one
+property per field, `ValidUntil` and the `IRowFilter<TRow>` members (⚑FL139); YFF0007 (error) when the record already
+has a member named `Resolve` or `Resolved`.
+
+Gaps:
+
+- **Matching a resolved field** (⚑FL138). Core's resolved types differ: `ResolvedInstants` is itself an
+  `IFilter<DateTimeOffset>`, `ResolvedDays` holds `Days` (`RangeSet<DateOnly>`), `ResolvedPeriod` holds both `Days`
+  (`ValueRange<DateOnly>`) and `Instants` (`ValueRange<DateTimeOffset>`). A rule over the resolved type's shape covers
+  them and an app's contextual filters (`ActorFilter`, FL-P6) without a list of core types in the generator.
+- **The resolved form** (⚑FL139). ⚑FL99 asks for one `Resolve` taking exactly the contexts the fields need; today every
+  contextual filter takes `CalendarNow`. Every resolved type has `ValidUntil`; a record's is the earliest.
+- **Generic resolution** (⚑FL140). Generic code would need an interface naming the context; with only `CalendarNow`
+  known, one now would have to change when `ActorFilter` adds its context.
