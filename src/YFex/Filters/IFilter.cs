@@ -79,7 +79,7 @@ public interface IFilter<TSelf, TValue> : IFilter<TValue>, IValueObject, IEquata
     /// The filter as one <see cref="FilterSpec"/> of <paramref name="path"/> (⚑FL88, 05 §6.1): the classic operator when one
     /// states the whole filter (<c>Equals</c>, <c>GreaterOrEqual</c>, <c>Between</c>, <c>OneOf</c>…), so a grid shows it as
     /// a chip, else <see cref="FilterOperator.Rule"/> with the compact text; <see langword="null"/> for no filter. Generated
-    /// <c>ToView()</c> calls it per parameter (FL-P4).
+    /// <c>ToViewSpec()</c> calls it per parameter (FL-P4).
     /// </summary>
     FilterSpec? ToFilterSpec(string path);
 
@@ -87,7 +87,7 @@ public interface IFilter<TSelf, TValue> : IFilter<TValue>, IValueObject, IEquata
     /// Reads a <see cref="FilterSpec"/> sent for this filter's field (its path is the caller's business). False with
     /// <see cref="FilterProblem.NotSupported"/> for an operator this type cannot hold (<c>Contains</c> on a range,
     /// <c>Expression</c>): a leftover (05 §6.2); <see cref="FilterProblem.Malformed"/> for values that do not read as the
-    /// field's type. Generated <c>FromView</c> calls it per parameter (FL-P4).
+    /// field's type. Generated <c>WithViewSpec</c> calls it per parameter (FL-P4).
     /// </summary>
     /// <example><code>
     /// var spec = new FilterSpec("Total", FilterOperator.GreaterOrEqual) { Value = "100" };
