@@ -21,6 +21,10 @@
 - **AOT apps:** set `InvariantGlobalization=false` (`Money` needs pt-BR culture data; with `true`, `string.Normalize` also becomes a no-op).
 - **Stale AOT smoke:** a failed publish can leave an old smoke exe that still "passes". Never pipe `dotnet publish` into `head`, which hides the errors. Check the exe timestamp.
 - **Benchmarks:** BenchmarkDotNet in these repos needs `InProcessEmitToolchain`.
+- **Database servers for tests run in Docker** (user, 2026-12-09): PostgreSQL, SQL Server, Oracle and any other server engine run as containers in the WSL distro's Docker, started through `linuxKit` (`linuxKit.bat exec -- bash <script>`), never installed on Windows (LocalDB only as an extra engine version). Images already pulled: `postgres:17`, `mcr.microsoft.com/mssql/server:2022-latest`, `gvenzl/oracle-free:23-slim`.
+  - Each design or session starts its own named container on its own host port (`fl-p0-pg` on 55432 for filters), and leaves other sessions' containers alone.
+  - Tests reach them through connection-string variables (YFex.Data: `YFEX_TEST_POSTGRES`, `YFEX_TEST_SQLSERVER`, `YFEX_TEST_ORACLE`) and skip when the variable is unset; the mirrored WSL network makes `127.0.0.1:<port>` reachable from Windows.
+  - Stop the container when the work that needs it is done; report the engine version a test ran on.
 - **Other platforms:** use the `linux-testing` and `android-testing` skills (`../linux-testing.md`, `../android-testing.md`).
 
 ## Parallel sessions and worktrees
