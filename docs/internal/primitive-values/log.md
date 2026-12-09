@@ -1,5 +1,9 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-09 · VO-P4 · committed
+
+- Commits: YFex 9a180eb
+
 ## 2026-12-09 · VO-P4 · built
 
 - Built: core INewId<TSelf> (src/YFex/Values/INewId.cs, namespace YFex: static abstract New(TimeProvider? time = null)); core RawValue.Typed(RawType, DateOnly), Typed(RawType, bool), TryRead(RawType, out DateOnly), TryRead(RawType, out bool) (⚑VO23); YFex.Values.Generator writes New (Guid types), MaxCanonicalLength and TryWriteCanonical, ToRaw and TryFromRaw, each skipped when the declaration writes it; YFPV0005 (AnalyzerReleases.Unshipped.md); YFPV0003 message generalized; 01 §5 and §6 updated; YFex.Values.AotSmoke extended
