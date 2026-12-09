@@ -1,3 +1,5 @@
+using YFex.Helpers;
+
 namespace YFex.Filters;
 
 /// <summary>
@@ -49,6 +51,60 @@ public readonly record struct ResolvedInstants : IFilter<DateTimeOffset>
     /// mean the same every day.
     /// </summary>
     public DateTimeOffset ValidUntil { get; }
+
+    /// <summary>
+    /// Every instant and empty field <paramref name="other"/> lets through, this resolution lets through too (05 §2.3,
+    /// ⚑FL148): instant ranges cover as <see cref="RangeSet{T}"/> does, a window or weekday set only one of the same kind in
+    /// the same zone. Conservative: <see langword="false"/> when unsure. <see cref="ValidUntil"/> is not compared: past it,
+    /// resolve again.
+    /// </summary>
+    public bool Covers(in ResolvedInstants other)
+    {
+        if (IsUnrestricted || other.AllowsNothing) return true;
+        if (_kind != other._kind) return false;
+        return _kind switch
+        {
+            TimeOfDayKind => SameZone(_zone, other._zone) && _window.Covers(other._window),
+            DayOfWeekKind => SameZone(_zone, other._zone) && _days.Covers(other._days),
+            _ => _instants.Covers(other._instants),
+        };
+    }
+
+    /// <summary>
+    /// Appends the resolution to a stable hash (05 §2.4, ⚑FL148): the type tag, the kind, the zone's IANA id for a window or
+    /// weekday set, then that filter's own hash. A resolution that lets everything (nothing) through hashes as the instant
+    /// ranges that do; <see cref="ValidUntil"/> is not hashed, so a cache entry keeps it beside the key.
+    /// </summary>
+    /// <exception cref="FilterTermUnavailableException">An end has no raw form (⚑FL78).</exception>
+    public void AppendTo(ref StableHash64 hash)
+    {
+        if (IsUnrestricted || AllowsNothing)
+        {
+            FilterHash.Begin(ref hash, FilterTypeTag.ResolvedInstants);
+            hash.Append(InstantsKind);
+            (IsUnrestricted ? RangeSet<DateTimeOffset>.Unrestricted : RangeSet<DateTimeOffset>.Nothing).AppendTo(ref hash);
+            return;
+        }
+        FilterHash.Begin(ref hash, FilterTypeTag.ResolvedInstants);
+        hash.Append(_kind);
+        switch (_kind)
+        {
+            case TimeOfDayKind:
+                hash.Append(IanaId(_zone!));
+                _window.AppendTo(ref hash);
+                break;
+            case DayOfWeekKind:
+                hash.Append(IanaId(_zone!));
+                _days.AppendTo(ref hash);
+                break;
+            default:
+                _instants.AppendTo(ref hash);
+                break;
+        }
+    }
+
+    private static bool SameZone(TimeZoneInfo? a, TimeZoneInfo? b)
+        => ReferenceEquals(a, b) || (a is not null && b is not null && string.Equals(IanaId(a), IanaId(b), StringComparison.Ordinal));
 
     /// <summary>No filter: every instant and every empty field passes.</summary>
     public bool IsUnrestricted => _kind switch
