@@ -51,6 +51,8 @@ Rules:
 - Cases of the same JSON kind (two object cases, a date string and a word like `"today"`): give each case type
   `[UnionCaseJson(Keys = …, Words = …, SharedKeys = …, Bare = …)]` and the union generator writes the classifier from
   them, with no reflection; two cases that read the same key, word or bare kind are YFU0008 (unions ⚑UN19, 01 §6.1).
+  The classifier is the union's nested `JsonShapeClassifier`, public but hidden from IntelliSense when the union is
+  public, so an app's source-generated JSON context can list a library's union (⚑UN20).
   Declare the names once in a `[UnionJsonNames]` static partial class (`[UnionJsonName("this")] public static partial
   JsonEncodedText This { get; }`) and use its `JsonEncodedText` and generated `Keys` constants in the converter and the
   attribute, never literals (filters' `FilterJsonNames`).

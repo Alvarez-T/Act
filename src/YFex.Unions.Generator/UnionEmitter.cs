@@ -214,6 +214,7 @@ internal static class UnionEmitter
     /// The classifier written from the cases' JSON shapes (⚑UN19): <c>null</c> is the default case, an object's first owned
     /// key picks its case (shared keys pick none), a fixed string picks its case, a bare value the case of its kind; an
     /// object no key decides goes to the first case that reads objects, so that case's converter reports the problem.
+    /// It is public when the union is (⚑UN20): another assembly's source-generated JSON context constructs it.
     /// </summary>
     private static void EmitShapeClassifier(CodeWriter w, UnionModel union, ShapeTableModel shapes)
     {
@@ -223,7 +224,7 @@ internal static class UnionEmitter
         w.Line();
         w.Line("/// <summary>Picks the case of a JSON value from the JSON shapes the case types declare (<c>[UnionCaseJson]</c>).</summary>");
         w.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
-        w.Line("internal sealed class " + Shapes.ClassifierName + " : " + Serialization + "JsonTypeClassifierFactory");
+        w.Line((union.IsPublic ? "public" : "internal") + " sealed class " + Shapes.ClassifierName + " : " + Serialization + "JsonTypeClassifierFactory");
         w.Open();
         w.Line("/// <inheritdoc/>");
         w.Line("public override bool CanClassify(" + Serialization + "JsonTypeClassifierContext context)");

@@ -122,7 +122,7 @@ namespace Shop
 
         /// <summary>Picks the case of a JSON value from the JSON shapes the case types declare (<c>[UnionCaseJson]</c>).</summary>
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        internal sealed class JsonShapeClassifier : global::System.Text.Json.Serialization.JsonTypeClassifierFactory
+        public sealed class JsonShapeClassifier : global::System.Text.Json.Serialization.JsonTypeClassifierFactory
         {
             /// <inheritdoc/>
             public override bool CanClassify(global::System.Text.Json.Serialization.JsonTypeClassifierContext context)

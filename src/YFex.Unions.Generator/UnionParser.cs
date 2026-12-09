@@ -206,6 +206,7 @@ internal static class UnionParser
             HasUserToString(type),
             HasUserEquality(type),
             json.Shapes,
+            Classifiers.IsVisibleEverywhere(type),
             hint + ".Union.g.cs");
     }
 

@@ -218,7 +218,9 @@ public readonly struct Period { … }                // its converter writes Per
   `[UnionJsonNames]` class.
 - In the declaring compilation the generator reads `PeriodJson.Keys.This` from the attribute syntax (it writes those
   constants itself, so the compiler has no value for them yet); from a referenced assembly it reads the compiled strings.
-- The classifier is a nested `internal` class of the union, named in `[JsonUnion]` and created in `GeneratedUnions`.
+- The classifier is a nested class of the union, `JsonShapeClassifier`, named in `[JsonUnion]` and created in
+  `GeneratedUnions`. It is `public` with `[EditorBrowsable(Never)]` when the union is public on every level, because an
+  app's source-generated JSON context in another assembly constructs it (SYSLIB1220 otherwise); else `internal` (⚑UN20).
 
 ## 7. Which unions move (⚑UN7)
 

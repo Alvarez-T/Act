@@ -49,6 +49,25 @@ public sealed class JsonShapeTests
         run.Source("GeneratedUnions").Should().Contain("TypeClassifierFactory = new global::Shop.F.JsonShapeClassifier(),");
     }
 
+    /// <summary>
+    /// ⚑UN20: an app's source-generated JSON context, in another assembly, constructs the classifier of a public union, so
+    /// it is public (hidden from IntelliSense); a union other assemblies cannot reach keeps it internal.
+    /// </summary>
+    [Theory]
+    [InlineData("public readonly partial struct F : IFilterUnion<Range<int>, Period>;", "Shop.F.Union", "public")]
+    [InlineData("internal readonly partial struct F : IFilterUnion<Range<int>, Period>;", "Shop.F.Union", "internal")]
+    [InlineData("internal static partial class Outer { public readonly partial struct F : IFilterUnion<Range<int>, Period>; }", "Shop.Outer.F.Union", "internal")]
+    public async Task Shape_classifier_is_public_only_when_the_union_is(string declaration, string hint, string accessibility)
+    {
+        var run = await GeneratorHarness.RunAsync(Cases, "namespace Shop;\n" + declaration);
+
+        run.Ids().Should().BeEmpty();
+        run.CompileProblems.Should().BeEmpty();
+        var source = string.Join(" ", run.Source(hint).Split([' ', '\n'], StringSplitOptions.RemoveEmptyEntries));
+        source.Should().Contain("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] "
+            + accessibility + " sealed class JsonShapeClassifier");
+    }
+
     [Fact]
     public async Task A_bare_value_of_the_type_argument_takes_its_JSON_kind()
     {

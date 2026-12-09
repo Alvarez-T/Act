@@ -45,6 +45,7 @@ internal sealed record ContainerModel(string Keyword, string Name);
 /// <param name="ResolverClassifier">The classifier the GeneratedUnions resolver uses, or null for the built-in one.</param>
 /// <param name="InResolver">Listed in the assembly's GeneratedUnions resolver: not generic, reachable from a namespace.</param>
 /// <param name="Shapes">The cases' JSON shapes when the union's classifier is written from them (⚑UN19), else null.</param>
+/// <param name="IsPublic">Public on every level, so other assemblies (their source-generated JSON contexts) reach its members.</param>
 internal sealed record UnionModel(
     string Namespace,
     EquatableArray<ContainerModel> Containers,
@@ -59,6 +60,7 @@ internal sealed record UnionModel(
     bool UserToString,
     bool UserEquality,
     ShapeTableModel? Shapes,
+    bool IsPublic,
     string HintName)
 {
     public string SelfType => Name + TypeParameters;
