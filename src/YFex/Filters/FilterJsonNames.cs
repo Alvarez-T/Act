@@ -68,4 +68,12 @@ internal static partial class FilterJsonNames
     [UnionJsonName("years")] public static partial JsonEncodedText Years { get; }
     [UnionJsonName("fiscalYears")] public static partial JsonEncodedText FiscalYears { get; }
     [UnionJsonName("businessDays")] public static partial JsonEncodedText BusinessDays { get; }
+
+    [UnionJsonName("olderThan")] public static partial JsonEncodedText OlderThan { get; }
+    [UnionJsonName("aging")] public static partial JsonEncodedText Aging { get; }
+    [UnionJsonName("edges")] public static partial JsonEncodedText Edges { get; }
+    [UnionJsonName("bands")] public static partial JsonEncodedText Bands { get; }
+    [UnionJsonName("direction")] public static partial JsonEncodedText Direction { get; }
+    [UnionJsonName("past")] public static partial JsonEncodedText Past { get; }
+    [UnionJsonName("future")] public static partial JsonEncodedText Future { get; }
 }

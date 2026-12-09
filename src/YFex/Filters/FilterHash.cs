@@ -26,4 +26,5 @@ internal enum FilterTypeTag : byte
     WeekdaySet = 5,
     RangeSet = 6,
     Period = 7,
+    Aging = 8,
 }

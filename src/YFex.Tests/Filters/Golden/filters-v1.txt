@@ -89,3 +89,9 @@ period.month-to-date-last-month	"month-to-date@-1"	df2fc16c8ddad9d3
 period.this-week-last-year	"this-week@-1y"	cb4fe5efb54f3997
 period.last-5-business-days-or-empty	"last-5-business-days|empty"	809ca94e594f734c
 period.this-fiscal-year	"this-fiscal-year"	8468adeb98e25b7d
+aging.unrestricted	""	25685aea5f712686
+aging.standard	"aging:0,30,60,90"	b5f517e8bbe95697
+aging.standard-31-to-90	"aging:0,30,60,90:2,3"	a4f69acf1e51df19
+aging.older-than-90	"age>90"	f57c66f04d774251
+aging.older-than-90-or-empty	"age>90|empty"	dd10702f57ee2904
+aging.future-1-to-7	"aging-future:0,7,30:1"	3ac31b1e214ba26b

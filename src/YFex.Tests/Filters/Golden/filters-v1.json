@@ -86,5 +86,11 @@
   "period.month-to-date-last-month": {"toDate":"month","shift":-1},
   "period.this-week-last-year": {"this":"week","shiftYears":-1},
   "period.last-5-business-days-or-empty": {"last":{"businessDays":5},"empty":true},
-  "period.this-fiscal-year": {"this":"fiscalYear"}
+  "period.this-fiscal-year": {"this":"fiscalYear"},
+  "aging.unrestricted": null,
+  "aging.standard": {"aging":{"edges":[0,30,60,90]}},
+  "aging.standard-31-to-90": {"aging":{"edges":[0,30,60,90],"bands":[2,3]}},
+  "aging.older-than-90": {"olderThan":{"days":90}},
+  "aging.older-than-90-or-empty": {"olderThan":{"days":90},"empty":true},
+  "aging.future-1-to-7": {"aging":{"edges":[0,7,30],"bands":[1],"direction":"future"}}
 }

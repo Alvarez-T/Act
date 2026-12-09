@@ -117,28 +117,67 @@ and the rule. **Sentence**: "this month", "the last 30 days" (Localization, 05 �
 **Validation.** `filter.period.unknown` (text/JSON, `FilterProblem.Malformed`), `filter.period.too-long` (cost guard,
 06 §7).
 
-## 3. `Aging` — how old, in bands (⚑FL29)
+## 3. `Aging` — how old, in bands (⚑FL29, ⚑FL112–FL114)
 
 **What.** Age of a date relative to today, in day bands: receivables (current, 1–30, 31–60, 61–90, over 90 days overdue),
-stock age, ticket age. A filter ("over 90 days") and a bucket definition ("group by aging band", 06 §2).
+stock age, ticket age, "due in 1–7 days". A filter ("over 90 days"); the edges are also a bucket definition ("group by
+aging band", 06 §2) once FL-P7 builds buckets **(built: FL-P2 step 5, core `Filters/Aging*.cs`, `AgingDirection.cs`,
+`ResolvedDays.cs`)**.
 
 ```csharp
-public readonly struct Aging : IContextualFilter<Aging, RangeSet<DateOnly>>
+public readonly partial struct Aging : IContextualFilter<Aging, CalendarNow, ResolvedDays>   // ⚑FL99
 {
-    public static Aging Standard { get; }                         // edges 0, 30, 60, 90 days, past
-    public static Aging Bands(AgingDirection direction, params ReadOnlySpan<int> edgesInDays);
-    public Aging Select(params ReadOnlySpan<int> bandIndexes);    // the filter: which bands
-    public static Aging OlderThan(int days);                      // one band
-    public RangeSet<DateOnly> Resolve(in CalendarContext calendar);
+    public const int MaxEdges = 31;                               // 32 bands
+    public static Aging Standard { get; }                         // edges 0, 30, 60, 90 days, past, every band
+    public static Aging Bands(AgingDirection direction, params ReadOnlySpan<int> edgesInDays);   // every band
+    public static Aging OlderThan(int days);                      // Bands(Past, days).Select(1): before today − days
+    public static bool TryCreate(AgingDirection direction, ReadOnlySpan<int> edgesInDays, ReadOnlySpan<int> bandIndexes,
+        out Aging aging, out FilterProblem problem);              // no band index: every band
+    public Aging Select(params ReadOnlySpan<int> bandIndexes);    // the filter: which bands (replaces the selection)
+
+    public AgingDirection Direction { get; }                      // Past (today − date), Future (date − today)
+    public ReadOnlySpan<int> Edges { get; }
+    public int BandCount { get; }
+    public bool IsSelected(int bandIndex);
+    public bool AcceptsEmpty { get; }                             // OrEmpty(), WithoutEmpty(), as every filter
+    public ResolvedDays Resolve(in CalendarNow now);
 }
 
-new ReceivableSearch(DueDate: Aging.OlderThan(90));               // DueDate < today − 90
-var buckets = Aging.Standard;                                     // Datasets groups by band, Reports prints the columns
+public readonly record struct ResolvedDays                        // ⚑FL112; DateFilter.Resolve returns it too (§6)
+{
+    public RangeSet<DateOnly> Days { get; }
+    public DateTimeOffset ValidUntil { get; }                     // the next midnight in the zone; MaxValue for no filter
+}
+
+new ReceivableSearch { DueDate = Aging.OlderThan(90) };           // DueDate < today − 90
+new ReceivableSearch { DueDate = Aging.Standard.Select(2, 3) };   // 31–90 days overdue
+new PayableSearch { DueDate = Aging.Bands(AgingDirection.Future, 0, 7, 30).Select(1) };   // due in 1–7 days
 ```
 
-Text `age>90`, `aging:0,30,60,90:2,3`; JSON `{ "olderThan": { "days": 90 } }`, `{ "aging": { "edges": [0,30,60,90],
-"bands": [2,3] } }`. SQL after resolution (date ranges). UI: band chips on the date editor; Reports' aging column headers
-come from the bucket labels.
+- **Bands.** Edges are whole calendar days (⚑FL113), strictly increasing, 0 to 36,600; n edges make n + 1 bands. Band 0
+  is an age up to the first edge (edge 0: "current", today and every later date), band i from the edge before + 1 to its
+  own edge (day 30 is in 1–30), the last every age above the last edge. On Wednesday 18 November 2026 `Standard` is
+  ≥ 18 Nov, 19 Oct–17 Nov, 19 Sep–18 Oct, 20 Aug–18 Sep, ≤ 19 Aug; selected neighbours merge into one band.
+- **Every band** (no `Select`) passes every dated row and, unless `OrEmpty`, no empty one: `Standard` as a filter is not
+  no filter. `default` is no filter.
+- **Resolution** in the place's calendar: today is its date at now, `ValidUntil` the first instant of tomorrow in its zone
+  (São Paulo's 4 November 2018 starts at 01:00). A guarding use passes `CalendarNow.TryForGuard` (⚑T17). A band end beyond
+  `DateOnly`'s range is left open; a band wholly beyond it passes nothing.
+- **Rule, not meaning.** Equality and the hash are the rule's: `Standard.Select(4)` and `OlderThan(90)` pass the same days
+  but are different rules (their band chips differ); compare `Resolve(…).Days` for the meaning. No `Matches`, `&`, `|`, `!`
+  or `Covers` on the rule (⚑FL99, 05 §2): they run on the resolved `RangeSet<DateOnly>`, whose term is `AnyOf` or `Range`.
+- **Problems.** Factories throw (`ArgumentOutOfRangeException`: no edge, more than 31, an edge out of 0–36,600, a band index
+  out of range; `ArgumentException`: edges not strictly increasing, `Select()` empty or on no filter); readers report
+  `Malformed` for the same and an empty band list, `TooManyValues` for more than 31 edges. Unsorted edges are refused, not
+  sorted: sorting would move the band numbers a selection names.
+
+**Text** (⚑FL114) `age>90`, `aging:0,30,60,90` (every band), `aging:0,30,60,90:2,3`, `aging-future:0,7,30:1`, `|empty` at
+the end, `""` no filter; `aging:90:1` is written `age>90`. **JSON** `{ "olderThan": { "days": 90 } }`, `{ "aging": {
+"edges": [0,30,60,90], "bands": [2,3] } }`, `"direction": "future"` inside (past never written), `"empty": true` beside;
+union shape keys `olderThan`, `aging`. **Spec** `Rule` with the text. **Hash** type tag 8, direction, flags, edges, band
+mask. SQL after resolution (date ranges). UI: band chips on the date editor. Band labels ("31–60 days", Reports' column
+headers) are sentences (FL-P5); a date's band, `GROUP BY CASE` and the `Buckets` query come with FL-P7 (⚑FL100).
+Business-day aging is a later added form (⚑FL113).
 
 ## 4. `TimeWindow` and `WeekdaySet` — when in the day and the week (⚑FL30)
 
@@ -186,7 +225,7 @@ so the per-row path never touches the union.
 /// <summary>A date field: a fixed range, a period counted from today, or an aging band.</summary>
 public readonly partial struct DateFilter : IFilterUnion<ValueRange<DateOnly>, Period, Aging>   // default: NoFilter
 {
-    public RangeSet<DateOnly> Resolve(in CalendarNow now);      // the calendar-and-now pair (⚑FL99, time T-P6)
+    public ResolvedDays Resolve(in CalendarNow now);            // the calendar-and-now pair (⚑FL99, time T-P6); days and ValidUntil (⚑FL112)
     public DateFilter Shift(int periods);                     // a range shifts by its own length; a period by whole periods (⚑FL109)
     public static implicit operator DateFilter(DateOnly day);  // union conversions do not chain through ValueRange
 }

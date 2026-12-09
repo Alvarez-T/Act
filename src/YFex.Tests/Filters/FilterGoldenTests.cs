@@ -123,6 +123,13 @@ public class FilterGoldenTests
         PeriodCase("period.this-week-last-year", Period.ThisWeek.ShiftYears(-1)),
         PeriodCase("period.last-5-business-days-or-empty", Period.Last(5, PeriodUnit.BusinessDay).OrEmpty()),
         PeriodCase("period.this-fiscal-year", Period.This(PeriodUnit.FiscalYear)),
+
+        AgingCase("aging.unrestricted", default),
+        AgingCase("aging.standard", Aging.Standard),
+        AgingCase("aging.standard-31-to-90", Aging.Standard.Select(2, 3)),
+        AgingCase("aging.older-than-90", Aging.OlderThan(90)),
+        AgingCase("aging.older-than-90-or-empty", Aging.OlderThan(90).OrEmpty()),
+        AgingCase("aging.future-1-to-7", Aging.Bands(AgingDirection.Future, 0, 7, 30).Select(1)),
     ];
 
     [Fact]
@@ -225,6 +232,23 @@ public class FilterGoldenTests
             Assert.True(period.TryFormat(utf8, out var written, default, CultureInfo.InvariantCulture), name);
             Assert.Equal(period, Period.Parse(utf8.AsSpan(0, written), CultureInfo.InvariantCulture));
             Assert.Equal(period, JsonSerializer.Deserialize<Period>(json));
+        });
+    }
+
+    private static GoldenCase AgingCase(string name, Aging aging)
+    {
+        var text = aging.ToString(null, CultureInfo.InvariantCulture);
+        var json = JsonSerializer.Serialize(aging);
+        var hash = StableHash64.Create();
+        aging.AppendTo(ref hash);
+        return new GoldenCase(name, text, json, hash.Finish(), () =>
+        {
+            Assert.True(Aging.TryParse(text, CultureInfo.InvariantCulture, out var parsed, out var problem), $"{name}: {text} ({problem})");
+            Assert.Equal(aging, parsed);
+            var utf8 = new byte[1024];
+            Assert.True(aging.TryFormat(utf8, out var written, default, CultureInfo.InvariantCulture), name);
+            Assert.Equal(aging, Aging.Parse(utf8.AsSpan(0, written), CultureInfo.InvariantCulture));
+            Assert.Equal(aging, JsonSerializer.Deserialize<Aging>(json));
         });
     }
 
