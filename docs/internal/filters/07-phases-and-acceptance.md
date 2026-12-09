@@ -193,3 +193,48 @@ Gaps:
   parameter with a default is added; equal filters must hash equal whatever fields the record declares.
 - **Resolved instants** (⚑FL148). `ResolvedInstants` had neither `Covers` nor `AppendTo` and keeps its fields private, so
   `Resolved` could not cover or hash an `InstantFilter` field.
+
+## 5. FL-P4 names and gaps, from step 4
+
+Steps 1–3: §4.2–§4.4 (07 §4 reached its size limit).
+
+### 5.1 Step 4
+
+```csharp
+public sealed partial record SalesSearch(ValueRange<Money> Total = default, ValueSet<StoreId> StoreId = default,
+    TextMatch Search = default, int Page = 1) : IQuery<PagedList<SaleRow>>;
+
+// generated
+partial record SalesSearch
+{
+    public static FilterShape Shape { get; } = …;          // Total → SaleRow.Total, ValueRange<Money>; StoreId …; Search
+    public SalesSearch WithView(ViewSpec view, out ViewSpec leftovers) { … }   // filters from the view, Page kept
+    public static SalesSearch FromView(ViewSpec view, out ViewSpec leftovers) => new SalesSearch().WithView(view, out leftovers);
+    public ViewSpec ToView() { … }                          // chips for a grid
+}
+
+var query = SalesSearch.FromView(grid.CurrentView, out var leftovers) with { Page = 1 };
+if (leftovers.Filters.Count > 0) …                          // load everything and filter in memory, or refuse (05 §6.2)
+grid.CurrentView = query.ToView();                          // a server query shown as chips
+```
+
+Names (new public API): core `FilterShape`, `FilterShapeField` (⚑FL149); generated `static FilterShape Shape`,
+`WithView(ViewSpec, out ViewSpec)`, `static FromView(ViewSpec, out ViewSpec)` where the record builds without arguments,
+`ToView()` (⚑FL150); `IFilterRecord<TSelf>` gains `Shape`, `WithView`, `ToView` (⚑FL154); YFF0011 (⚑FL155).
+
+Gaps:
+
+- **Shape** (⚑FL149). 04 §6 names `static FilterShape Shape` ("which parameter filters which field with which filter
+  type") without its members; its readers are the catalog (FL-P5), the self-built form (FL-P8) and the AI schema (FL-P5).
+- **Building a record** (⚑FL150). Since step 3 every filter property has `init` (YFF0009), so `with` sets it; a static
+  `FromView` also needs the record to build without arguments, which a query with a required non-filter parameter cannot.
+- **Leftovers** (⚑FL151). 05 §6.2 says what a caller does with a leftover, not which specs are leftovers. Each filter type
+  already reads a spec through `TryFromFilterSpec` and says `NotSupported` or `Malformed` (⚑FL88); a grid can send two specs
+  on one path (`≥ 100` and `≤ 500`). Sorting maps to the query's sort parameter, outside this design (05 §6.2).
+- **Quick search** (⚑FL152). `ViewSpec.Search` is a plain string; the record's `Search` is a `TextMatch` (⚑FL42, ⚑FL136).
+- **Round trip** (⚑FL153). The acceptance `ToView(FromView(v)) == v` (07 §1) cannot hold for `ViewSpec`'s `==`
+  (`IReadOnlyList` compares by reference) or for any spelling (`"100"` reads back as `"100.00"` for `Money`).
+- **Generic access** (⚑FL154). The grid's server mode (FL-P8) and Datasets translate views for any record type.
+- **JSON contexts** (⚑FL95, ⚑FL155). Only `ValueRange<T>` and `ValueSet<T>` ask the options for `T` (`GetTypeInfo`), and
+  `DateFilter`, `InstantFilter` reach `DateOnly` and `DateTimeOffset` through their `ValueRange` cases. ⚑FL95 allows adding
+  the `[JsonSerializable]` lines, but a source generator cannot add attributes the JSON generator sees (09 §1).
