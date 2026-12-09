@@ -231,7 +231,10 @@ Gaps:
 - **Leftovers** (⚑FL151). 05 §6.2 says what a caller does with a leftover, not which specs are leftovers. Each filter type
   already reads a spec through `TryFromFilterSpec` and says `NotSupported` or `Malformed` (⚑FL88); a grid can send two specs
   on one path (`≥ 100` and `≤ 500`). Sorting maps to the query's sort parameter, outside this design (05 §6.2).
-- **Quick search** (⚑FL152). `ViewSpec.Search` is a plain string; the record's `Search` is a `TextMatch` (⚑FL42, ⚑FL136).
+- **Quick search** (⚑FL152, ⚑FL156). `ViewSpec.Search` is a plain string; the record's `Search` is a `TextMatch` (⚑FL42,
+  ⚑FL136). The grid already searches loaded rows word by word across its searched fields, case and accents ignored
+  (`DataViewSource.MatchesSearch`), so the server must mean the same; 04 §6 says only "the fields the handler marks
+  searchable", and no step writes a search over several columns.
 - **Round trip** (⚑FL153). The acceptance `ToView(FromView(v)) == v` (07 §1) cannot hold for `ViewSpec`'s `==`
   (`IReadOnlyList` compares by reference) or for any spelling (`"100"` reads back as `"100.00"` for `Money`).
 - **Generic access** (⚑FL154). The grid's server mode (FL-P8) and Datasets translate views for any record type.
