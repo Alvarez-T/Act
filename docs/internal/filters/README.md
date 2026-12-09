@@ -48,7 +48,7 @@ Order, needs and full acceptance in 07 §1.
 |---|---|---|---|---|
 | FL-P0 | building 2026-12-04 | — | decisions; spikes (AOT JSON for generic converters, EF folded `LIKE`, per-row benchmark) | spike notes in this folder; decisions recorded |
 | FL-P1 | built 2026-12-07 | FL-P0 | core contracts, `ValueRange`, `ValueSet`, `TextMatch`, `EmptyMatch`, conversions, operators, text, JSON, hash, `FilterSpec` mapping, `TextFolding`/`TextMatcher`/`MatchRange` to core | algebra-law unit tests, golden text/JSON files, `Matches` allocates 0 B, AOT smoke |
-| FL-P2 | building 2026-12-09 | FL-P1, ⚑FL99, ⚑FL100, ⚑FL101, ⚑FL102, ⚑FL103, [⚑T17](../time/decisions.md), [⚑T18](../time/decisions.md), [T-P6](../time/README.md) | contracts and unions, `RangeSet`, `Period`, `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | DST, zone, week-start, fiscal-year, month-to-date and `ValidUntil` tests |
+| FL-P2 | built 2026-12-09 | FL-P1, ⚑FL99, ⚑FL100, ⚑FL101, ⚑FL102, ⚑FL103, [⚑T17](../time/decisions.md), [⚑T18](../time/decisions.md), [T-P6](../time/README.md) | contracts and unions, `RangeSet`, `Period`, `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | DST, zone, week-start, fiscal-year, month-to-date and `ValidUntil` tests |
 | FL-P3 | planned | — | `YFex.Data.Filtering` and the dialect additions; in parallel with FL-P4 | no value in SQL text; per-engine results equal `Matches` over the same rows |
 | FL-P4 | planned | FL-P1 | filter records: generator, translator, Validation rules and cost guards | generator snapshot and diagnostics tests; translator round trip with leftovers reported |
 | FL-P5 | planned | FL-P4 | sentences, expressions, JSON Schema | texts in pt-BR and English, expression round trip, schema validated |
