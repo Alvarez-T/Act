@@ -9,6 +9,7 @@ using YFex.Filters;
 using YFex.Filters.AotSmoke;
 using YFex.Helpers;
 using YFex.Primitives.Collections;
+using YFex.Time;
 
 var failures = new List<string>();
 
@@ -166,6 +167,84 @@ Run("raw unit", () =>
     Check(RawValueConvert.TryGet(in total, out Money back) && back == new Money(300m, Currency.USD), "FromDecimal with the unit");
 });
 
+// FL-P2: time filters, the unions and their resolution in a zone. Zone rules come from ICU (InvariantGlobalization false).
+var saoPaulo = new CalendarContext(TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"));
+var now = new CalendarNow(saoPaulo, new DateTimeOffset(2026, 11, 18, 13, 0, 0, TimeSpan.Zero));   // Wed 18 Nov 2026, 10:00 there
+var night = TimeWindow.Between(new TimeOnly(22, 0), new TimeOnly(6, 0));
+var since = ValueRange.AtLeast(new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.FromHours(-3)));
+var twoBands = RangeSet.AnyOf(ValueRange.Between(100, 200), ValueRange.Between(0, 50));
+
+Run("time filters", () =>
+{
+    var month = Period.ThisMonth.Resolve(now);
+    Check(month.Days == ValueRange.Between(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), "this month in São Paulo");
+    Check(month.ValidUntil == new DateTimeOffset(2026, 11, 19, 0, 0, 0, TimeSpan.FromHours(-3)), "ValidUntil at the zone's midnight");
+    var overdue = Aging.OlderThan(90).Resolve(now);
+    Check(overdue.Days.Matches(new DateOnly(2026, 8, 19)) && !overdue.Days.Matches(new DateOnly(2026, 8, 20)), "aging over 90 days");
+    Check(twoBands.Matches(150) && !twoBands.Matches(75), "range set");
+    Check(night.Matches(new TimeOnly(23, 0)) && !night.Matches(new TimeOnly(12, 0)) && (!night).Matches(new TimeOnly(12, 0)), "time window");
+    Check(WeekdaySet.Weekend.Matches(DayOfWeek.Sunday) && !WeekdaySet.Weekend.Matches(DayOfWeek.Monday), "weekdays");
+    DateFilter january = ValueRange.Between(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31));
+    Check(january.Shift(-1) == (DateFilter)ValueRange.Between(new DateOnly(2025, 12, 1), new DateOnly(2025, 12, 31)), "date filter shift");
+    Check(((DateFilter)Period.ThisMonth).Resolve(now).Days == (RangeSet<DateOnly>)month.Days, "date filter resolve");
+    var at = ((InstantFilter)night).Resolve(now);
+    Check(at.Matches(new DateTimeOffset(2026, 11, 18, 1, 30, 0, TimeSpan.Zero)) && !at.Matches(new DateTimeOffset(2026, 11, 18, 15, 0, 0, TimeSpan.Zero)), "window read in the zone");
+    Check(at.ToTerm() is FilterTerm.Local { ZoneId: "America/Sao_Paulo", Part: LocalPart.TimeOfDay }, "local term");
+    Check(((InstantFilter)WeekdaySet.Weekend).Resolve(now).Matches(new DateTimeOffset(2026, 11, 21, 12, 0, 0, TimeSpan.Zero)), "weekend read in the zone");
+    DateOnly[] days = [new DateOnly(2026, 11, 2), new DateOnly(2026, 10, 30)];
+    Check(days.Where((DateFilter)Period.ThisMonth, d => d, now).Count() == 1, "Where with a calendar");
+    Check(!ValueRange<DateTimeOffset>.TryParse("22:00..", CultureInfo.InvariantCulture, out _, out _), "strict ISO instants");
+});
+
+Run("time text and UTF-8", () =>
+{
+    TextOf(twoBands, "0..50,100..200");
+    TextOf(Period.Last(30, PeriodUnit.Day).Shift(-1), "last-30-days@-30");
+    TextOf(Aging.Standard.Select(2, 3), "aging:0,30,60,90:2,3");
+    TextOf(night.OrEmpty(), "22:00..06:00|empty");
+    TextOf(WeekdaySet.Weekend, "sat,sun");
+    TextOf<DateFilter>(Aging.OlderThan(90), "age>90");
+    TextOf<InstantFilter>(night, "22:00..06:00");
+    TextOf<InstantFilter>(since, "2026-01-05T10:00:00.0000000-03:00..");
+});
+
+// The same hashes as src/YFex.Tests/Filters/Golden/filters-v1.txt.
+Run("time golden hashes", () =>
+{
+    Check(Hash<RangeSet<int>, int>(twoBands) == 0x984018e905a1a911, "range-set.int.two-bands");
+    Check(Hash<WeekdaySet, DayOfWeek>(WeekdaySet.Weekend) == 0x3ed5c8b019ab7ff9, "weekdays.weekend");
+    Check(Hash<TimeWindow, TimeOnly>(night) == 0xe734008cf2062dc0, "time-window.night");
+    Check(RuleHash<Period, CalendarNow, ResolvedPeriod>(Period.ThisMonth) == 0x9eb24e299aacb8a8, "period.this-month");
+    Check(RuleHash<Aging, CalendarNow, ResolvedDays>(Aging.OlderThan(90)) == 0xf57c66f04d774251, "aging.older-than-90");
+    Check(RuleHash<DateFilter, CalendarNow, ResolvedDays>(ValueRange.Between(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31))) == 0xf27e6272d4690005, "date-filter.january-2026");
+    Check(RuleHash<DateFilter, CalendarNow, ResolvedDays>(default) == 0xd55df40c9d6cb887, "date-filter.unrestricted");
+    Check(RuleHash<InstantFilter, CalendarNow, ResolvedInstants>(since) == 0x7bb6bb6ed18f07f4, "instant-filter.since");
+});
+
+// Unions read their JSON through core's GeneratedUnions, first in the chain (unions ⚑UN9); the context lists the cases.
+var timeOptions = new JsonSerializerOptions { TypeInfoResolver = JsonTypeInfoResolver.Combine(YFex.GeneratedUnions.Default, TimeJson.Default) };
+var timeInfo = (JsonTypeInfo<TimeSearch>)timeOptions.GetTypeInfo(typeof(TimeSearch));
+
+Run("time JSON", () =>
+{
+    var search = new TimeSearch(Date: Period.ThisMonth, Due: Aging.OlderThan(90), At: night, Since: since, Bands: twoBands, Days: WeekdaySet.Weekend);
+    const string expected = """{"Date":{"this":"month"},"Due":{"olderThan":{"days":90}},"At":{"timeOfDay":["22:00","06:00"]},"Since":{">=":"2026-01-05T10:00:00-03:00"},"Bands":{"anyOf":[{"between":[0,50]},{"between":[100,200]}]},"Days":{"weekdays":["sat","sun"]},"Unset":null}""";
+    var json = JsonSerializer.Serialize(search, timeInfo);
+    Check(json == expected, "time JSON written: " + json);
+    Check(JsonSerializer.Deserialize(json, timeInfo) == search, "time JSON read back");
+    var words = JsonSerializer.Deserialize("""{"Date":"today","At":{"weekdays":["sun"]},"Since":{"this":"week"}}""", timeInfo)!;
+    Check(words.Date == (DateFilter)Period.Today && words.At == (InstantFilter)WeekdaySet.Of(DayOfWeek.Sunday) && words.Since == (InstantFilter)Period.ThisWeek,
+        "union cases picked from the JSON shape");
+});
+
+Run("time FilterSpec", () =>
+{
+    var weekend = ((InstantFilter)WeekdaySet.Weekend).ToFilterSpec("At")!;
+    Check(weekend.Operator == FilterOperator.Rule && InstantFilter.TryFromFilterSpec(weekend, out var back, out _) && back == (InstantFilter)WeekdaySet.Weekend, "union spec");
+    Check(DateFilter.TryFromFilterSpec(new FilterSpec("Date", FilterOperator.GreaterOrEqual) { Value = "2026-01-01" }, out var from, out _)
+        && from == (DateFilter)ValueRange.AtLeast(new DateOnly(2026, 1, 1)), "classic operator read by the range");
+});
+
 if (failures.Count > 0)
 {
     foreach (var failure in failures) Console.Error.WriteLine("FAIL " + failure);
@@ -189,6 +268,23 @@ static ulong Hash<TFilter, TValue>(TFilter filter) where TFilter : struct, IFilt
     var hash = StableHash64.Create();
     filter.AppendTo(ref hash);
     return hash.Finish();
+}
+
+static ulong RuleHash<TFilter, TContext, TResolved>(TFilter filter) where TFilter : struct, IContextualFilter<TFilter, TContext, TResolved>
+{
+    var hash = StableHash64.Create();
+    filter.AppendTo(ref hash);
+    return hash.Finish();
+}
+
+void TextOf<T>(T filter, string text) where T : ISpanFormattable, ISpanParsable<T>, IUtf8SpanFormattable, IUtf8SpanParsable<T>, IEquatable<T>
+{
+    var written = filter.ToString(null, CultureInfo.InvariantCulture);
+    Check(written == text, $"text {typeof(T).Name}: {written}");
+    Check(T.TryParse(written, CultureInfo.InvariantCulture, out var parsed) && parsed.Equals(filter), $"parse {written}");
+    Span<byte> utf8 = stackalloc byte[512];
+    Check(filter.TryFormat(utf8, out var length, default, CultureInfo.InvariantCulture)
+        && T.Parse(utf8[..length], CultureInfo.InvariantCulture).Equals(filter), "UTF-8 " + text);
 }
 
 namespace YFex.Filters.AotSmoke
@@ -223,4 +319,27 @@ namespace YFex.Filters.AotSmoke
 
     [JsonSerializable(typeof(OnlyDecimal))]
     internal sealed partial class MissingJson : JsonSerializerContext;
+
+    public sealed record TimeSearch(
+        DateFilter Date = default,
+        DateFilter Due = default,
+        InstantFilter At = default,
+        InstantFilter Since = default,
+        RangeSet<int> Bands = default,
+        WeekdaySet Days = default,
+        DateFilter Unset = default);
+
+    // The unions' case types and their end types, listed by hand (unions ⚑UN9, filters 09 §1).
+    [JsonSerializable(typeof(TimeSearch))]
+    [JsonSerializable(typeof(NoFilter))]
+    [JsonSerializable(typeof(ValueRange<DateOnly>))]
+    [JsonSerializable(typeof(ValueRange<DateTimeOffset>))]
+    [JsonSerializable(typeof(Period))]
+    [JsonSerializable(typeof(Aging))]
+    [JsonSerializable(typeof(TimeWindow))]
+    [JsonSerializable(typeof(WeekdaySet))]
+    [JsonSerializable(typeof(DateOnly))]
+    [JsonSerializable(typeof(DateTimeOffset))]
+    [JsonSerializable(typeof(int))]
+    internal sealed partial class TimeJson : JsonSerializerContext;
 }
