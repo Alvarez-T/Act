@@ -3,6 +3,7 @@
 ## 2026-12-09 · FL-P4 · building
 
 - Built: docs only: the step plan (07 §4, 10 steps) and the gaps found while planning (07 §4.1, §4.2); no code yet
+- Commits: docs YFex e3ba958
 - Decisions: user 2026-12-09: the Validation request (⚑FL51, ⚑FL57, ⚑FL62) approved, recorded as validation ⚑D42 and planned as validation D-P7 (FL-P4 step 6; the JSON Schema part with FL-P5); the Cqrs request (⚑FL36, ⚑FL43, ⚑FL52, ⚑FL93) approved, moved to cqrs-internals' accepted requests with the phase of each part; open before step 1: ⚑FL129–FL132 (phase-level), ⚑FL133–FL137 (step 1)
 - Deviations: none
 - Gotchas: Cqrs has no query catalog and no design prefix (⚑FL129, ⚑FL130); queries cross Fusion RPC as MemoryPack, which no filter type supports (⚑FL131); ⚑FL73's core shape generator is not built (⚑FL132); `Money` converts implicitly from `decimal`, so "the filter type applies to the field" cannot mean "a conversion exists" (⚑FL134); 04 §6.1 said the filter generator writes app filter unions' body, while ⚑FL11 gives the union to YFex.Unions.Generator and only the filter members to this generator (04 §6.1 fixed)
