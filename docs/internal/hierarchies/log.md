@@ -1,5 +1,10 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Log
 
+## 2026-12-09 · HR-P1 · pushed
+
+- Built: HR-P1 code b113497 and docs 5850b39 pushed to origin/main
+- Commits: YFex b113497, 5850b39 (pushed with origin/main at 998edda)
+
 ## 2026-12-09 · HR-P1 · built
 
 - Built: core src/YFex/Hierarchies: IHierarchyKey<TSelf> + AncestorEnumerator, HierarchyPath<TKey> (+ JSON converter), HierarchyRange, HierarchyIndex<TKey> (MoveCheck, RemoveMode, JSON converter), IHierarchySource<TKey>, ITreeSource<TKey, TRow>, TreeNodeInfo, TreeItem, TreeRequest, TreePage, TreeChange<TKey>; TenancyPath implements IHierarchyKey (text + length storage, PathText, SelfAndAncestors); AOT smoke src/YFex.Hierarchies.AotSmoke (in yfex.slnx)
