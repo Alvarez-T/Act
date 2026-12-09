@@ -88,7 +88,7 @@ step 5 of FL-P3). A column without one gets the engine's fallback, with no index
 | Engine | Fallback |
 |---|---|
 | SQL Server | `col COLLATE Latin1_General_100_CI_AI` |
-| PostgreSQL | `unaccent(lower(col))` only when the dialect is told the database has the `unaccent` extension; otherwise not pushable |
+| PostgreSQL | `unaccent(lower(col))` only when the dialect is told the database has the `unaccent` extension (⚑DS29: `new PostgresDialect { HasUnaccent = true }`, proposed); otherwise not pushable |
 | Oracle | `col COLLATE BINARY_AI` (12.2) |
 | SQLite | none: not pushable |
 
