@@ -27,4 +27,5 @@ internal enum FilterTypeTag : byte
     RangeSet = 6,
     Period = 7,
     Aging = 8,
+    TimeWindow = 9,
 }

@@ -76,4 +76,6 @@ internal static partial class FilterJsonNames
     [UnionJsonName("direction")] public static partial JsonEncodedText Direction { get; }
     [UnionJsonName("past")] public static partial JsonEncodedText Past { get; }
     [UnionJsonName("future")] public static partial JsonEncodedText Future { get; }
+
+    [UnionJsonName("timeOfDay")] public static partial JsonEncodedText TimeOfDay { get; }
 }

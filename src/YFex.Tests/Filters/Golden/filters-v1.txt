@@ -95,3 +95,10 @@ aging.standard-31-to-90	"aging:0,30,60,90:2,3"	a4f69acf1e51df19
 aging.older-than-90	"age>90"	f57c66f04d774251
 aging.older-than-90-or-empty	"age>90|empty"	dd10702f57ee2904
 aging.future-1-to-7	"aging-future:0,7,30:1"	3ac31b1e214ba26b
+time-window.unrestricted	""	11f4db7d6c7a7166
+time-window.night	"22:00..06:00"	e734008cf2062dc0
+time-window.office-hours-or-empty	"08:00..18:00|empty"	ee8a54f12dd8d967
+time-window.to-midnight	"22:00..00:00"	6dd1a6d530263f86
+time-window.seconds-and-ticks	"08:00:30..17:59:59.5"	63ae3e70ec2a4f33
+time-window.not-empty	"!empty"	f9c15e5c881095c4
+time-window.nothing	"nothing"	63ccc4b0c7869c77

@@ -135,6 +135,7 @@ Field-implicit operator objects, with the operator keys of `ExprJson` where they
 | `RangeSet<T>` | `{ "anyOf": [ { "between": [0, 50] }, { ">=": 100 } ] }`, `{ "not": { "between": [10, 20] } }`, `{ "not": { "anyOf": [ … ] }, "empty": true }`; any `ValueRange<T>` JSON reads as one band |
 | `Period` | `"today"`, `"yesterday"`, `"tomorrow"`, `{ "this": "month" }`, `{ "last": "month" }`, `{ "last": { "days": 30 } }`, `{ "previous": { "months": 3 } }`, `{ "toDate": "year" }`, `{ "toDate": { "months": 3 } }`, with `"shift"`, `"shiftYears"`, `"empty": true` (⚑FL111) |
 | `Aging` | `{ "olderThan": { "days": 90 } }`, `{ "aging": { "edges": [0, 30, 60, 90], "bands": [2, 3] } }`, `{ "aging": { "edges": [0, 7, 30], "bands": [1], "direction": "future" } }`, `"empty": true` beside (⚑FL114) |
+| `TimeWindow` | `{ "timeOfDay": ["22:00", "06:00"] }` (start included, end excluded), `"empty": true` beside (⚑FL116, ⚑FL118) |
 | `ActorFilter` | `"me"`, `"team"`, `{ "kinds": ["Job"] }`, `{ "in": ["user:…"] }` |
 | `TenancyFilter` | `"mine"`, `{ "upTo": 1 }`, `{ "in": ["0=acme/1=sul"], "below": true }` |
 | `Related<T>` | `{ "any": { …child record… } }`, `{ "none": {…} }`, `{ "count": { ">": 10 } }` |

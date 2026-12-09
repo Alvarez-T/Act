@@ -1,5 +1,19 @@
 # Filter value types — Log
 
+## 2026-12-09 · FL-P2 · building
+
+- Built: step 6 (the entry below holds steps 1–5 and is near the 12 KB section limit): core `TimeWindow` (`TimeWindow.cs`, `.Text.cs`, `TimeWindowJsonConverter.cs`): a plain `IFilter<TimeWindow, TimeOnly>` (⚑FL115) with start, end and a flags byte (window, no times, empties); `Between` (start included, end excluded, equal ends refused, ⚑FL116), `Start`, `End`, `HasWindow`, `WrapsMidnight`, `OrEmpty`/`WithoutEmpty`, `Matches`, `TryIntersect` (false for two separate pieces), `Covers` (arc containment), `!`, implicit from `EmptyMatch`; text and UTF-8 (⚑FL118), JSON `timeOfDay` with its union shape, term `Range` / `AnyOf` of `TimeOnly` and `FilterSpec` `Rule` (⚑FL117), hash (tag 9); name `TimeOfDay` in `FilterJsonNames`; tests `Filters/TimeWindowTests.cs`, seven golden cases (lines added, none changed); 03 §4, 05 §4 updated
+- Decisions: user 2026-12-09: ⚑FL115, ⚑FL116, ⚑FL117, ⚑FL118 (gaps found in this step); the step's names as listed
+- Deviations: the brief's `Resolve(in CalendarNow)` is not built: `TimeWindow` needs no now (⚑FL115), instants in the zone come with `InstantFilter`; `Start`, `End`, `HasWindow`, `WrapsMidnight`, `OrEmpty`/`WithoutEmpty` are names beyond 03 §4's sketch (listed and approved); no `&` or `|` operators (05 §2.1: not closed)
+- Gotchas: `FilterTerm.Unrestricted` is internal: tests build `new FilterTerm.All(true)`; an end at midnight is written as an open end in the term, so the terms equal those of `ValueRange.Below`/`AtLeast` and `RangeSet.AnyOf` of `TimeOnly`; the JSON golden file's old last line gains a comma again
+- Tests: YFex.Tests 1396/1396 (TimeWindowTests 115: 64 values on a 4-hour grid, equality ⇔ same meaning over half-hour samples; `!`, `!!a`, `a ∩ !a`, commutative `TryIntersect` equal to the meaning's intersection or refused only for two separate pieces, `Covers` ⇔ subset on every pair; matching against a clock model, starts every 45 and ends every 50 minutes; tiling shifts; equal ends refused in code, text and JSON; text read loosely, 66 forms through text, UTF-8, JSON and spec; wrong JSON; terms equal to `ValueRange<TimeOnly>` and `RangeSet<TimeOnly>`; hash layout against XXH64 of the captured bytes; 0 B matching, intersecting and covering; a union with `WeekdaySet`); Filters AOT smoke win-x64 0 warnings, ok; core Release 0 warnings
+- Not verified: `TimeWindow` under Native AOT (not in the smoke yet, step 8); a window applied to an instant field in a zone (`InstantFilter`); callers outside core not rebuilt (no change to an existing public type)
+- Next: the unions `DateFilter` and `InstantFilter` (03 §6)
+
+## 2026-12-09 · docs · decided
+
+- Decisions: user decided ⚑FL115–FL118
+
 ## 2026-12-08 · docs · decided
 
 - Decisions: user decided ⚑FL102, ⚑FL105, ⚑FL106, ⚑FL107, ⚑FL108–FL111, ⚑FL112–FL114

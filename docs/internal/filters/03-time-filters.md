@@ -179,7 +179,7 @@ mask. SQL after resolution (date ranges). UI: band chips on the date editor. Ban
 headers) are sentences (FL-P5); a date's band, `GROUP BY CASE` and the `Buckets` query come with FL-P7 (⚑FL100).
 Business-day aging is a later added form (⚑FL113).
 
-## 4. `TimeWindow` and `WeekdaySet` — when in the day and the week (⚑FL30)
+## 4. `TimeWindow` and `WeekdaySet` — when in the day and the week (⚑FL30, ⚑FL115–FL118)
 
 **What.** A local time-of-day window that may wrap midnight (22:00–06:00) and a set of weekdays (7-bit mask). Applied to an
 instant field, they read the local time **in the calendar's zone**.
@@ -190,13 +190,40 @@ new SalesSearch(At: WeekdaySet.Weekend);                                        
 new ShiftSearch(Start: [DayOfWeek.Monday, DayOfWeek.Friday]);                               // collection expression
 ```
 
+`TimeWindow` is built (FL-P2 step 6, core `Filters/TimeWindow*.cs`): a plain `IFilter<TimeWindow, TimeOnly>` over a
+local time of day, with no `Resolve` (⚑FL115):
+
+```csharp
+public readonly partial struct TimeWindow : IFilter<TimeWindow, TimeOnly>
+{
+    public static TimeWindow Between(TimeOnly start, TimeOnly end);   // start included, end excluded; equal ends throw
+    public TimeOnly Start { get; }
+    public TimeOnly End { get; }                                       // 00:00: to the end of the day
+    public bool HasWindow { get; }                                     // false for no filter, !empty, empty, nothing
+    public bool WrapsMidnight { get; }                                 // 22:00..06:00; 22:00..00:00 does not
+    public TimeWindow OrEmpty();
+    public TimeWindow WithoutEmpty();
+    public static TimeWindow operator !(TimeWindow a);                 // 22:00..06:00 → 06:00..22:00, empties bit flipped
+}
+```
+
+- **Ends** (⚑FL116): `[start, end)`, so shifts tile (`06:00..14:00`, `14:00..22:00`) and `!` is a window again. Equal
+  ends are refused; the whole day is no filter or `!empty`.
+- **Algebra** as 05 §2.1: `TryIntersect` is false only when the times of both are two separate windows
+  (`22:00..06:00` and `04:00..23:00`), so the caller keeps both; no `&` or `|`; `Covers` is arc containment.
+- **Text** (⚑FL118) `22:00..06:00`, `08:00..18:00|empty`, `empty`, `!empty`, `nothing`, `""`; times `HH:mm`, `HH:mm:ss`
+  when seconds are set, a trimmed fraction when ticks are; one-digit hours read. **JSON** `{ "timeOfDay": ["22:00",
+  "06:00"] }`, `"empty": true` beside, the empties shortcuts; union shape key `timeOfDay`. **Term** (⚑FL117) `Range` of
+  `TimeOnly` (an end at midnight left open), a wrapping window `AnyOf` of `[00:00, end)` and `[start, …)`: equal to
+  the terms of `ValueRange<TimeOnly>` and `RangeSet<TimeOnly>`. **Spec** `Rule` with the text. **Hash** type tag 9,
+  flags, start and end ticks.
+
 `WeekdaySet` is built (FL-P2 step 2, with time T-P6, whose `CalendarContext.WorkWeek` it types): days and the empties
 bit in one byte; text `sat,sun`, `mon,fri|empty`, `empty`, `!empty`, `nothing` (Monday first); its term and
 `FilterSpec` are those of a `ValueSet<DayOfWeek>`; hash tag 5. Applying it and `TimeWindow` to an instant field in the
 zone comes with `InstantFilter`.
 
-`WeekdaySet` has `&`, `|`, `!` (closed). Text `22:00..06:00`, `sat,sun`; JSON `{ "timeOfDay": ["22:00", "06:00"] }`,
-`{ "weekdays": ["sat", "sun"] }`. SQL needs the local time of a timestamp in a named zone: PostgreSQL and SQL Server
+`WeekdaySet` has `&`, `|`, `!` (closed). Text `sat,sun`; JSON `{ "weekdays": ["sat", "sun"] }`. On an instant field, SQL needs the local time of a timestamp in a named zone: PostgreSQL and SQL Server
 `AT TIME ZONE`, Oracle `FROM_TZ`; SQLite cannot, so the filter is not pushed there (the translator reports it as not
 accepted by that query, and the leftover rule of 05 §6 applies). Request to Data (README#requests). UI: a 24-hour band slider and
 seven day toggles.

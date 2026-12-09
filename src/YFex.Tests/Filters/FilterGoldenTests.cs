@@ -130,6 +130,14 @@ public class FilterGoldenTests
         AgingCase("aging.older-than-90", Aging.OlderThan(90)),
         AgingCase("aging.older-than-90-or-empty", Aging.OlderThan(90).OrEmpty()),
         AgingCase("aging.future-1-to-7", Aging.Bands(AgingDirection.Future, 0, 7, 30).Select(1)),
+
+        Case<TimeWindow, TimeOnly>("time-window.unrestricted", default),
+        Case<TimeWindow, TimeOnly>("time-window.night", TimeWindow.Between(new TimeOnly(22, 0), new TimeOnly(6, 0))),
+        Case<TimeWindow, TimeOnly>("time-window.office-hours-or-empty", TimeWindow.Between(new TimeOnly(8, 0), new TimeOnly(18, 0)).OrEmpty()),
+        Case<TimeWindow, TimeOnly>("time-window.to-midnight", TimeWindow.Between(new TimeOnly(22, 0), TimeOnly.MinValue)),
+        Case<TimeWindow, TimeOnly>("time-window.seconds-and-ticks", TimeWindow.Between(new TimeOnly(8, 0, 30), new TimeOnly(new TimeOnly(17, 59, 59).Ticks + 5_000_000))),
+        Case<TimeWindow, TimeOnly>("time-window.not-empty", Filter.NotEmpty),
+        Case<TimeWindow, TimeOnly>("time-window.nothing", TimeWindow.Nothing),
     ];
 
     [Fact]

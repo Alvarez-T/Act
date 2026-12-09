@@ -92,5 +92,12 @@
   "aging.standard-31-to-90": {"aging":{"edges":[0,30,60,90],"bands":[2,3]}},
   "aging.older-than-90": {"olderThan":{"days":90}},
   "aging.older-than-90-or-empty": {"olderThan":{"days":90},"empty":true},
-  "aging.future-1-to-7": {"aging":{"edges":[0,7,30],"bands":[1],"direction":"future"}}
+  "aging.future-1-to-7": {"aging":{"edges":[0,7,30],"bands":[1],"direction":"future"}},
+  "time-window.unrestricted": null,
+  "time-window.night": {"timeOfDay":["22:00","06:00"]},
+  "time-window.office-hours-or-empty": {"timeOfDay":["08:00","18:00"],"empty":true},
+  "time-window.to-midnight": {"timeOfDay":["22:00","00:00"]},
+  "time-window.seconds-and-ticks": {"timeOfDay":["08:00:30","17:59:59.5"]},
+  "time-window.not-empty": {"empty":false},
+  "time-window.nothing": {"nothing":true}
 }
