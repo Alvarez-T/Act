@@ -17,6 +17,7 @@ hot path touched (DS-P4, DS-P6).
 | **DS-P5** | YFex.Data | EF bridge: `ApplyYFexModule`, `CreateYFexSchemaHistory`, `EfSchemaRenderer`, model export, `InstallYFexRowSecurity`, catalog-vs-model check, provider→dialect registry (05) | P2 (P0 for the registry's module initializers) |
 | **DS-P6** | YFex.Data + consumers | `BuildInsertIfAbsent`, `ClassifyError`; consumers drop catch-all `DbException`; shared connection-per-call helpers (03 §7); `RowSecurityKey.SqlType` derived from modules (03 §6) | P0 (drivers), P3 |
 | **DS-P8** | YFex.Data (+ call sites) | Bulk-write ergonomics (10): `IBulkRow<TSelf>` in the base list of every `[DataTable]` row, `WriteAsync` overloads on `IBulkWriter` (span/array/memory/read-only list + `IAsyncEnumerable` + explicit-table escape hatch), concrete `List<T>` source; call sites and the two user guides updated. **Done 2026-11-13** | P4 |
+| **DS-P9** | YFex.Data (+ `YFex.Data.Filtering`, EF bridge) | Filters request (⚑DS22, README §7; [11](11-filter-dialect.md)): `IFilterDialect` on the ANSI base and four engines (⚑DS23–⚑DS27), mapping metadata (folded copies with a binary collation, `Money` columns, date and time column types, typed column symbols), the `YFex.Data.Filtering` package and the EF pieces. Built by filters phase FL-P3 in the steps of [filters 07 §3](../filters/07-phases-and-acceptance.md); bitwise *and*, `WITH TIES`, relations and list storage with filters FL-P7 (⚑DS28) | P4, P5; filters FL-P2 |
 | **DS-P7** | YFex.Data | Optional: live verification (`VerifySchemaAsync`: `module.Current` vs introspection; needs the `RelationalProviderBase` TODOs done), a fifth engine (MySQL) as proof of 03 §5 | P2; introspection |
 
 ## Acceptance
@@ -84,6 +85,13 @@ hot path touched (DS-P4, DS-P6).
   reports the source type actually used, not by reading the code.
 - Every call site that writes a `[DataTable]` row to its own table uses the one-argument form (⚑DS21);
   `DATA-ACCESS-AND-BULK-WRITE.md` and `SCHEMA.md` updated (10 §7).
+
+### DS-P9
+- The gates of filters FL-P3 (filters 07 §2): Release 0 warnings, tests, AOT smoke with 0 IL warnings for every AOT-safe
+  package (the EF bridge stays isolated and annotated, ⚑DS12), no LINQ outside the IQueryable builder (⚑DS13).
+- Every dialect's filter SQL runs on its engine (PostgreSQL, SQL Server, SQLite, Oracle) and returns the rows core
+  `Matches` returns over the same rows; no value ever appears in the SQL text.
+- Existing dialects, bulk writers and generated rows unchanged for callers that do not use filters (additive request).
 
 ## DS-P8 implementation record (2026-11-13)
 

@@ -1,5 +1,18 @@
 # Filter value types — Log
 
+## 2026-12-09 · FL-P3 · building
+
+- Built: docs only: the step plan (07 §3) and the Data-side design (data-schema 11, DS-P9); no code yet
+- Decisions: user 2026-12-09: ⚑FL46 decided as recommended; the filters request to YFex.Data approved, recorded as data-schema ⚑DS22 (its accepted requests, phase DS-P9); asked before step 1: ⚑FL128, data-schema ⚑DS23–DS28
+- Deviations: Oracle large IN lists by JSON_TABLE instead of the request's collections (⚑DS25, open); bitwise and and WITH TIES proposed for FL-P7 (⚑DS28, open); the record-level SqlQueryBuilder.Filter(q, now) proposed for FL-P4 (⚑FL128, open)
+- Gotchas: the README's Now was stale (next FL-P0, FL-P6 blocked twice by the decided ⚑FL36; it waits on actors ⚑AC19, ⚑AC20); YFex.Data's generated Columns are bare SqlIdentifier and BulkColumnType has no date or time kind: step 5 adds the mapping the writer needs; core has no ISearchableText yet, so ⚑FL68's folded copy by type waits for ⚑FL69's types
+- Not verified: the engine SQL of data-schema file 11 is from the engines' documentation and the 09 §2 spike, not run yet (steps 1–4 run it)
+- Next: the user answers ⚑FL128, ⚑DS23–DS28; then step 1 (IFilterDialect, ANSI base and SQLite)
+
+## 2026-12-09 · docs · decided
+
+- Decisions: user decided ⚑FL46; the filters request to YFex.Data approved by the user (data-schema ⚑DS22)
+
 ## 2026-12-09 · FL-P2 · built
 
 - Built: FL-P2 complete (steps 1–8, the building entries below): contracts and unions (`IContextualFilter`, `NoFilter`, `IFilterUnion`, JSON shapes), `WeekdaySet` and core calendars (time T-P6), `RangeSet<T>`, `Period`, `Aging`, `TimeWindow`, `DateFilter`, `InstantFilter`, `ResolvedInstants`, `FilterTerm.Local`, union text, hash and spec, strict ISO instants, Native AOT smoke

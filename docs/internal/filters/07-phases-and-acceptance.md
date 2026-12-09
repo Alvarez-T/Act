@@ -29,3 +29,26 @@ Datasets (⚑DT14, built with Reports RP-P0) needs P1, P2, P4 and the `IFiltered
 Release build, tests, AOT smoke publish with zero IL warnings, allocation tests for every `Matches`, and for P3 the
 per-engine integration runs (Linux engines through `linuxKit`). A persisted format (text, JSON, hash input) changes only
 with a version tag and a golden test.
+
+## 3. FL-P3 steps
+
+The Data side of each step is designed in [data-schema 11](../data-schema/11-filter-dialect.md) (DS-P9). Before each step's
+code its new public names and the gaps against the design are put to the user as ⚑ rows (⚑FL here, ⚑DS for the Data
+design); the step waits for them. Each step: Release build with 0 warnings, its tests, one commit per repository touched
+and the log-hash commit. No LINQ outside the IQueryable builder (⚑DS13).
+
+| Step | Repo | Builds | Waits for | Proves |
+|---|---|---|---|---|
+| 1 | YFex.Data | `IFilterDialect` contract; the ANSI base (`SqlDialect`) and SQLite answers | ⚑DS23, ⚑DS24, ⚑DS25, ⚑DS26, ⚑DS27, ⚑DS28 | SQL text per member; SQLite runs every member it answers; a `null` answer for zones and the folded fallback |
+| 2 | YFex.Data | PostgreSQL dialect answers (`= ANY` array, `AT TIME ZONE`, `unaccent` when told the extension exists) | step 1 | SQL text; runs on PostgreSQL (WSL, `linuxKit`) |
+| 3 | YFex.Data | SQL Server dialect answers (`OPENJSON`, `AT TIME ZONE` with the Windows zone id, `CI_AI` collation) | step 1 | SQL text; runs on SQL Server (LocalDB, and Linux through `linuxKit`) |
+| 4 | YFex.Data | Oracle dialect answers (`JSON_TABLE`, `AT TIME ZONE`, `BINARY_AI`) | step 1 | SQL text; runs on Oracle (container through `linuxKit`) |
+| 5 | YFex.Data (+ generator) | mapping metadata: column collation, the folded copy `<column>_folded` (binary collation, written on insert and update), `Money` amount + currency columns, date and time column types, typed column symbols | names and gaps of this step (asked before it) | generator snapshot and diagnostics tests; schema DDL golden tests on four dialects; bulk and upsert write the folded copy |
+| 6 | YFex.Data.Filtering (new) | `SqlFilterWriter` over every term kind core has (`All`, `Nothing`, `Range`, `In`, `Text`, `AnyOf`, `Local`), `RawValue` → parameter values, `SqlCondition`, `FilterSql.Condition`, not-pushable report; `Money` partition condition | steps 1, 5; names and gaps of this step | unit tests per term kind; the parameterization test (no value in SQL text, crafted values: `'`, `%`, `_`, `\`, `[`, `--`) |
+| 7 | YFex.Data.Filtering | `SqlQueryBuilder.Filter` for one filter and a column, with `CalendarNow` for `DateFilter` and `InstantFilter` (the record-level form: ⚑FL128) | step 6; names of this step | SQL and parameters per filter type |
+| 8 | YFex.Data.Filtering | the IQueryable builder (`Where(filter, Expression<Func<TRow, T>>)` from the term, provider neutral); core `FilterEnumerable` stops throwing for `IQueryable` (05 §3.1) | step 6; names and AOT placement of this step | expression trees per term kind; LINQ to Objects equals `Matches` |
+| 9 | YFex.Data.EntityFramework | EF pieces: folded shadow property, `EF.Functions.Like` with the escape, collation fallbacks; isolated and annotated (⚑DS12) | step 8; names of this step | EF SQL per engine (09 §2 cases) |
+| 10 | YFex.Data | gates: per-engine integration tests (PostgreSQL, SQL Server, SQLite, Oracle) comparing SQL results with `Matches` over the same rows (09 §2's crafted names, money in two currencies, instants across DST in São Paulo and Lisbon); AOT smoke for `YFex.Data.Filtering` | steps 1–9 | 07 §1's FL-P3 acceptance and §2's gates |
+
+Recursive descendants left this phase: the hierarchies request replaces them (⚑FL71). Bitwise *and*, `WITH TIES`,
+relations for `EXISTS` and list storage come with FL-P7 (⚑DS28).

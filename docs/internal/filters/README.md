@@ -1,14 +1,13 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL127 · open 2 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL128 · open 2 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
-- next: FL-P0 — answers to the decisions; spikes done (09, what they add: 09 §4)
-- waiting on user: ⚑FL22, ⚑FL46
-- blocked: FL-P6, FL-P7 by ⚑FL36
-- blocked: FL-P6 by ⚑FL36
+- next: FL-P3 — SQL bridge, step 1 of 07 §3 after ⚑FL128 and [data-schema](../data-schema/README.md) ⚑DS23–DS28; FL-P4 ready
+- waiting on user: ⚑FL22, ⚑FL128
+- blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
 ## Goal
 
@@ -49,10 +48,10 @@ Order, needs and full acceptance in 07 §1.
 | FL-P0 | building 2026-12-04 | — | decisions; spikes (AOT JSON for generic converters, EF folded `LIKE`, per-row benchmark) | spike notes in this folder; decisions recorded |
 | FL-P1 | built 2026-12-07 | FL-P0 | core contracts, `ValueRange`, `ValueSet`, `TextMatch`, `EmptyMatch`, conversions, operators, text, JSON, hash, `FilterSpec` mapping, `TextFolding`/`TextMatcher`/`MatchRange` to core | algebra-law unit tests, golden text/JSON files, `Matches` allocates 0 B, AOT smoke |
 | FL-P2 | built 2026-12-09 | FL-P1, ⚑FL99, ⚑FL100, ⚑FL101, ⚑FL102, ⚑FL103, [⚑T17](../time/decisions.md), [⚑T18](../time/decisions.md), [T-P6](../time/README.md) | contracts and unions, `RangeSet`, `Period`, `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | DST, zone, week-start, fiscal-year, month-to-date and `ValidUntil` tests |
-| FL-P3 | planned | — | `YFex.Data.Filtering` and the dialect additions; in parallel with FL-P4 | no value in SQL text; per-engine results equal `Matches` over the same rows |
+| FL-P3 | building 2026-12-09 | FL-P2, ⚑FL46, [⚑DS22](../data-schema/README.md) | `YFex.Data.Filtering` and the dialect additions (steps: 07 §3); in parallel with FL-P4 | no value in SQL text; per-engine results equal `Matches` over the same rows |
 | FL-P4 | planned | FL-P1 | filter records: generator, translator, Validation rules and cost guards | generator snapshot and diagnostics tests; translator round trip with leftovers reported |
 | FL-P5 | planned | FL-P4 | sentences, expressions, JSON Schema | texts in pt-BR and English, expression round trip, schema validated |
-| FL-P6 | blocked 2026-12-04 by ⚑FL36 | FL-P4, [⚑AC19](../actors/README.md), [⚑AC20](../actors/README.md) | `ActorFilter`, `TenancyFilter`, access filters | "me" = effective actor; missing team source is a violation; intersection never widens; empty intersection makes no database call |
+| FL-P6 | blocked 2026-12-09 by ⚑AC19 | FL-P4, [⚑AC19](../actors/README.md), [⚑AC20](../actors/README.md) | `ActorFilter`, `TenancyFilter`, access filters | "me" = effective actor; missing team source is a violation; intersection never widens; empty intersection makes no database call |
 | FL-P7 | planned | FL-P3 | `RangeSet`, `FlagsMatch`, `SetMatch`, `HierarchyFilter`, `Related`, `TopN`, facets and buckets | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
 | FL-P8 | planned | FL-P4, FL-P5, FL-P6 | UI editors, self-built form, grid migration | gallery pages, probes, StressKit, both languages |
 | FL-P10 | planned | FL-P4 | `YFex.Filters` engine: `RowView`, State adapter, in-memory `IFilteredSource`, `FilterIndex` | views equal `Matches`; change-by-change equals full recompute; `DataViewSource` gallery unchanged |
@@ -122,7 +121,7 @@ Each owner's plan holds its request (the Change cell names where), except the la
 | ⚑ | Owner | Owner ⚑ | Change | Breaking | Needed by |
 |---|---|---|---|---|---|
 | ⚑FL70 | YFex core | ⚑UN1 | markers `IUnionCases<…>`, `IUnionCasesWithDefault<D, …>`, `NoFilter`, `DefaultCaseClassifier`; analyzer-only `YFex.Unions.Generator` (non-boxing unions, YFU diagnostics) referenced by core at build time; in the [unions design](../unions/README.md) | no | FL-P1 |
-| ⚑FL19, ⚑FL46, ⚑FL68 | YFex.Data | — | package `YFex.Data.Filtering`; dialect: array-parameter `IN` and the parameter limit, `LIKE` escaping, folded text (shadow column convention, collation/`unaccent` fallbacks), bitwise *and*, local time-of-day and weekday in a named zone, `FETCH … WITH TIES`, recursive descendants (later); mapping metadata: `Money` amount + currency columns, relations for `EXISTS`, list storage for `SetMatch`; in [data-schema README](../data-schema/README.md) | no (additive) | FL-P3, FL-P7 |
+| ⚑FL19, ⚑FL46, ⚑FL68 | YFex.Data | [⚑DS22](../data-schema/README.md) | package `YFex.Data.Filtering`; dialect: array-parameter `IN` and the parameter limit, `LIKE` escaping, folded text (shadow column convention, collation/`unaccent` fallbacks), bitwise *and*, local time-of-day and weekday in a named zone, `FETCH … WITH TIES`, recursive descendants (later); mapping metadata: `Money` amount + currency columns, relations for `EXISTS`, list storage for `SetMatch`; in [data-schema README §7](../data-schema/README.md) and [11](../data-schema/11-filter-dialect.md) | no (additive) | FL-P3, FL-P7 |
 | ⚑FL18, ⚑FL49 | YFex.Localization | — | `FilterText` chips and sentences + built-in texts; `TextFolding` and `TextMatcher` move to core, the span `TextMatch` becomes core `MatchRange`; in [localization README](../localization/README.md) | yes (namespaces move; `TextMatch` span renamed to `MatchRange`) | FL-P1, FL-P5 |
 | ⚑FL39, ⚑FL50 | YFex.Expressions | — | `FilterExpr.ToExpr` / `TryFromExpr`; date functions (`startOfWeek/Month/Quarter/Year`, `addDays/Months`, `today()` in a zone); field-vs-field stays in the filter dialect; in [expressions README](../expressions/README.md) | no | FL-P5 |
 | ⚑FL33, ⚑FL34 | YFex.Actors | — | `ActorFilter` (me = effective actor) and `IActorTeams`; in [actors README](../actors/README.md) | no | FL-P6 |
