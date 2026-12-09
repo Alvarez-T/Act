@@ -53,7 +53,7 @@ What a separate `YFex.Filters` would contain, part by part:
 | SQL, IQueryable, sentences, `Expr`, `ActorFilter`, editors, access filters, `IFilteredSource` | dialects, language files, actors, Avalonia, the Cqrs pipeline | Data.Filtering, Localization, Expressions, Actors, UI, Cqrs (table above) |
 
 - **Datasets has no generator** and needs none: it reads the members the filter-record generator emits (`FilterShape`,
-  `Matches`, `FromView`) through the query record (§3).
+  `Matches`, `FromViewSpec`) through the query record (§3).
 - A library would therefore hold the first row only: base types with their own value behaviour, as `Money` carries its
   arithmetic. No logic of its own is reusable apart from the types, so by the rule "base types go to core" the home stays
   core; the generator's home is decided by ⚑FL41.
@@ -90,7 +90,7 @@ For the design that owns [`../datasets`](../datasets/README.md).
 2. **Definitions as data (⚑DT7).** Use the filter JSON of 05 §4 for source arguments and for in-memory filter steps; it
    is already the shape in the stub (`{ "this": "month" }`, `{ "in": [...] }`). A dataset's own parameters (`SalesPeriod`)
    are filter records too.
-3. **`ViewSpec` (⚑DT5).** `Dataset.FromView` uses the generated `FromView(view, out leftovers)` and the leftover rule:
+3. **`ViewSpec` (⚑DT5).** `Dataset.FromView` uses the generated `FromViewSpec(view, out leftovers)` and the leftover rule:
    never apply a leftover to one server page; load the complete result under a declared row limit, or refuse.
 4. **In-memory steps.** With a known row type, the generated `Matches(in TRow)`; with a JSON-defined dataset over a
    `[Readable]` row, `FilterTerm` matching over `RawValue`. Computed-field filters and field-vs-field conditions are

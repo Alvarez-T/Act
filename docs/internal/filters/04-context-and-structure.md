@@ -151,7 +151,7 @@ Generated on each `partial` filter record:
 | `bool Covers(in TSelf other)` | every parameter covers the other's (narrowing without a round trip, 05 §2.3) |
 | `TSelf Intersect(in TSelf other)` | parameter by parameter (access filters, §3) |
 | `void AppendTo(ref StableHash64)` | canonical hash of all parameters (cache keys, saved views, audit) |
-| `static TSelf FromView(ViewSpec view, out ViewSpec leftovers)`, `ViewSpec ToView()` | the `ViewSpec` translator (05 §6) |
+| `static TSelf FromViewSpec(ViewSpec view, out ViewSpec leftovers)`, `ViewSpec ToViewSpec()` | the `ViewSpec` translator (05 §6) |
 | `static FilterShape Shape` | which parameter filters which field with which filter type (catalog, UI form, AI schema) |
 
 Diagnostics (compile time): a filter-typed parameter whose name matches no field of `TRow`; a filter type that cannot apply

@@ -225,7 +225,7 @@ its period once `Period` exists (FL-P2) as a `Rule` with the period's text.
 
 ```csharp
 // generated on every IFilterOf<TRow> record (04 §6)
-var query = SalesSearch.FromView(grid.CurrentView, out ViewSpec leftovers) with { Page = 1, PageSize = 100 };
+var query = SalesSearch.FromViewSpec(grid.CurrentView, out ViewSpec leftovers) with { Page = 1, PageSize = 100 };
 if (!leftovers.IsEmpty) …   // filters this query cannot take
 ```
 
@@ -234,7 +234,7 @@ if (!leftovers.IsEmpty) …   // filters this query cannot take
 - **A leftover is never applied to a single server page** (it would show "page 1 of the filtered rows" as if it were the
   whole result). The caller either loads the complete result when the source is small enough (the grid's client mode, a
   dataset with a declared row limit) and filters in memory, or refuses with `filter.not-supported` naming the field.
-- `ToView()` is the reverse (a server query shown as chips in a grid).
+- `ToViewSpec()` is the reverse (a server query shown as chips in a grid).
 
 ## 7. Expressions (YFex.Expressions, ⚑FL50)
 

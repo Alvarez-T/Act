@@ -12,7 +12,7 @@ that change is a request in the owner's plan (README#requests) and the phase wai
 | **FL-P1** core value filters | core `YFex.Filters`: `IFilter<…>`, `FilterProblem`, `FilterTerm`; `ValueRange<T>`, `ValueSet<T>`, `TextMatch`, `EmptyMatch`; `TextFolding` moved to core (⚑FL18); conversions and operators of 01 §4–5 (no `T? & T?`, ⚑FL90); empties; canonical form + `StableHash64`; text and UTF-8 parse/format; JSON converters; `IEnumerable.Where`; `Limits`/`OptionSet`/`ValidityPeriod` relations; `FilterSpec` ↔ typed mapping; `IPartitionedComparable<T>` on `Money` | `TextFolding`, `TextMatcher`, `MatchRange` in core (⚑FL18); core union generator (⚑FL70) | unit tests per type (algebra laws: `a & a == a`, `a & !a` allows nothing, `Covers` ⇔ `a & b == b`), golden text/JSON files, allocation tests (`Matches` 0 B), AOT smoke, `dry_run_compile` of the 01 examples |
 | **FL-P2** time | `IContextualFilter<…>`, `NoFilter`, `IFilterUnion<…>`, JSON shapes of the filter types (unions UN-P3, ⚑FL101); `RangeSet<T>` as a filter (⚑FL100), `Period` (+ `ResolvedPeriod`, `Shift`), `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | core calendar types: [time T-P6](../time/README.md) (⚑FL103) | DST and zone tests (São Paulo, Lisbon, a zone with a 30-minute offset), week start Sunday/Monday, fiscal year April, month-to-date alignment, `ValidUntil` at midnight in the zone |
 | **FL-P3** SQL bridge | `YFex.Data.Filtering`: `SqlFilterWriter`, `SqlQueryBuilder.Filter`, IQueryable builder; dialect additions | Data requests (array `IN`, `LIKE` escape, folded columns, bitwise, local time, `WITH TIES`) | parameterization test (no value ever appears in SQL text), per-engine integration tests (PostgreSQL, SQL Server, SQLite, Oracle) comparing SQL results with `Matches` over the same rows |
-| **FL-P4** filter records | generator (home ⚑FL41): `Matches(in TRow)`, `Explain`, `AllowsNothing`, `Covers`, `Intersect`, hash, `FromView`/`ToView`, `FilterShape`, diagnostics; Validation rules and messages `filter.*`, cost-guard verbs | Validation and Cqrs requests | generator snapshot tests, diagnostics tests, translator round trip (`ToView(FromView(v)) == v` for supported filters, leftovers reported) |
+| **FL-P4** filter records | generator (home ⚑FL41): `Matches(in TRow)`, `Explain`, `AllowsNothing`, `Covers`, `Intersect`, hash, `FromViewSpec`/`ToViewSpec`, `FilterShape`, diagnostics; Validation rules and messages `filter.*`, cost-guard verbs | Validation and Cqrs requests | generator snapshot tests, diagnostics tests, translator round trip (`ToViewSpec(FromViewSpec(v)) == v` for supported filters, leftovers reported) |
 | **FL-P5** projections | `FilterText` sentences and chips (Localization), `FilterExpr` (Expressions), JSON Schema writers (Validation) | Localization, Expressions, Validation requests | texts in pt-BR and English via `yfex-texts`, expression round trip, schema validated with a model-written sample set |
 | **FL-P6** context-relative | `ActorFilter` (YFex.Actors) + `IActorTeams`; `TenancyFilter` + Tenancy resolution; access filters in the Cqrs pipeline | Actors, Tenancy, Cqrs requests | impersonation test ("me" = effective actor), team source missing → violation, permission ∩ user filter never widens, empty intersection makes no database call |
 | **FL-P7** structure and shaping | `RangeSet<T>` buckets (the filter in FL-P2, ⚑FL100), `FlagsMatch<TEnum>`, `SetMatch<T>`, `HierarchyFilter<T>`, `Related<TFilter>`, `TopN`; facets and buckets over the filtered source (04 §10, 06 §1–2) | Data (relations, recursive), Cqrs (`IFilteredSource`) | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
@@ -66,7 +66,7 @@ build with 0 warnings, its tests, one commit per repository touched and the log-
 | 1 | YFex, YFex.Filters | core `IFilterOf<TRow>` and `IRowFilter<TRow>`; the generator finds filter records (row inferred from `IQuery<…>` by metadata name, or the marker), maps parameters to row members and writes `Matches(in TRow)` for records whose fields need no context; diagnostics YFF0001–YFF0006; the snapshot harness | ⚑FL132–FL137 and the names of §4.2 | snapshot and diagnostics tests; `Matches` equals the parameters' own `Matches` over the same rows; 0 B per row |
 | 2 | YFex.Filters | `Resolve(in CalendarNow)` on records with `DateFilter`, `InstantFilter`, `Period` or `Aging` fields (⚑FL99) and the resolved form with `Matches(in TRow)` | step 1; names of this step | results equal core's per-filter resolution (DST in São Paulo and Lisbon); `ValidUntil` is the earliest of the fields |
 | 3 | YFex.Filters | algebra: `IsUnrestricted`, `AllowsNothing`, `Covers`, `Intersect` (and what a parameter that cannot intersect does, 05 §2.2), `Canonical`, `AppendTo(ref StableHash64)` | step 1; names and gaps of this step | the algebra laws of 07 §1 per record; hash golden values |
-| 4 | YFex, YFex.Filters | core `FilterShape` and the `FromView`/`ToView` translator (05 §6.2), leftovers reported, `ViewSpec.Search`; the JSON-context diagnostic of ⚑FL95 | step 3; names and gaps of this step | `ToView(FromView(v)) == v` for supported filters; every unsupported path, operator and value a leftover |
+| 4 | YFex, YFex.Filters | core `FilterShape` and the `FromViewSpec`/`ToViewSpec` translator (05 §6.2), leftovers reported, `ViewSpec.Search`; the JSON-context diagnostic of ⚑FL95 | step 3; names and gaps of this step | `ToViewSpec(FromViewSpec(v)) == v` for supported filters; every unsupported path, operator and value a leftover |
 | 5 | YFex.Filters | `Explain(in TRow)` → core `WhyReport` (06 §5) | step 2; names and gaps (texts before FL-P5's sentences) | one item per parameter; failed, passed and not checked |
 | 6 | YFex.Validation | filter-typed members validated by type, `filter.*` codes and built-in messages, verbs `MaxSpan`, `MaxCount`, `MinTextLength` and `Required` on filter members (01 §10, 06 §7) | ⚑D42; names and gaps of this step (⚑D) | Validation generator and run-time tests per code and verb |
 | 7 | YFex.Cqrs | per ⚑FL129: the deserialization boundary of ⚑FL93; `IFilteredSource<TQuery, TRow>`, `RowSource<TRow>` (LINQ, in memory) and the adapter that registers it as the query handler with paging (04 §10, §10.3) | ⚑FL129, ⚑FL130; names and gaps of this step | a filtered source answers `PagedList<TRow>` through every dispatcher stage; a bad filter JSON is a violation at its path |
@@ -208,26 +208,26 @@ public sealed partial record SalesSearch(ValueRange<Money> Total = default, Valu
 partial record SalesSearch
 {
     public static FilterShape Shape { get; } = …;          // Total → SaleRow.Total, ValueRange<Money>; StoreId …; Search
-    public SalesSearch WithView(ViewSpec view, out ViewSpec leftovers) { … }   // filters from the view, Page kept
-    public static SalesSearch FromView(ViewSpec view, out ViewSpec leftovers) => new SalesSearch().WithView(view, out leftovers);
-    public ViewSpec ToView() { … }                          // chips for a grid
+    public SalesSearch WithViewSpec(ViewSpec view, out ViewSpec leftovers) { … }   // filters from the view, Page kept
+    public static SalesSearch FromViewSpec(ViewSpec view, out ViewSpec leftovers) => new SalesSearch().WithViewSpec(view, out leftovers);
+    public ViewSpec ToViewSpec() { … }                          // chips for a grid
 }
 
-var query = SalesSearch.FromView(grid.CurrentView, out var leftovers) with { Page = 1 };
+var query = SalesSearch.FromViewSpec(grid.CurrentView, out var leftovers) with { Page = 1 };
 if (leftovers.Filters.Count > 0) …                          // load everything and filter in memory, or refuse (05 §6.2)
-grid.CurrentView = query.ToView();                          // a server query shown as chips
+grid.CurrentView = query.ToViewSpec();                          // a server query shown as chips
 ```
 
 Names (new public API): core `FilterShape`, `FilterShapeField` (⚑FL149); generated `static FilterShape Shape`,
-`WithView(ViewSpec, out ViewSpec)`, `static FromView(ViewSpec, out ViewSpec)` where the record builds without arguments,
-`ToView()` (⚑FL150); `IFilterRecord<TSelf>` gains `Shape`, `WithView`, `ToView` (⚑FL154); YFF0011 (⚑FL155).
+`WithViewSpec(ViewSpec, out ViewSpec)`, `static FromViewSpec(ViewSpec, out ViewSpec)` where the record builds without arguments,
+`ToViewSpec()` (⚑FL150); `IFilterRecord<TSelf>` gains `Shape`, `WithViewSpec`, `ToViewSpec` (⚑FL154); YFF0011 (⚑FL155).
 
 Gaps:
 
 - **Shape** (⚑FL149). 04 §6 names `static FilterShape Shape` ("which parameter filters which field with which filter
   type") without its members; its readers are the catalog (FL-P5), the self-built form (FL-P8) and the AI schema (FL-P5).
 - **Building a record** (⚑FL150). Since step 3 every filter property has `init` (YFF0009), so `with` sets it; a static
-  `FromView` also needs the record to build without arguments, which a query with a required non-filter parameter cannot.
+  `FromViewSpec` also needs the record to build without arguments, which a query with a required non-filter parameter cannot.
 - **Leftovers** (⚑FL151). 05 §6.2 says what a caller does with a leftover, not which specs are leftovers. Each filter type
   already reads a spec through `TryFromFilterSpec` and says `NotSupported` or `Malformed` (⚑FL88); a grid can send two specs
   on one path (`≥ 100` and `≤ 500`). Sorting maps to the query's sort parameter, outside this design (05 §6.2).
@@ -235,7 +235,7 @@ Gaps:
   ⚑FL136). The grid already searches loaded rows word by word across its searched fields, case and accents ignored
   (`DataViewSource.MatchesSearch`), so the server must mean the same; 04 §6 says only "the fields the handler marks
   searchable", and no step writes a search over several columns.
-- **Round trip** (⚑FL153). The acceptance `ToView(FromView(v)) == v` (07 §1) cannot hold for `ViewSpec`'s `==`
+- **Round trip** (⚑FL153). The acceptance `ToViewSpec(FromViewSpec(v)) == v` (07 §1) cannot hold for `ViewSpec`'s `==`
   (`IReadOnlyList` compares by reference) or for any spelling (`"100"` reads back as `"100.00"` for `Money`).
 - **Generic access** (⚑FL154). The grid's server mode (FL-P8) and Datasets translate views for any record type.
 - **JSON contexts** (⚑FL95, ⚑FL155). Only `ValueRange<T>` and `ValueSet<T>` ask the options for `T` (`GetTypeInfo`), and
