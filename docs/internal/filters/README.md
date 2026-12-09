@@ -5,7 +5,7 @@
 
 ## Now
 
-- next: FL-P3 — SQL bridge, step 2 of 07 §3 (PostgreSQL dialect answers) after [data-schema](../data-schema/README.md) ⚑DS29; FL-P4 ready
+- next: FL-P3 — SQL bridge, step 3 of 07 §3 (SQL Server dialect answers); FL-P4 ready
 - waiting on user: ⚑FL22
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
