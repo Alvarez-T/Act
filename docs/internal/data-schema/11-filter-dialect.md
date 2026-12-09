@@ -54,7 +54,7 @@ Up to `MaxInlineValues` values: `col IN (@f0, @f1, …)`, one parameter each. Ab
 | PostgreSQL | `col = ANY(@f0)` (every count: one plan) | a typed array |
 | SQL Server | `col IN (SELECT value FROM OPENJSON(@f0) WITH (value <type> '$'))` | JSON array text |
 | SQLite | `col IN (SELECT value FROM json_each(@f0))` | JSON array text |
-| Oracle | `col IN (SELECT v FROM JSON_TABLE(:f0, '$[*]' COLUMNS (v <type> PATH '$')))` | JSON array text |
+| Oracle | `col IN (SELECT v FROM JSON_TABLE(:f0, '$[*]' COLUMNS (v <type> PATH '$')) WHERE v IS NOT NULL)` | JSON array text (`CLOB` above 32 767 bytes, ⚑DS32) |
 
 - `MaxInlineValues`: PostgreSQL 0 (always the array), SQL Server, SQLite and Oracle 32. Each distinct count of inline
   values is a plan of its own in the engine's cache; the list parameter is one plan, with a worse row estimate on SQL
@@ -62,6 +62,17 @@ Up to `MaxInlineValues` values: `col IN (@f0, @f1, …)`, one parameter each. Ab
 - `<type>` comes from the values' `ValueKind`. Negated: `NOT IN`, or `<> ALL(@f0)` on PostgreSQL.
 - Oracle by `JSON_TABLE` (12.2) instead of the request's "Oracle collections": a collection needs a `CREATE TYPE` in the
   schema and ODP.NET's UDT mapping, which is not checked under AOT; Oracle's 1 000-expression `IN` limit is avoided too.
+- Oracle types each list by its kind: `NUMBER` (booleans as 1 and 0, integers, enum codes, decimals: every .NET decimal
+  exactly, so no limit like ⚑DS30's), `BINARY_DOUBLE`, `VARCHAR2(4000 CHAR)` (the longest the schema generator writes),
+  `DATE`, `INTERVAL DAY(0) TO SECOND(7)` (ISO durations `PT6H30M0.0000000S`), `TIMESTAMP(9)`, and GUIDs as hex
+  `VARCHAR2(32)` read through `HEXTORAW(v)` (`JSON_TABLE` reads no `RAW`; bytes in `Guid.ToByteArray` order, as the bulk
+  writer stores `RAW(16)`). `WHERE v IS NOT NULL` keeps `NOT (…)` working: Oracle reads `''` as NULL. Oracle allows
+  65 535 bind variables per statement (checked).
+- ODP.NET binds a string as `VARCHAR2`, which fails above 32 767 bytes (ORA-01460): `OracleDialect.BindParameter` binds
+  a longer string as `CLOB` (⚑DS32).
+- A `TIMESTAMP(9)` list matches `TIMESTAMP` columns; against a `TIMESTAMP WITH TIME ZONE` column Oracle converts it in the
+  session time zone, which ODP.NET sets to the client's zone, so UTC values miss: the writer compares
+  `SYS_EXTRACT_UTC(col)` or decides otherwise in FL-P3 step 6, with SQLite's same case (⚑DS34).
 - SQL Server `OPENJSON` needs compatibility level 130 (2016); on a lower level the host sets
   `new SqlServerDialect { HasOpenJson = false }` and `InList` answers `null` (⚑DS31). SQL Server's limit is 2 100
   parameters per request, and SqlClient's `sp_executesql` takes 2 of them: a command carries 2 098 (checked).
@@ -80,9 +91,12 @@ The zone is a parameter, never text in the SQL.
 |---|---|---|---|
 | PostgreSQL | `(col AT TIME ZONE @z)::time` | `EXTRACT(DOW FROM col AT TIME ZONE @z)` | IANA id |
 | SQL Server | `CAST(col AT TIME ZONE @z AS time)` | `(DATEDIFF(day, '19000107', CAST(col AT TIME ZONE @z AS date)) % 7 + 7) % 7` (the `+ 7` keeps dates before 1900 non-negative) | Windows id (`TimeZoneInfo.TryConvertIanaIdToWindowsId`; a Windows id unchanged) |
-| Oracle | `CAST(col AT TIME ZONE :z AS TIMESTAMP) - TRUNC(CAST(col AT TIME ZONE :z AS DATE))` against `NUMTODSINTERVAL(:t, 'SECOND')` | `MOD(TRUNC(CAST(col AT TIME ZONE :z AS DATE)) - DATE '1900-01-07', 7)` | IANA id |
+| Oracle | `CAST(col AT TIME ZONE (:z) AS TIMESTAMP) - TRUNC(CAST(col AT TIME ZONE (:z) AS DATE))`, an interval compared with a `TimeSpan` parameter (ODP.NET binds `INTERVAL DAY TO SECOND`) | `MOD(MOD(TRUNC(CAST(col AT TIME ZONE (:z) AS DATE)) - DATE '1900-01-07', 7) + 7, 7)`; Oracle's own weekday before 1582-10-15 (⚑DS33) | IANA id (a Windows id converted) |
 | SQLite | none: not pushable | none | — |
 
+- Oracle needs the parentheses: a bare bind variable after `AT TIME ZONE` does not parse (ORA-00907). Before
+  1582-10-15 Oracle's dates are Julian and ODP.NET stores .NET's year, month and day unchanged, so the weekday there is
+  Oracle's, not .NET's (⚑DS33).
 - The weekday never depends on session settings (`DATEFIRST`, `NLS_TERRITORY`): it counts days from a Sunday.
 - The engine applies its own zone rules (SQL Server: the server's Windows zone data; PostgreSQL and Oracle: their tz
   files). A rule change the client's ICU data has and the server's lacks gives a different hour around that change.

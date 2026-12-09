@@ -5,7 +5,7 @@
 
 ## Now
 
-- next: FL-P3 — SQL bridge, step 4 of 07 §3 (Oracle dialect answers); FL-P4 step 1 of 07 §4 after ⚑FL129–FL137
+- next: FL-P3 — SQL bridge, step 5 of 07 §3 (mapping metadata; its names and gaps asked first); FL-P4 step 1 of 07 §4 after ⚑FL129–FL137
 - waiting on user: ⚑FL22, ⚑FL129–FL137
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
