@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL128 · open 2 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL128 · open 1 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
-- next: FL-P3 — SQL bridge, step 1 of 07 §3 after ⚑FL128 and [data-schema](../data-schema/README.md) ⚑DS23–DS28; FL-P4 ready
-- waiting on user: ⚑FL22, ⚑FL128
+- next: FL-P3 — SQL bridge, step 2 of 07 §3 (PostgreSQL dialect answers); FL-P4 ready
+- waiting on user: ⚑FL22
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
 ## Goal

@@ -1,13 +1,19 @@
 # Filter value types — Log
 
+## 2026-12-09 · docs · decided
+
+- Decisions: user decided ⚑FL128; data-schema ⚑DS23–DS28 as recommended (DS-P9)
+
 ## 2026-12-09 · FL-P3 · building
 
-- Built: docs only: the step plan (07 §3) and the Data-side design (data-schema 11, DS-P9); no code yet
-- Decisions: user 2026-12-09: ⚑FL46 decided as recommended; the filters request to YFex.Data approved, recorded as data-schema ⚑DS22 (its accepted requests, phase DS-P9); asked before step 1: ⚑FL128, data-schema ⚑DS23–DS28
-- Deviations: Oracle large IN lists by JSON_TABLE instead of the request's collections (⚑DS25, open); bitwise and and WITH TIES proposed for FL-P7 (⚑DS28, open); the record-level SqlQueryBuilder.Filter(q, now) proposed for FL-P4 (⚑FL128, open)
-- Gotchas: the README's Now was stale (next FL-P0, FL-P6 blocked twice by the decided ⚑FL36; it waits on actors ⚑AC19, ⚑AC20); YFex.Data's generated Columns are bare SqlIdentifier and BulkColumnType has no date or time kind: step 5 adds the mapping the writer needs; core has no ISearchableText yet, so ⚑FL68's folded copy by type waits for ⚑FL69's types
-- Not verified: the engine SQL of data-schema file 11 is from the engines' documentation and the 09 §2 spike, not run yet (steps 1–4 run it)
-- Next: the user answers ⚑FL128, ⚑DS23–DS28; then step 1 (IFilterDialect, ANSI base and SQLite)
+- Built: docs only: the step plan (07 §3) and the Data-side design (data-schema 11, DS-P9); no code yet Step 1 (YFex.Data): `IFilterDialect` (`Dialects/IFilterDialect.cs`, members of data-schema file 11: `MaxParameters`, `MaxInlineValues`, `InList`, `ListParameterValue`, `LocalTimeOfDay`, `TimeOfDayValue`, `LocalDayOfWeek`, `ZoneParameterValue`, `FoldedFallback`); `SqlDialect` implements it as virtual members (2 100 parameters, 32 inline values, every other answer `null`); `SqliteDialect`: 32 766 parameters, `IN (SELECT value FROM json_each(@p))` with a JSON array (`SqliteListValues`); the PostgreSQL, SQL Server and Oracle dialects inherit the ANSI answers until steps 2–4; AOT smoke checks a list on SQLite
+- Commits: step 1 YFex.Data c70d18f; docs YFex b6cc8e4
+- Decisions: user 2026-12-09: ⚑FL46 decided as recommended; the filters request to YFex.Data approved, recorded as data-schema ⚑DS22 (its accepted requests, phase DS-P9); asked before step 1: ⚑FL128, data-schema ⚑DS23–DS28 Step 1: user 2026-12-09: ⚑FL128 and data-schema ⚑DS23–DS28 as recommended; build details the design left open, not asked: the ANSI base answers 2 100 parameters (the smallest engine limit), `ListParameterValue` throws `NotSupportedException` where `InList` is `null`, `InList` answers `null` for `ValueKind.None`, enum codes go into the list as their number (YFex.Data stores enums as numbers)
+- Deviations: Oracle large IN lists by JSON_TABLE instead of the request's collections (⚑DS25, open); bitwise and and WITH TIES proposed for FL-P7 (⚑DS28, open); the record-level SqlQueryBuilder.Filter(q, now) proposed for FL-P4 (⚑FL128, open) Step 1: none
+- Gotchas: the README's Now was stale (next FL-P0, FL-P6 blocked twice by the decided ⚑FL36; it waits on actors ⚑AC19, ⚑AC20); YFex.Data's generated Columns are bare SqlIdentifier and BulkColumnType has no date or time kind: step 5 adds the mapping the writer needs; core has no ISearchableText yet, so ⚑FL68's folded copy by type waits for ⚑FL69's types Step 1: the list must hold each value as Microsoft.Data.Sqlite binds one parameter: decimals as text `0.0###…`, GUIDs as upper-case text, a time of day without a fraction when it is whole seconds, date and times as `yyyy-MM-dd HH:mm:ss.FFFFFFF` (all checked live, every kind); a `DateTimeOffset` column stores text with the offset, so a list of instants on SQLite needs the column's type (step 5, 6); integers above 2^53 survive `json_each`; `Utf8JsonWriter` escapes `'` (SQLite decodes it); the solution's 63 build warnings are all NuGet notices (NU1507, NU1603, NU1903), and the smoke's IL2104/IL3053 come from MemoryPack, as before
+- Tests: step 1: YFex.Data.Tests Release 357/360, 3 skipped (bulk contract on PostgreSQL, SQL Server, Oracle: no connection string set); FilterDialectSqliteTests 17 (ANSI answers; SQLite text; live list vs inline `IN` and `NOT IN` for all 11 value kinds with edge values; 32 766 parameters bind, 32 767 fail; no value in the SQL text); YFex.Data.AotSmoke win-x64 published, exe of this publish, all checks ok; data.slnx Release 0 errors, 0 compiler warnings
+- Not verified: the engine SQL of data-schema file 11 is from the engines' documentation and the 09 §2 spike, not run yet (steps 1–4 run it) Step 1: SQLite older than 3.32 (a smaller parameter limit; the bundled engine is newer); the three server dialects' answers (steps 2–4)
+- Next: the user answers ⚑FL128, ⚑DS23–DS28; then step 1 (IFilterDialect, ANSI base and SQLite) Step 1 done; next step 2 (PostgreSQL answers)
 
 ## 2026-12-09 · docs · decided
 
