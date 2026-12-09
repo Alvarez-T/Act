@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using YFex.Canonical;
 using YFex.Diagnostics;
+using YFex.Hierarchies;
 
 namespace YFex.Tenancy;
 
@@ -26,10 +27,12 @@ namespace YFex.Tenancy;
 /// </para>
 /// <para>Canonical bytes: <c>length (2, little endian, 0 = none) · UTF-8 text</c>. Logged as its text. JSON: the text, null for
 /// <see cref="None"/>.</para>
+/// <para>A hierarchy key (hierarchies ⚑HR29): <see cref="None"/> is the root, and parents share the text of the path they come
+/// from, so <see cref="SelfAndAncestors"/> allocates nothing.</para>
 /// </summary>
 [JsonConverter(typeof(TenancyPathJsonConverter))]
 public readonly record struct TenancyPath :
-    ICanonicalValue<TenancyPath>, ILogValue<TenancyPath>, ISpanFormattable, ISpanParsable<TenancyPath>
+    ICanonicalValue<TenancyPath>, ILogValue<TenancyPath>, ISpanFormattable, ISpanParsable<TenancyPath>, IHierarchyKey<TenancyPath>
 {
     /// <summary>Maximum length of the text in UTF-8 bytes.</summary>
     public const int MaxLength = 512;
@@ -40,46 +43,63 @@ public readonly record struct TenancyPath :
     /// <summary>The level separator.</summary>
     public const char Separator = '/';
 
+    // The path is the first _length characters of _text, so a parent shares its child's string.
     private readonly string? _text;
+    private readonly int _length;
 
-    private TenancyPath(string text) => _text = text;
+    private TenancyPath(string text) : this(text, text.Length) { }
+
+    private TenancyPath(string text, int length)
+    {
+        _text = text;
+        _length = length;
+    }
 
     /// <summary>No tenancy (<c>default</c>); its text is empty.</summary>
     public static TenancyPath None => default;
 
+    static char IHierarchyKey<TenancyPath>.Separator => Separator;
+
+    static TenancyPath IHierarchyKey<TenancyPath>.Root => default;
+
     /// <summary>True for <see cref="None"/>.</summary>
     public bool IsNone => _text is null;
 
-    /// <summary>The number of levels; 0 for <see cref="None"/>.</summary>
-    public int Depth => _text is null ? 0 : _text.AsSpan().Count(Separator) + 1;
+    /// <summary>The canonical text; empty for <see cref="None"/>.</summary>
+    public ReadOnlySpan<char> PathText => _text.AsSpan(0, _length);
 
-    /// <summary>The path one level up; <see cref="None"/> for a one-level path or <see cref="None"/>.</summary>
+    /// <summary>The number of levels; 0 for <see cref="None"/>.</summary>
+    public int Depth => HierarchyText.Depth(PathText, Separator);
+
+    /// <summary>The path one level up, sharing this path's text; <see cref="None"/> for a one-level path or <see cref="None"/>.</summary>
     public TenancyPath Parent
     {
         get
         {
             if (_text is null) return default;
-            int last = _text.LastIndexOf(Separator);
-            return last < 0 ? default : new TenancyPath(_text[..last]);
+            int length = HierarchyText.ParentLength(PathText, Separator);
+            return length == 0 ? default : new TenancyPath(_text, length);
         }
     }
+
+    /// <summary>This path, then each level above it, then <see cref="None"/>, without allocating.</summary>
+    public AncestorEnumerator<TenancyPath> SelfAndAncestors() => new(this);
 
     /// <summary>
     /// True when this path is <paramref name="ancestor"/> or lies beneath it (<c>0=acme/1=loja7</c> is within <c>0=acme</c>, not
     /// within <c>0=acme/1=loja</c>). Everything is within <see cref="None"/>. Same rule as YFex.Tenancy's <c>ScopeIdentity.IsWithin</c>.
     /// </summary>
-    public bool IsWithin(in TenancyPath ancestor)
-    {
-        if (ancestor._text is null) return true;
-        if (_text is null) return false;
-        if (_text.Length == ancestor._text.Length) return string.Equals(_text, ancestor._text, StringComparison.Ordinal);
-        return _text.Length > ancestor._text.Length
-            && _text[ancestor._text.Length] == Separator
-            && _text.AsSpan().StartsWith(ancestor._text, StringComparison.Ordinal);
-    }
+    public bool IsWithin(in TenancyPath ancestor) => HierarchyText.IsWithin(PathText, ancestor.PathText, Separator);
+
+    /// <summary>Ordinal equality of the text.</summary>
+    public bool Equals(TenancyPath other) => PathText.SequenceEqual(other.PathText);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => string.GetHashCode(PathText, StringComparison.Ordinal);
 
     /// <summary>The canonical text; empty for <see cref="None"/>.</summary>
-    public override string ToString() => _text ?? string.Empty;
+    public override string ToString()
+        => _text is null ? string.Empty : _length == _text.Length ? _text : _text[.._length];
 
     /// <inheritdoc />
     public string ToString(string? format, IFormatProvider? formatProvider) => ToString();
@@ -87,13 +107,12 @@ public readonly record struct TenancyPath :
     /// <summary>Copies the text without allocating; false when the destination is too short.</summary>
     public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
     {
-        string text = _text ?? string.Empty;
-        if (!text.AsSpan().TryCopyTo(destination))
+        if (!PathText.TryCopyTo(destination))
         {
             charsWritten = 0;
             return false;
         }
-        charsWritten = text.Length;
+        charsWritten = _length;
         return true;
     }
 
@@ -200,15 +219,15 @@ public readonly record struct TenancyPath :
     /// <summary>Writes <c>length (LE16) · UTF-8 text</c> without allocating; false when the destination is too short.</summary>
     public static bool TryWriteCanonical(in TenancyPath value, Span<byte> destination, out int written)
     {
-        string? text = value._text;
-        int length = text is null ? 0 : Encoding.UTF8.GetByteCount(text);
+        ReadOnlySpan<char> text = value.PathText;
+        int length = Encoding.UTF8.GetByteCount(text);
         if (destination.Length < 2 + length)
         {
             written = 0;
             return false;
         }
         BinaryPrimitives.WriteUInt16LittleEndian(destination, (ushort)length);
-        if (text is not null) Encoding.UTF8.GetBytes(text, destination.Slice(2, length));
+        Encoding.UTF8.GetBytes(text, destination.Slice(2, length));
         written = 2 + length;
         return true;
     }
@@ -238,7 +257,10 @@ public readonly record struct TenancyPath :
 
     /// <summary>Logs the text.</summary>
     static void ILogValue<TenancyPath>.Write(in TenancyPath value, ref LogWriter writer, ushort field)
-        => writer.Write(field, value._text);
+    {
+        if (value._text is null) writer.Write(field, (string?)null);
+        else writer.Write(field, value.PathText);
+    }
 }
 
 /// <summary>JSON as the canonical text (null for <see cref="TenancyPath.None"/>).</summary>
@@ -253,6 +275,6 @@ public sealed class TenancyPathJsonConverter : JsonConverter<TenancyPath>
     public override void Write(Utf8JsonWriter writer, TenancyPath value, JsonSerializerOptions options)
     {
         if (value.IsNone) writer.WriteNullValue();
-        else writer.WriteStringValue(value.ToString());
+        else writer.WriteStringValue(value.PathText);
     }
 }

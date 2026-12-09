@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Native AOT smoke for core YFex.Hierarchies (hierarchies HR-P1): TenancyPath and HierarchyPath as hierarchy keys, ranges,
+       HierarchyIndex operations, JSON of paths, the index and TreeChange through a source-generated context, a 1 000 000-node
+       build and allocation-free ancestor walks. Publish, run, expect exit code 0 and "ok". -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\YFex\YFex.csproj" />
+  </ItemGroup>
+
+</Project>
