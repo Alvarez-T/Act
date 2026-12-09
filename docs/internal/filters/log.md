@@ -1,5 +1,9 @@
 # Filter value types — Log
 
+## 2026-12-09 · docs · decided
+
+- Decisions: user decided ⚑FL131, ⚑FL132, ⚑FL134, ⚑FL136, ⚑FL137
+
 ## 2026-12-09 · FL-P4 · building
 
 - Built: docs only: the step plan (07 §4, 10 steps) and the gaps found while planning (07 §4.1, §4.2); no code yet

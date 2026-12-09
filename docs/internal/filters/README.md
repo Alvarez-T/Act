@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL137 · open 10 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL137 · open 5 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
 - next: FL-P3 — SQL bridge, step 5 of 07 §3 (mapping metadata; its names and gaps asked first); FL-P4 step 1 of 07 §4 after ⚑FL129–FL137
-- waiting on user: ⚑FL22, ⚑FL129–FL137
+- waiting on user: ⚑FL22, ⚑FL129, ⚑FL130, ⚑FL133, ⚑FL135
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
 ## Goal
@@ -135,3 +135,4 @@ Each owner's plan holds its request (the Change cell names where), except the la
 | ⚑FL104 | YFex.Unions | ⚑UN19 | write a union's JSON classifier from the shape its case types declare (core `[UnionCaseJson]`: keys, fixed words, shared keys, bare kind; names declared once in `[UnionJsonName]` properties with generated `Keys` constants); report cases that cannot be told apart as a YFU error | no | FL-P2 |
 | ⚑FL105 | YFex.Jobs | ⚑J72 | move `TimeZoneResolver.ResolveWallClockUtc` onto core's local-time rule (time T-P6, ⚑FL102): exact, in a DST gap or ambiguous from the zone's real offsets, Jobs keeping skip-in-gap and earlier-on-overlap; drops its fixed 1-hour DST shift (wrong for Lord Howe) | no | — |
 | ⚑FL127 | YFex.Unions | ⚑UN20 | a union's JSON classifier must be reachable from another assembly's source-generated JSON context: the generator writes the nested `JsonShapeClassifier` `public` (`[EditorBrowsable(Never)]`) when the union is public; today it is `internal`, and an app whose `JsonSerializerContext` lists a record with a core `DateFilter` or `InstantFilter` fails with SYSLIB1220 (checked: with `public` the Filters AOT smoke publishes with 0 warnings and reads both unions) | no | FL-P2 |
+| ⚑FL131 | YFex.Messaging | — | MemoryPack formatters for the core filter types and app filter unions in YFex.Messaging.Rpc, writing the compact text (⚑FL48), read with `TryParse`, a `FilterProblem` reported as a violation at the property; in [messaging-internals](../messaging-internals.md) | no | FL-P8 |
