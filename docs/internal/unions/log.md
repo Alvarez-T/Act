@@ -3,6 +3,7 @@
 ## 2026-12-09 · ⚑UN20 · committed
 
 - Built: `UnionModel.IsPublic` (public on every level, `Classifiers.IsVisibleEverywhere`); `UnionEmitter` writes the nested `JsonShapeClassifier` `public` for such a union, else `internal`, with `[EditorBrowsable(Never)]` either way; snapshot `ShapeClassifier` now public; test `Shape_classifier_is_public_only_when_the_union_is` (public, internal, public inside an internal class); 01 §6.1 and the yfex-csharp skill say so
+- Commits: YFex 0f506bf
 - Decisions: followed ⚑UN20; a public union nested in a non-public type keeps an `internal` classifier (no other assembly reaches it)
 - Gotchas: in Debug, YFex.Tests fails four Filters `…allocates_nothing` tests, at HEAD before this change as well: Debug code is never optimized, so the boxing their comments mention stays; run the suite in Release
 - Tests: YFex.Unions.Generator.Tests 84/84; YFex.Tests Release 1489/1489; YFex.Unions.AotSmoke publishes win-x64 0 warnings, `ok`; YFex.Filters.AotSmoke with filters' uncommitted FL-P2 step 8 (a source-generated context listing `DateFilter`, `InstantFilter`) publishes win-x64 0 warnings, `ok`; core `src/YFex` Release 0 warnings
