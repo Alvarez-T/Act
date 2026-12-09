@@ -189,3 +189,7 @@ Gaps:
   fields of the same filter type apart; sorting them keeps a reordered record's hash.
 - **Generic access** (⚑FL144). Cqrs cache keys (FL-P7) and saved views need `Canonical` and `AppendTo` for any record;
   `Covers` and `TryIntersect` exist only on records that need no context.
+- **Defaulted fields in the hash** (⚑FL147). Hashing every filter field changes every saved hash of a record when a
+  parameter with a default is added; equal filters must hash equal whatever fields the record declares.
+- **Resolved instants** (⚑FL148). `ResolvedInstants` had neither `Covers` nor `AppendTo` and keeps its fields private, so
+  `Resolved` could not cover or hash an `InstantFilter` field.
