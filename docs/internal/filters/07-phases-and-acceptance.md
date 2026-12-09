@@ -52,3 +52,61 @@ and the log-hash commit. No LINQ outside the IQueryable builder (⚑DS13).
 
 Recursive descendants left this phase: the hierarchies request replaces them (⚑FL71). Bitwise *and*, `WITH TIES`,
 relations for `EXISTS` and list storage come with FL-P7 (⚑DS28).
+
+## 4. FL-P4 steps
+
+The generator is `YFex.Filters.Generator` (⚑FL41), tests in `YFex.Filters.Generator.Tests` (snapshot files of the
+generated code, diagnostics by id). The Validation side is ⚑D42 ([validation D-P7](../validation/README.md)); the Cqrs
+side is the accepted filters row of [cqrs-internals](../cqrs-internals.md). Before each step's code its public names and
+the gaps against the design are put to the user (⚑FL here, ⚑D for Validation); the step waits for them. Each step: Release
+build with 0 warnings, its tests, one commit per repository touched and the log-hash commit.
+
+| Step | Repo | Builds | Waits for | Proves |
+|---|---|---|---|---|
+| 1 | YFex, YFex.Filters | core `IFilterOf<TRow>` and `IRowFilter<TRow>`; the generator finds filter records (row inferred from `IQuery<…>` by metadata name, or the marker), maps parameters to row members and writes `Matches(in TRow)` for records whose fields need no context; diagnostics YFF0001–YFF0006; the snapshot harness | ⚑FL132–FL137 and the names of §4.2 | snapshot and diagnostics tests; `Matches` equals the parameters' own `Matches` over the same rows; 0 B per row |
+| 2 | YFex.Filters | `Resolve(in CalendarNow)` on records with `DateFilter`, `InstantFilter`, `Period` or `Aging` fields (⚑FL99) and the resolved form with `Matches(in TRow)` | step 1; names of this step | results equal core's per-filter resolution (DST in São Paulo and Lisbon); `ValidUntil` is the earliest of the fields |
+| 3 | YFex.Filters | algebra: `IsUnrestricted`, `AllowsNothing`, `Covers`, `Intersect` (and what a parameter that cannot intersect does, 05 §2.2), `Canonical`, `AppendTo(ref StableHash64)` | step 1; names and gaps of this step | the algebra laws of 07 §1 per record; hash golden values |
+| 4 | YFex, YFex.Filters | core `FilterShape` and the `FromView`/`ToView` translator (05 §6.2), leftovers reported, `ViewSpec.Search`; the JSON-context diagnostic of ⚑FL95 | step 3; names and gaps of this step | `ToView(FromView(v)) == v` for supported filters; every unsupported path, operator and value a leftover |
+| 5 | YFex.Filters | `Explain(in TRow)` → core `WhyReport` (06 §5) | step 2; names and gaps (texts before FL-P5's sentences) | one item per parameter; failed, passed and not checked |
+| 6 | YFex.Validation | filter-typed members validated by type, `filter.*` codes and built-in messages, verbs `MaxSpan`, `MaxCount`, `MinTextLength` and `Required` on filter members (01 §10, 06 §7) | ⚑D42; names and gaps of this step (⚑D) | Validation generator and run-time tests per code and verb |
+| 7 | YFex.Cqrs | per ⚑FL129: the deserialization boundary of ⚑FL93; `IFilteredSource<TQuery, TRow>`, `RowSource<TRow>` (LINQ, in memory) and the adapter that registers it as the query handler with paging (04 §10, §10.3) | ⚑FL129, ⚑FL130; names and gaps of this step | a filtered source answers `PagedList<TRow>` through every dispatcher stage; a bad filter JSON is a violation at its path |
+| 8 | YFex.Filters | the filter members of app filter unions (⚑FL11, 03 §6.1; the union itself comes from YFex.Unions.Generator) | step 3; names of this step | snapshot tests; a union field matches, covers and hashes as its active case |
+| 9 | YFex.Data, YFex.Filters | the record-level `SqlQueryBuilder.Filter(q, now)` as calls into FL-P3's writer (⚑FL128) | FL-P3 step 7; names of this step | SQL equals the per-field `.Filter` calls |
+| 10 | YFex.Filters | gates: an AOT smoke app (`app/YFex.Filters.AotSmoke`), allocation tests of every generated `Matches`, Release 0 warnings in every repository touched | steps 1–9 | 07 §1's FL-P4 acceptance and §2's gates |
+
+### 4.1 Phase-level gaps
+
+- **Cqrs parts** (⚑FL129). Of the six parts of the accepted request, FL-P4's own acceptance needs none, but Datasets DT-P1
+  and FL-P10 need the `IFilteredSource` shape, and ⚑FL93 names FL-P4 for the boundary. Cqrs has no query catalog today
+  (only internal registration metadata), and the catalog's readers (the AI schema, the Datasets catalog) come with FL-P5
+  and DT-P5; access filters need Actors and Tenancy (FL-P6); cache keys and facets need the whole algebra and FL-P7's
+  queries. The raw-SQL row source needs FL-P3's writer.
+- **Cqrs decisions** (⚑FL130). `cqrs-internals.md` is a reference document with a requests table, no decision table
+  and no registered prefix; the Data request had `data-schema` and its ⚑DS rows, Cqrs has nothing equivalent.
+- **RPC** (⚑FL131). Queries cross Fusion RPC as MemoryPack: YFex.Messaging's generator reports YFRPC0001 for a
+  cross-boundary type without `[MemoryPackable]`, and results get hand-registered formatters (`RpcResultFormatters`).
+  No core filter type has a formatter, so a filtered query record fails at its first RPC call; ⚑FL93's boundary covers
+  JSON only (HTTP, Datasets, Studio, the AI).
+- **Field symbols** (⚑FL132). ⚑FL73 (core `Row.Fields`, `FieldId`, `TypeShape`) is decided but not built: `TypeShape`,
+  `FieldId` and `[Readable]` are still in YFex.Validation.
+
+### 4.2 Step 1: names and gaps
+
+Names (new public API):
+
+| Name | Where | What |
+|---|---|---|
+| `IFilterOf<TRow>` | core `YFex.Filters` | empty marker of 04 §6: written by the app when the row is not inferable, added by the generator otherwise |
+| `IRowFilter<TRow>` | core `YFex.Filters` | `bool Matches(in TRow row)`, `bool IsUnrestricted`, `bool AllowsNothing` (⚑FL133) |
+| `Matches(in TRow row)` | generated on the record | every field parameter's `Matches` over the row member, `&&` in declaration order, no `RawValue`, no boxing |
+| YFF0001 | generator | a filter parameter names no member of `TRow` (error) |
+| YFF0002 | generator | the filter type does not apply to the member's type (error, ⚑FL134) |
+| YFF0003 | generator | a filter record, or a type containing it, is not `partial` (error) |
+| YFF0004 | generator | a query whose result is not a row list declares filter parameters and no `IFilterOf<TRow>` (warning) |
+| YFF0005 | generator | `IFilterOf<TRow>` declared twice with different rows (error) |
+| YFF0006 | generator | a reserved name (`Search`, `Top`, `Sample`) with the wrong type (error, ⚑FL136) |
+
+Gaps: ⚑FL133 (generic access), ⚑FL134 (field types), ⚑FL135 (row members), ⚑FL136 (reserved names), ⚑FL137 (which
+records). A row list is `PagedList<TRow>`, `IReadOnlyList<TRow>`, `TRow[]` or `IAsyncEnumerable<TRow>` (04 §6.1); a
+filter parameter is a public instance property whose type implements core `IFilter<TValue>`; a record with a field that
+needs a context (`DateFilter`, `InstantFilter`, `Period`, `Aging`) gets no `Matches(in TRow)` in step 1.

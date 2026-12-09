@@ -184,7 +184,8 @@ Where the generator lives:
 | YFex.Validation generator (proposed first) | by metadata name, as it already detects Cqrs (`Parser.Vm.cs`) | yes, next to `[Readable]` and `TypeShape` | every project that references Validation |
 | Cqrs generator | natively | no: it finds queries inside a DTO's nested `Query` class only (its README) | projects that reference Cqrs; child records need a second generator |
 
-The same generator writes the body of filter unions the app declares (03 §6.1).
+The same generator writes the filter members of filter unions the app declares (⚑FL11, 03 §6.1); the union itself comes from
+YFex.Unions.Generator (⚑FL70).
 
 ## 7. `TopN` — the first N by a field (⚑FL24)
 

@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL128 · open 1 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL137 · open 10 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
-- next: FL-P3 — SQL bridge, step 4 of 07 §3 (Oracle dialect answers); FL-P4 ready
-- waiting on user: ⚑FL22
+- next: FL-P3 — SQL bridge, step 4 of 07 §3 (Oracle dialect answers); FL-P4 step 1 of 07 §4 after ⚑FL129–FL137
+- waiting on user: ⚑FL22, ⚑FL129–FL137
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
 ## Goal
@@ -49,7 +49,7 @@ Order, needs and full acceptance in 07 §1.
 | FL-P1 | built 2026-12-07 | FL-P0 | core contracts, `ValueRange`, `ValueSet`, `TextMatch`, `EmptyMatch`, conversions, operators, text, JSON, hash, `FilterSpec` mapping, `TextFolding`/`TextMatcher`/`MatchRange` to core | algebra-law unit tests, golden text/JSON files, `Matches` allocates 0 B, AOT smoke |
 | FL-P2 | built 2026-12-09 | FL-P1, ⚑FL99, ⚑FL100, ⚑FL101, ⚑FL102, ⚑FL103, [⚑T17](../time/decisions.md), [⚑T18](../time/decisions.md), [T-P6](../time/README.md) | contracts and unions, `RangeSet`, `Period`, `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | DST, zone, week-start, fiscal-year, month-to-date and `ValidUntil` tests |
 | FL-P3 | building 2026-12-09 | FL-P2, ⚑FL46, [⚑DS22](../data-schema/README.md) | `YFex.Data.Filtering` and the dialect additions (steps: 07 §3); in parallel with FL-P4 | no value in SQL text; per-engine results equal `Matches` over the same rows |
-| FL-P4 | planned | FL-P1 | filter records: generator, translator, Validation rules and cost guards | generator snapshot and diagnostics tests; translator round trip with leftovers reported |
+| FL-P4 | building 2026-12-09 | FL-P1, [⚑D42](../validation/decisions.md), ⚑FL36, ⚑FL43, ⚑FL52, ⚑FL93 | filter records: generator, translator, Validation rules and cost guards (steps: 07 §4) | generator snapshot and diagnostics tests; translator round trip with leftovers reported |
 | FL-P5 | planned | FL-P4 | sentences, expressions, JSON Schema | texts in pt-BR and English, expression round trip, schema validated |
 | FL-P6 | blocked 2026-12-09 by ⚑AC19 | FL-P4, [⚑AC19](../actors/README.md), [⚑AC20](../actors/README.md) | `ActorFilter`, `TenancyFilter`, access filters | "me" = effective actor; missing team source is a violation; intersection never widens; empty intersection makes no database call |
 | FL-P7 | planned | FL-P3 | `RangeSet`, `FlagsMatch`, `SetMatch`, `HierarchyFilter`, `Related`, `TopN`, facets and buckets | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
