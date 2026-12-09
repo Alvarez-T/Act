@@ -1,10 +1,11 @@
 # Unions — generated non-boxing unions for the whole ecosystem — Design
 
-> Status: building 2026-12-04 · prefix ⚑UN1–UN20 · open 0 · next none
+> Status: building 2026-12-04 · prefix ⚑UN1–UN21 · open 1 · next user
 > Kind: infrastructure · Repos: YFex · Origin: 2026-12-04, the filters design needed unions whose default is a real case, and the user chose a generator for the whole ecosystem
 
 ## Now
 
+- waiting on user: ⚑UN21
 - incoming: ⚑UN1 ← ⚑FL70
 - incoming: ⚑UN19 ← ⚑FL104
 

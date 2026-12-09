@@ -226,7 +226,7 @@ its period once `Period` exists (FL-P2) as a `Rule` with the period's text.
 ```csharp
 // generated on every IFilterOf<TRow> record (04 §6)
 var query = SalesSearch.FromViewSpec(grid.CurrentView, out ViewSpec leftovers) with { Page = 1, PageSize = 100 };
-if (!leftovers.IsEmpty) …   // filters this query cannot take
+if (leftovers.Filters.Count > 0 || leftovers.Search is not null) …   // filters this query cannot take (the sort is always left over)
 ```
 
 - Path → parameter by the generated field map (no hand-written switch). `ViewSpec.Search` → the `Search` parameter when

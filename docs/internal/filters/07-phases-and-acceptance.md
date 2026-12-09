@@ -241,3 +241,7 @@ Gaps:
 - **JSON contexts** (⚑FL95, ⚑FL155). Only `ValueRange<T>` and `ValueSet<T>` ask the options for `T` (`GetTypeInfo`), and
   `DateFilter`, `InstantFilter` reach `DateOnly` and `DateTimeOffset` through their `ValueRange` cases. ⚑FL95 allows adding
   the `[JsonSerializable]` lines, but a source generator cannot add attributes the JSON generator sees (09 §1).
+- **Union fields** (⚑FL157). A record with an app filter union field stays marker-only until step 8: no `IFilterRecord`,
+  `Shape` or translator, since the union has no spec mapping before then.
+- **Union case types** (⚑FL158). A JSON context also needs each union's case types (unions ⚑UN9); YFF0011 checks end
+  types only, and the case types go to YFex.Unions' YFU0006 (⚑FL159).

@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL156 · open 2 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL159 · open 3 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
-- next: FL-P3 — SQL bridge, step 5 of 07 §3 (mapping metadata; its names and gaps asked first); FL-P4 step 4 of 07 §5.1
-- waiting on user: ⚑FL22, ⚑FL130
+- next: FL-P3 — SQL bridge, step 5 of 07 §3 (mapping metadata; its names and gaps asked first); FL-P4 step 5 of 07 §4 (`Explain`; its names and gaps asked first)
+- waiting on user: ⚑FL22, ⚑FL130, ⚑FL159
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
 ## Goal
@@ -136,3 +136,4 @@ Each owner's plan holds its request (the Change cell names where), except the la
 | ⚑FL105 | YFex.Jobs | ⚑J72 | move `TimeZoneResolver.ResolveWallClockUtc` onto core's local-time rule (time T-P6, ⚑FL102): exact, in a DST gap or ambiguous from the zone's real offsets, Jobs keeping skip-in-gap and earlier-on-overlap; drops its fixed 1-hour DST shift (wrong for Lord Howe) | no | — |
 | ⚑FL127 | YFex.Unions | ⚑UN20 | a union's JSON classifier must be reachable from another assembly's source-generated JSON context: the generator writes the nested `JsonShapeClassifier` `public` (`[EditorBrowsable(Never)]`) when the union is public; today it is `internal`, and an app whose `JsonSerializerContext` lists a record with a core `DateFilter` or `InstantFilter` fails with SYSLIB1220 (checked: with `public` the Filters AOT smoke publishes with 0 warnings and reads both unions) | no | FL-P2 |
 | ⚑FL131 | YFex.Messaging | — | MemoryPack formatters for the core filter types and app filter unions in YFex.Messaging.Rpc, writing the compact text (⚑FL48), read with `TryParse`, a `FilterProblem` reported as a violation at the property; in [messaging-internals](../messaging-internals.md) | no | FL-P8 |
+| ⚑FL159 | YFex.Unions | ⚑UN21 | YFU0006 also names the case types of a generated union a JSON context reaches and does not list (⚑UN9 asks apps to list them; today a missing case fails at the first read) | no | — |
