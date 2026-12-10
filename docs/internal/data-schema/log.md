@@ -2,6 +2,11 @@
 
 Build records of pushed phases: [log-archive](log-archive.md).
 
+## 2026-12-10 · DS-P10 · committed
+
+- Built: public guide: YFex.Data docs/SCHEMA.md §4 Value objects (rules, length, empty = NULL, ValueColumn<T>, Oracle caveat, YFSCH112)
+- Commits: YFex.Data 6dad849 (code, tests), c7702bf (guide); YFex 6456401 (design)
+
 ## 2026-12-09 · DS-P10 · built
 
 - Built: value-object columns (02 §7, ⚑DS35, ⚑DS48, ⚑DS49): ValueObjectMapping classifies rule 1 (IPrimitiveValue<TSelf, T>) and rule 2 (ISpanFormattable + ISpanParsable<TSelf>) in YFex.Data.Generator; [DataTable] schema and bulk mapper, generated row readers, MergeAsync shapes; public ValueColumn<T> (YFex.Data) registered by each generated file's module initializer, read by DatabaseValues (ParameterWriter, QueryParameterBuilder through the dialect), ScalarConverter (ExecuteScalar, SqlQuery/QueryFirst of a value type, the reflection fallback); YFSCH112; YFSCH103 names value objects
