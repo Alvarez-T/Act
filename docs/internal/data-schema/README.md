@@ -53,7 +53,7 @@ Not: reverse engineering a database (DataMining), replacing EF Core migrations, 
 | DS-P8 | pushed 2026-12-09 | DS-P4, ⚑DS14, ⚑DS15, ⚑DS16, ⚑DS18, ⚑DS19, ⚑DS20, ⚑DS21 | bulk-write ergonomics: `IBulkRow<TSelf>`, `WriteAsync` overloads, `List` and async sources | 07 §3.8 |
 | DS-P9 | building 2026-12-09 | DS-P4, DS-P5, DS-P10, ⚑DS22, ⚑DS39, ⚑DS40, ⚑DS41, ⚑DS42, ⚑DS43, ⚑DS44, [FL-P2](../filters/README.md) | `IFilterDialect` on the ANSI base and four engines, mapping metadata, `YFex.Data.Filtering`, EF pieces; built by filters FL-P3 | 07 §3.9 |
 | DS-P10 | committed 2026-12-10 | DS-P4, DS-P8, ⚑DS35, ⚑DS48, ⚑DS49 | value-object columns: schema, diagnostics, readers, bulk mappers, parameters, scalar reads | 07 §3.10 |
-| DS-P11 | committed 2026-12-10 | DS-P5, ⚑DS49, ⚑DS50 | primitive values as EF properties: converters, selector, convention, `UseYFexPrimitiveValues` | 07 §3.11 |
+| DS-P11 | pushed 2026-12-10 | DS-P5, ⚑DS49, ⚑DS50 | primitive values as EF properties: converters, selector, convention, `UseYFexPrimitiveValues` | 07 §3.11 |
 
 ## Ecosystem fit
 
