@@ -105,6 +105,12 @@ namespace Shop
             return GeneratedTryCreate(s.ToString(), out result);
         }
 
+        /// <summary>Reads the text of a <see cref="HardwareId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out HardwareId result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="HardwareId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out HardwareId result) => TryParse(s, null, out result);
+
         /// <summary>The text of the value (string identities convert to <see cref="string"/>, ⚑VO5).</summary>
         public static implicit operator string(HardwareId value) => value.Value;
 

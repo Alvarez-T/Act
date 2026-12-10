@@ -1,6 +1,8 @@
+using Microsoft.CodeAnalysis;
+
 namespace YFex.Values.Generator.Tests;
 
-/// <summary>YFPV0001–YFPV0005 (primitive values 01 §6) and the hand-written implementers the generator leaves alone (⚑VO22).</summary>
+/// <summary>YFPV0001–YFPV0007 (primitive values 01 §6) and the hand-written implementers the generator leaves alone (⚑VO22).</summary>
 public sealed class DiagnosticTests
 {
     private const string Usings = """
@@ -296,6 +298,47 @@ public sealed class DiagnosticTests
         var run = Run("[PrimitiveFormat(IgnoreCase = true)] internal readonly partial struct Code : IPrimitiveValue<Code, string>, ICanonicalValue<Code> { public const int MaxLength = 8; }");
         run.Ids().Should().Equal("YFPV0003");
         run.Messages("YFPV0003").Single().Should().Contain("IgnoreCase").And.Contain("Normalize");
+    }
+
+    [Theory]
+    [InlineData("private static bool IsValid(int value) => value > 0;", "IsValid", "static bool IPrimitiveValue<Id, int>.IsValid(int value)")]
+    [InlineData("internal static bool IsValid(int value) => value > 0;", "IsValid", "static bool")]
+    [InlineData("private static int Normalize(int value) => Math.Abs(value);", "Normalize", "static int IPrimitiveValue<Id, int>.Normalize(int value)")]
+    [InlineData("public static bool IsValid(int value, int limit) => value < limit; private static bool IsValid(int value) => true;", "IsValid", "static bool")]
+    public void YFPV0007_a_check_by_name_is_never_called(string member, string name, string fix)
+    {
+        var run = Run("internal readonly partial struct Id : IPrimitiveValue<Id, int> { " + member + " }");
+        run.Ids().Should().Equal("YFPV0007");
+        run.Messages("YFPV0007").Single().Should().Contain(name + "(int)").And.Contain(fix);
+        run.Sources.Should().HaveCount(1, "a warning: the value is still written");
+        run.GeneratorDiagnostics.Single().Severity.Should().Be(DiagnosticSeverity.Warning);
+    }
+
+    [Theory]
+    [InlineData("static bool IPrimitiveValue<Id, int>.IsValid(int value) => value > 0;")]
+    [InlineData("public static bool IsValid(int value) => value > 0;")]
+    [InlineData("static int IPrimitiveValue<Id, int>.Normalize(int value) => value;")]
+    [InlineData("public static bool IsValid(string text) => text.Length > 0; private static bool Normalize(long value) => true;")]
+    public void YFPV0007_not_for_the_marker_member_or_another_parameter_type(string member)
+    {
+        var run = Run("internal readonly partial struct Id : IPrimitiveValue<Id, int> { " + member + " }");
+        run.GeneratorDiagnostics.Should().BeEmpty();
+        run.CompileProblems.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TryParse_overloads_the_declaration_writes_are_not_written_again()
+    {
+        var run = Run("""
+            internal readonly partial struct Id : IPrimitiveValue<Id, int>, IUtf8SpanParsable<Id>
+            {
+                public static bool TryParse(string? s, out Id result) { result = default; return false; }
+                public static bool TryParse(ReadOnlySpan<char> s, out Id result) { result = default; return false; }
+                public static bool TryParse(ReadOnlySpan<byte> utf8Text, out Id result) { result = default; return false; }
+            }
+            """);
+        run.GeneratorDiagnostics.Should().BeEmpty();
+        run.CompileProblems.Should().BeEmpty();
     }
 
     [Fact]

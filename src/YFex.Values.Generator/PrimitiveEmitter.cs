@@ -39,6 +39,7 @@ internal static class PrimitiveEmitter
         if (m.Utf8Format && !m.Has("TryFormat(Span<byte>,int,ReadOnlySpan<char>,IFormatProvider)")) EmitUtf8Format(w, m);
         EmitParse(w, m);
         if (m.Utf8Parse) EmitUtf8Parse(w, m);
+        EmitParseWithoutProvider(w, m);
         if (m.Operators != Operators.None) EmitOperators(w, m);
         if (m.NewId && m.Kind == BackingKind.Guid && !m.Has("New(TimeProvider)")) EmitNewId(w, m);
         if (m.Canonical) EmitCanonical(w, m);
@@ -584,7 +585,26 @@ internal static class PrimitiveEmitter
         w.Line("/// <summary>Reads the UTF-8 text of a <see cref=\"" + m.Name + "\"/> through <see cref=\"TryFrom\"/>.</summary>");
         w.Line("public static bool TryParse(global::System.ReadOnlySpan<byte> utf8Text, " + Provider + "? provider, out " + self + " result)");
         w.Open();
-        if (m.IsString)
+        if (m.Has("TryParse(ReadOnlySpan<char>,IFormatProvider,X)"))
+        {
+            // The declaration reads its own text (⚑VO24): transcode and call it, on the stack, pooled for long text.
+            w.Line("char[]? rented = null;");
+            w.Line("global::System.Span<char> text = utf8Text.Length <= 256");
+            w.Line("    ? stackalloc char[256]");
+            w.Line("    : (rented = global::System.Buffers.ArrayPool<char>.Shared.Rent(utf8Text.Length));");
+            w.Line("try");
+            w.Open();
+            w.Line("if (global::System.Text.Unicode.Utf8.ToUtf16(utf8Text, text, out _, out int written) == global::System.Buffers.OperationStatus.Done)");
+            w.Line("    return TryParse(text.Slice(0, written), provider, out result);");
+            w.Line("result = default;");
+            w.Line("return false;");
+            w.Close();
+            w.Line("finally");
+            w.Open();
+            w.Line("if (rented is not null) global::System.Buffers.ArrayPool<char>.Shared.Return(rented);");
+            w.Close();
+        }
+        else if (m.IsString)
         {
             w.Line("if (!global::System.Text.Unicode.Utf8.IsValid(utf8Text))");
             w.Open();
@@ -615,6 +635,33 @@ internal static class PrimitiveEmitter
         }
         w.Close();
         w.Line();
+    }
+
+    /// <summary>
+    /// <c>TryParse</c> without a format provider (⚑VO25), as <c>int</c> and <c>Guid</c> have it: each
+    /// calls the overload with a provider, so it reads the same text. An overload the declaration writes is skipped.
+    /// </summary>
+    private static void EmitParseWithoutProvider(CodeWriter w, PrimitiveModel m)
+    {
+        var self = m.SelfType;
+        if (!m.Has("TryParse(string,X)"))
+        {
+            w.Line("/// <summary>Reads the text of a <see cref=\"" + m.Name + "\"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>");
+            w.Line("public static bool TryParse(" + NotNullWhenTrue + "string? s, out " + self + " result) => TryParse(s, null, out result);");
+            w.Line();
+        }
+        if (!m.Has("TryParse(ReadOnlySpan<char>,X)"))
+        {
+            w.Line("/// <summary>Reads the text of a <see cref=\"" + m.Name + "\"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>");
+            w.Line("public static bool TryParse(global::System.ReadOnlySpan<char> s, out " + self + " result) => TryParse(s, null, out result);");
+            w.Line();
+        }
+        if (m.Utf8Parse && !m.Has("TryParse(ReadOnlySpan<byte>,X)"))
+        {
+            w.Line("/// <summary>Reads the UTF-8 text of a <see cref=\"" + m.Name + "\"/> with the invariant culture; the same as <c>TryParse(utf8Text, null, out result)</c>.</summary>");
+            w.Line("public static bool TryParse(global::System.ReadOnlySpan<byte> utf8Text, out " + self + " result) => TryParse(utf8Text, null, out result);");
+            w.Line();
+        }
     }
 
     private static void EmitOperators(CodeWriter w, PrimitiveModel m)

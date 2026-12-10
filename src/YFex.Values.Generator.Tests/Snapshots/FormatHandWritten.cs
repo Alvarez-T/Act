@@ -66,6 +66,12 @@ namespace Shop
             return TryParse(global::System.MemoryExtensions.AsSpan(s), provider, out result);
         }
 
+        /// <summary>Reads the text of a <see cref="Build"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out Build result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="Build"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out Build result) => TryParse(s, null, out result);
+
         /// <summary>The text is this type's identity ([PrimitiveFormat], ⚑VO20): JSON writes and reads it as a string.</summary>
         static bool global::YFex.IPrimitiveValue<Build, ulong>.HasTextFormat => true;
 

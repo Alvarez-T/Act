@@ -76,6 +76,12 @@ namespace Shop
             return false;
         }
 
+        /// <summary>Reads the text of a <see cref="OrderId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out OrderId result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="OrderId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out OrderId result) => TryParse(s, null, out result);
+
         /// <summary>A new version 7 id taken at <paramref name="time"/>'s UTC now (the system clock when null), through <see cref="From"/>.</summary>
         public static OrderId New(global::System.TimeProvider? time = null)
             => From(global::System.Guid.CreateVersion7((time ?? global::System.TimeProvider.System).GetUtcNow()));

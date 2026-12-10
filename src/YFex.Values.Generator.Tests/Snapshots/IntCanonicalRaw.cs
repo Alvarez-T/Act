@@ -76,6 +76,12 @@ namespace Shop
             return false;
         }
 
+        /// <summary>Reads the text of a <see cref="StoreNumber"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out StoreNumber result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="StoreNumber"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out StoreNumber result) => TryParse(s, null, out result);
+
         /// <summary>Upper bound of <see cref="TryWriteCanonical"/>'s output.</summary>
         public static int MaxCanonicalLength => 4;
 

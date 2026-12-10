@@ -126,6 +126,7 @@ internal sealed record DiagnosticInfo(string Id, string FilePath, TextSpan Span,
             "YFPV0003" => Diagnostics.UnsupportedOptIn,
             "YFPV0005" => Diagnostics.MissingRawType,
             "YFPV0006" => Diagnostics.UnsupportedFormat,
+            "YFPV0007" => Diagnostics.CheckNotImplemented,
             _ => Diagnostics.MissingJsonConverter,
         };
         var tree = FilePath.Length == 0 ? null : compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath == FilePath);

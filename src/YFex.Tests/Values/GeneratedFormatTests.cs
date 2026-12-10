@@ -116,6 +116,37 @@ public sealed class GeneratedFormatTests
     }
 
     [Fact]
+    public void Hand_written_text_reads_from_UTF8_through_the_hand_written_parse()
+    {
+        RoundTrip(PackedVersion.From((3UL << 32) | 14)).Should().Be("3.14");
+        PackedVersion.Parse("10.2"u8).Value.Should().Be((10UL << 32) | 2, "VO24: the UTF-8 text goes to the hand-written parse, not to ulong");
+        string padded = new string(' ', 300) + "1.2";
+        PackedVersion.TryParse(Encoding.UTF8.GetBytes(padded), null, out PackedVersion pooled).Should().BeTrue("text past the stack buffer is transcoded into a pooled one");
+        pooled.Should().Be(PackedVersion.Parse("1.2"));
+        PackedVersion.TryParse("1.x"u8, null, out _).Should().BeFalse();
+        PackedVersion.TryParse([0xFF, 0x31], null, out _).Should().BeFalse("ill-formed UTF-8");
+        JsonSerializer.Deserialize<PackedVersion>("\"7.1\"").Should().Be(PackedVersion.Parse("7.1"));
+    }
+
+    [Fact]
+    public void TryParse_without_a_provider_reads_the_same_text()
+    {
+        ComPort.TryParse("com3", out ComPort port).Should().BeTrue();
+        port.Should().Be(ComPort.From(3));
+        VendorId.TryParse("vid_0403".AsSpan(), out VendorId vendor).Should().BeTrue();
+        VendorId.TryParse("VID_0403"u8, out VendorId fromUtf8).Should().BeTrue();
+        fromUtf8.Should().Be(vendor);
+        HardwareId.TryParse((string?)null, out _).Should().BeFalse();
+        OrderCode.TryParse("ORD-A1", out OrderCode order).Should().BeTrue();
+        order.Value.Should().Be("A1");
+        PackedVersion.TryParse("1.2"u8, out PackedVersion version).Should().BeTrue();
+        version.Should().Be(PackedVersion.Parse("1.2"));
+        BuildNumber.TryParse("1,234", out BuildNumber build).Should().BeTrue();
+        build.Value.Should().Be(1234UL);
+        Lane.TryParse("nope", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public void A_too_short_destination_writes_nothing()
     {
         Span<char> chars = stackalloc char[6];
@@ -289,6 +320,10 @@ public sealed class GeneratedFormatTests
             Fee.TryParse(chars[..n], null, out _);
             order.TryFormat(chars, out _);
             order.TryFormat(bytes, out _);
+            PackedVersion packed = PackedVersion.From((3UL << 32) | 14);
+            packed.TryFormat(bytes, out u);
+            PackedVersion.TryParse(bytes[..u], out _);
+            VendorId.TryParse(chars[..4], out _);
             var writer = new LogWriter(log);
             writer.Write(0, vendor);
             writer.Write(1, port);

@@ -73,6 +73,12 @@ namespace Shop
                 return false;
             }
 
+            /// <summary>Reads the text of a <see cref="ShortKey"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+            public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out ShortKey result) => TryParse(s, null, out result);
+
+            /// <summary>Reads the text of a <see cref="ShortKey"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+            public static bool TryParse(global::System.ReadOnlySpan<char> s, out ShortKey result) => TryParse(s, null, out result);
+
             /// <summary>Logs the value itself: no formatting, no allocation.</summary>
             static void global::YFex.Diagnostics.ILogValue<ShortKey>.Write(in ShortKey value, ref global::YFex.Diagnostics.LogWriter writer, ushort field)
                 => writer.Write(field, value._value);

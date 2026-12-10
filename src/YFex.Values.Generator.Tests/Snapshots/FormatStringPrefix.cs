@@ -166,6 +166,15 @@ namespace Shop
             return TryParse(global::System.Text.Encoding.UTF8.GetString(utf8Text), provider, out result);
         }
 
+        /// <summary>Reads the text of a <see cref="OrderCode"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out OrderCode result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="OrderCode"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out OrderCode result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the UTF-8 text of a <see cref="OrderCode"/> with the invariant culture; the same as <c>TryParse(utf8Text, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<byte> utf8Text, out OrderCode result) => TryParse(utf8Text, null, out result);
+
         /// <summary>The text of the value (string identities convert to <see cref="string"/>, ⚑VO5).</summary>
         public static implicit operator string(OrderCode value) => value.Value;
 

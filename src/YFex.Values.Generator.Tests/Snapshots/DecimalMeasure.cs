@@ -83,6 +83,12 @@ namespace Shop
             return false;
         }
 
+        /// <summary>Reads the text of a <see cref="Weight"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out Weight result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="Weight"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out Weight result) => TryParse(s, null, out result);
+
         public static Weight operator +(Weight left, Weight right) => From(GeneratedAdd(left._value, right._value));
         public static Weight operator -(Weight left, Weight right) => From(GeneratedSubtract(left._value, right._value));
         public static Weight operator *(Weight left, decimal right) => From(GeneratedMultiply(left._value, right));

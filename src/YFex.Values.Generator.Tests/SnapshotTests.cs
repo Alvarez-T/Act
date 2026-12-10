@@ -188,6 +188,22 @@ public sealed class SnapshotTests
         }
         """);
 
+    [Fact]
+    public void Hand_written_text_with_utf8() => Verify("FormatHandWrittenUtf8", "Shop.Release.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [PrimitiveFormat]
+        internal readonly partial struct Release : IPrimitiveValue<Release, uint>, IUtf8SpanFormattable, IUtf8SpanParsable<Release>
+        {
+            public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+                => destination.TryWrite(System.Globalization.CultureInfo.InvariantCulture, $"r{Value}", out charsWritten);
+            public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Release result)
+            {
+                result = default;
+                return s.StartsWith('r') && uint.TryParse(s[1..], System.Globalization.CultureInfo.InvariantCulture, out uint v) && TryFrom(v, out result);
+            }
+        }
+        """);
+
     private static void Verify(string name, string hint, string declaration, [CallerFilePath] string testFile = "")
     {
         var run = GeneratorHarness.Run(Usings + "\n" + declaration);

@@ -90,6 +90,11 @@ try { System.Text.Json.JsonSerializer.Deserialize("{\"Vendor\":1027}", SmokeJson
 catch (System.Text.Json.JsonException) { refused = true; }
 Check(refused, "text JSON refuses a number");
 
+Check(Release.Parse("r12"u8).Value == 12 && Release.TryParse(System.Text.Encoding.UTF8.GetBytes(new string(' ', 300) + "r7"), out Release far) && far.Value == 7,
+    "UTF-8 parse over hand-written text (VO24)");
+Check(Port.TryParse("com5", out Port five) && five == Port.From(5) && VendorId.TryParse("vid_0403"u8, out VendorId vendor) && vendor.Value == 0x0403
+    && !Port.TryParse("COM0".AsSpan(), out _), "TryParse without a provider (VO25)");
+
 if (failures.Count == 0)
 {
     Console.WriteLine("ok");
@@ -157,6 +162,21 @@ namespace YFex.Values.AotSmoke
     internal readonly partial struct Port : IPrimitiveValue<Port, ushort>
     {
         static bool IPrimitiveValue<Port, ushort>.IsValid(ushort value) => value >= 1;
+    }
+
+    [JsonConverter(typeof(PrimitiveValueJsonConverter<Release, uint>))]
+    [PrimitiveFormat]
+    internal readonly partial struct Release : IPrimitiveValue<Release, uint>, IUtf8SpanFormattable, IUtf8SpanParsable<Release>
+    {
+        public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+            => destination.TryWrite(CultureInfo.InvariantCulture, $"r{Value}", out charsWritten);
+
+        public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Release result)
+        {
+            result = default;
+            s = s.Trim();
+            return s.StartsWith('r') && uint.TryParse(s[1..], NumberStyles.None, CultureInfo.InvariantCulture, out uint value) && TryFrom(value, out result);
+        }
     }
 
     [JsonConverter(typeof(PrimitiveValueJsonConverter<DeviceName, string>))]

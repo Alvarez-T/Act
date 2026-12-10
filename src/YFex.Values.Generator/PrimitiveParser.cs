@@ -93,8 +93,9 @@ internal static class PrimitiveParser
 
         if (IsPublic(type) && !HasAttribute(type, JsonConverterAttribute))
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.MissingJsonConverter, location, name, valueType.ToDisplayString(s_shortFormat)));
+        CheckChecksImplemented(type, marker, valueType, diagnostics);
 
-        var hasErrors = diagnostics.Any(d => d.Id != Diagnostics.MissingJsonConverter.Id);
+        var hasErrors = diagnostics.Any(d => d.Id != Diagnostics.MissingJsonConverter.Id && d.Id != Diagnostics.CheckNotImplemented.Id);
         if (hasErrors) return new ParseResult(null, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
 
         var model = new PrimitiveModel(
@@ -121,6 +122,31 @@ internal static class PrimitiveParser
             new EquatableArray<string>(UserMembers(type).ToArray()),
             HintName(type));
         return new ParseResult(model, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
+    }
+
+    /// <summary>
+    /// YFPV0007 (⚑VO26): a static <c>IsValid(T)</c> or <c>Normalize(T)</c> of the declaration that is not the implementation of
+    /// the marker's member (private, or another shape) is never called by the generated code.
+    /// </summary>
+    private static void CheckChecksImplemented(INamedTypeSymbol type, INamedTypeSymbol marker, ITypeSymbol valueType, List<DiagnosticInfo> diagnostics)
+    {
+        foreach (var memberName in new[] { "IsValid", "Normalize" })
+        {
+            var markerMember = marker.GetMembers(memberName).OfType<IMethodSymbol>().FirstOrDefault(m => m.IsStatic);
+            if (markerMember is null) continue;
+            var implementation = type.FindImplementationForInterfaceMember(markerMember);
+            foreach (var method in type.GetMembers(memberName).OfType<IMethodSymbol>())
+            {
+                if (!method.IsStatic || method.MethodKind != MethodKind.Ordinary || method.Parameters.Length != 1
+                    || !SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated),
+                        valueType.WithNullableAnnotation(NullableAnnotation.NotAnnotated))
+                    || SymbolEqualityComparer.Default.Equals(method, implementation))
+                    continue;
+                var shown = valueType.ToDisplayString(s_shortFormat);
+                diagnostics.Add(DiagnosticInfo.Create(Diagnostics.CheckNotImplemented, method.Locations.FirstOrDefault(), type.Name, memberName, shown,
+                    memberName == "IsValid" ? "bool" : shown));
+            }
+        }
     }
 
     /// <summary>A hand-written implementer is left alone (⚑VO22); <c>[PrimitiveFormat]</c> on it would do nothing (YFPV0006).</summary>

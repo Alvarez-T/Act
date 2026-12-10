@@ -137,6 +137,15 @@ namespace Shop
             return false;
         }
 
+        /// <summary>Reads the text of a <see cref="VendorId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out VendorId result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="VendorId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out VendorId result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the UTF-8 text of a <see cref="VendorId"/> with the invariant culture; the same as <c>TryParse(utf8Text, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<byte> utf8Text, out VendorId result) => TryParse(utf8Text, null, out result);
+
         /// <summary>The text is this type's identity ([PrimitiveFormat], ⚑VO20): JSON writes and reads it as a string.</summary>
         static bool global::YFex.IPrimitiveValue<VendorId, ushort>.HasTextFormat => true;
 

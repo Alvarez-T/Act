@@ -96,6 +96,12 @@ namespace Shop
             return false;
         }
 
+        /// <summary>Reads the text of a <see cref="CustomerId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse([global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? s, out CustomerId result) => TryParse(s, null, out result);
+
+        /// <summary>Reads the text of a <see cref="CustomerId"/> with the invariant culture; the same as <c>TryParse(s, null, out result)</c>.</summary>
+        public static bool TryParse(global::System.ReadOnlySpan<char> s, out CustomerId result) => TryParse(s, null, out result);
+
         /// <summary>Logs the value itself: no formatting, no allocation.</summary>
         static void global::YFex.Diagnostics.ILogValue<CustomerId>.Write(in CustomerId value, ref global::YFex.Diagnostics.LogWriter writer, ushort field)
             => writer.Write(field, value._value);

@@ -11,3 +11,4 @@ YFPV0003 | YFex.Values | Error | A listed opt-in interface the backing type cann
 YFPV0004 | YFex.Values | Warning | A public primitive value has no [JsonConverter]
 YFPV0005 | YFex.Values | Error | IRawValue<X> listed without a RawType property, or with another storage kind than the backing type needs
 YFPV0006 | YFex.Values | Error | A [PrimitiveFormat] option the backing type cannot use, or the attribute on a hand-written implementer
+YFPV0007 | YFex.Values | Warning | A static IsValid(T) or Normalize(T) that does not implement the marker's member, so it is never called

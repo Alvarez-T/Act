@@ -63,6 +63,38 @@ internal readonly partial struct BuildNumber : IPrimitiveValue<BuildNumber, ulon
     }
 }
 
+/// <summary>
+/// Hand-written dotted text (<c>major.minor</c> packed in 64 bits) that also lists the UTF-8 interfaces: the generated UTF-8
+/// parse calls the hand-written one (⚑VO24).
+/// </summary>
+[JsonConverter(typeof(PrimitiveValueJsonConverter<PackedVersion, ulong>))]
+[PrimitiveFormat]
+internal readonly partial struct PackedVersion : IPrimitiveValue<PackedVersion, ulong>, IUtf8SpanFormattable, IUtf8SpanParsable<PackedVersion>
+{
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+    {
+        // No interpolation: its handler boxes the parts until the method is tiered up, and the allocation test counts it.
+        charsWritten = 0;
+        if (!((uint)(Value >> 32)).TryFormat(destination, out int major, default, CultureInfo.InvariantCulture) || major >= destination.Length)
+            return false;
+        destination[major] = '.';
+        if (!((uint)Value).TryFormat(destination[(major + 1)..], out int minor, default, CultureInfo.InvariantCulture)) return false;
+        charsWritten = major + 1 + minor;
+        return true;
+    }
+
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out PackedVersion result)
+    {
+        result = default;
+        s = s.Trim();
+        int dot = s.IndexOf('.');
+        return dot > 0
+            && uint.TryParse(s[..dot], NumberStyles.None, CultureInfo.InvariantCulture, out uint major)
+            && uint.TryParse(s[(dot + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out uint minor)
+            && TryFrom(((ulong)major << 32) | minor, out result);
+    }
+}
+
 internal sealed record FormatEnvelope(
     ComPort Port,
     VendorId Vendor,

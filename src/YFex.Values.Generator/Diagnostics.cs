@@ -48,4 +48,11 @@ internal static class Diagnostics
         "'{0}' has [PrimitiveFormat] {1}",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
         description: "Hex and Digits shape integers, IgnoreCase string equality; a prefix is printable ASCII whose last character the value's text cannot start with, so text without it never reads as another value; a hand-written implementer gets nothing from the attribute (primitive values ⚑VO20).");
+
+    public static readonly DiagnosticDescriptor CheckNotImplemented = new(
+        "YFPV0007",
+        "A static IsValid or Normalize that the generator never calls",
+        "'{0}' declares static {1}({2}), which does not implement the marker's member, so From, TryFrom and Parse never call it; write it as 'static {3} IPrimitiveValue<{0}, {2}>.{1}({2} value)'",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "The generated code calls the marker's static virtual IsValid and Normalize. A private or differently shaped method with the same name, as the Vogen and YFex.Devices conventions wrote it, compiles and is never called, so the type accepts every value (primitive values ⚑VO4, ⚑VO26).");
 }
