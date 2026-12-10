@@ -5,7 +5,7 @@
 
 ## Now
 
-- next: FL-P3 — SQL bridge, step 5 of 07 §3 built (commit on the user's OK), then step 6 (`SqlFilterWriter`; its names and gaps asked first); FL-P4 step 5 of 07 §4 built (commit on the user's OK), then step 6 (Validation, ⚑D42; its names and gaps asked first)
+- next: FL-P3 — SQL bridge, step 5 of 07 §3 committed, then step 6 (`SqlFilterWriter`; its names and gaps asked first); FL-P4 step 5 of 07 §4 built (commit on the user's OK), then step 6 (Validation, ⚑D42; its names and gaps asked first)
 - waiting on user: ⚑FL22, ⚑FL159, ⚑FL167
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 

@@ -5,7 +5,7 @@
 
 ## Now
 
-- next: DS-P9 — filter dialect and mapping metadata, built by filters FL-P3 (steps 1–4 committed; step 5 built)
+- next: DS-P9 — filter dialect and mapping metadata, built by filters FL-P3 (steps 1–5 committed)
 - incoming: ⚑DS45 ← ⚑HR37, ⚑DS46 ← ⚑GEO40, ⚑DS47 ← ⚑CF11, ⚑DS50 ← ⚑VO13
 - todo: ecosystem fit for the libraries not named yet
 
