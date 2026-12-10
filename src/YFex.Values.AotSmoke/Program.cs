@@ -94,6 +94,9 @@ Check(Release.Parse("r12"u8).Value == 12 && Release.TryParse(System.Text.Encodin
     "UTF-8 parse over hand-written text (VO24)");
 Check(Port.TryParse("com5", out Port five) && five == Port.From(5) && VendorId.TryParse("vid_0403"u8, out VendorId vendor) && vendor.Value == 0x0403
     && !Port.TryParse("COM0".AsSpan(), out _), "TryParse without a provider (VO25)");
+Check(Ticket.Parse("#ab") == Ticket.Parse("#ab".AsSpan()) && Ticket.Parse("#ab").Value == "AB" && Ticket.TryParse("#ab"u8, out Ticket fromUtf8) && fromUtf8.Value == "AB"
+    && !Ticket.TryParse("ab", out _) && System.Text.Json.JsonSerializer.Deserialize("\"#ab\"", SmokeJson.Default.Ticket).Value == "AB",
+    "string text over a hand-written span parse (VO27)");
 
 if (failures.Count == 0)
 {
@@ -183,6 +186,18 @@ namespace YFex.Values.AotSmoke
     [PrimitiveFormat(IgnoreCase = true)]
     internal readonly partial struct DeviceName : IPrimitiveValue<DeviceName, string>;
 
+    [JsonConverter(typeof(PrimitiveValueJsonConverter<Ticket, string>))]
+    [PrimitiveFormat]
+    internal readonly partial struct Ticket : IPrimitiveValue<Ticket, string>, IUtf8SpanParsable<Ticket>
+    {
+        public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Ticket result)
+        {
+            result = default;
+            s = s.Trim();
+            return s.Length > 1 && s[0] == '#' && TryFrom(s[1..].ToString().ToUpperInvariant(), out result);
+        }
+    }
+
     internal sealed record DeviceEnvelope(VendorId Vendor, Port Port, DeviceName Name, Dictionary<VendorId, int> Counts);
 
     internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
@@ -194,6 +209,7 @@ namespace YFex.Values.AotSmoke
 
     [JsonSerializable(typeof(Envelope))]
     [JsonSerializable(typeof(DeviceEnvelope))]
+    [JsonSerializable(typeof(Ticket))]
     internal sealed partial class SmokeJson : JsonSerializerContext;
 
     internal static class Generic

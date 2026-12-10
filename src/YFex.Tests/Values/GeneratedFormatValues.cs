@@ -95,6 +95,32 @@ internal readonly partial struct PackedVersion : IPrimitiveValue<PackedVersion, 
     }
 }
 
+/// <summary>
+/// A string-backed type that reads its own text (<c>#</c> and the code, upper-cased): string text goes through the
+/// hand-written span parse too, so string, span, UTF-8 and JSON read the same (⚑VO27).
+/// </summary>
+[JsonConverter(typeof(PrimitiveValueJsonConverter<TicketCode, string>))]
+[PrimitiveFormat]
+internal readonly partial struct TicketCode : IPrimitiveValue<TicketCode, string>, IUtf8SpanFormattable, IUtf8SpanParsable<TicketCode>
+{
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+    {
+        charsWritten = 0;
+        if (destination.Length <= Value.Length) return false;
+        destination[0] = '#';
+        Value.CopyTo(destination[1..]);
+        charsWritten = Value.Length + 1;
+        return true;
+    }
+
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out TicketCode result)
+    {
+        result = default;
+        s = s.Trim();
+        return s.Length > 1 && s[0] == '#' && TryFrom(s[1..].ToString().ToUpperInvariant(), out result);
+    }
+}
+
 internal sealed record FormatEnvelope(
     ComPort Port,
     VendorId Vendor,
@@ -110,4 +136,6 @@ internal sealed record FormatEnvelope(
     Dictionary<OrderCode, int> Orders);
 
 [JsonSerializable(typeof(FormatEnvelope))]
+[JsonSerializable(typeof(TicketCode))]
+[JsonSerializable(typeof(Dictionary<TicketCode, int>))]
 internal sealed partial class FormatJson : JsonSerializerContext;

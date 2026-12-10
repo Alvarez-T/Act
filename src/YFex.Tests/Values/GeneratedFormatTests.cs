@@ -146,6 +146,44 @@ public sealed class GeneratedFormatTests
         Lane.TryParse("nope", out _).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("#ab-12", true)]
+    [InlineData("  #AB-12 ", true)]
+    [InlineData("ab-12", false)]
+    [InlineData("#", false)]
+    [InlineData("", false)]
+    public void String_text_reads_through_the_hand_written_parse_like_span_UTF8_and_JSON(string text, bool valid)
+    {
+        // ⚑VO27: before, the generated string TryParse went to From, so "ab-12" was a value and "#ab-12" kept its '#'.
+        bool fromSpan = TicketCode.TryParse(text.AsSpan(), null, out TicketCode spanValue);
+        fromSpan.Should().Be(valid);
+
+        TicketCode.TryParse(text, null, out TicketCode stringValue).Should().Be(fromSpan);
+        TicketCode.TryParse(text, out TicketCode noProvider).Should().Be(fromSpan);
+        TicketCode.TryParse(text.AsSpan(), out TicketCode spanNoProvider).Should().Be(fromSpan);
+        TicketCode.TryParse(Encoding.UTF8.GetBytes(text), null, out TicketCode utf8Value).Should().Be(fromSpan);
+        TicketCode.TryParse(Encoding.UTF8.GetBytes(text), out TicketCode utf8NoProvider).Should().Be(fromSpan);
+        string json = JsonSerializer.Serialize(text);
+        Func<TicketCode> byReflection = () => JsonSerializer.Deserialize<TicketCode>(json);
+        Func<TicketCode> bySourceGeneration = () => JsonSerializer.Deserialize(json, FormatJson.Default.TicketCode);
+        Func<Dictionary<TicketCode, int>> asKey = () => JsonSerializer.Deserialize("{" + json + ":1}", FormatJson.Default.DictionaryTicketCodeInt32)!;
+        Func<TicketCode> parse = () => TicketCode.Parse(text);
+        if (!valid)
+        {
+            byReflection.Should().Throw<JsonException>();
+            bySourceGeneration.Should().Throw<JsonException>();
+            asKey.Should().Throw<JsonException>();
+            parse.Should().Throw<FormatException>();
+            return;
+        }
+        spanValue.Value.Should().Be("AB-12");
+        new[] { stringValue, noProvider, spanNoProvider, utf8Value, utf8NoProvider, parse(), byReflection(), bySourceGeneration() }
+            .Should().AllBeEquivalentTo(spanValue);
+        asKey().Should().ContainKey(spanValue);
+        spanValue.ToString().Should().Be("#AB-12");
+        JsonSerializer.Serialize(spanValue).Should().Be("\"#AB-12\"");
+    }
+
     [Fact]
     public void A_too_short_destination_writes_nothing()
     {

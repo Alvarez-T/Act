@@ -472,7 +472,11 @@ internal static class PrimitiveEmitter
         }
         if (!m.Has("TryParse(string,IFormatProvider,X)"))
         {
-            w.Line("/// <summary>Reads the text of a <see cref=\"" + m.Name + "\"/> through <see cref=\"TryFrom\"/>" + (m.IsValueObject ? "; empty text is the empty value" : "") + ".</summary>");
+            // A string-backed declaration that reads its own text reads string text the same way (⚑VO27).
+            var ownSpanParse = m.IsString && m.Has("TryParse(ReadOnlySpan<char>,IFormatProvider,X)");
+            w.Line(ownSpanParse
+                ? "/// <summary>Reads the text of a <see cref=\"" + m.Name + "\"/> through its own <c>TryParse(ReadOnlySpan&lt;char&gt;, IFormatProvider?, out " + m.Name + ")</c>.</summary>"
+                : "/// <summary>Reads the text of a <see cref=\"" + m.Name + "\"/> through <see cref=\"TryFrom\"/>" + (m.IsValueObject ? "; empty text is the empty value" : "") + ".</summary>");
             w.Line("public static bool TryParse(" + NotNullWhenTrue + "string? s, " + Provider + "? provider, out " + self + " result)");
             w.Open();
             w.Line("if (s is null)");
@@ -480,7 +484,9 @@ internal static class PrimitiveEmitter
             w.Line("result = default;");
             w.Line("return false;");
             w.Close();
-            if (m.IsString)
+            if (ownSpanParse)
+                w.Line("return TryParse(global::System.MemoryExtensions.AsSpan(s), provider, out result);");
+            else if (m.IsString)
             {
                 if (m.IsValueObject) EmitEmptyParse(w, "s.Length == 0");
                 if (Shaped(m))

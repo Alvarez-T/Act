@@ -1,5 +1,17 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-10 · VO-P7 · built
+
+- Built: YFex.Values.Generator: a string-backed declaration that writes TryParse(ReadOnlySpan<char>, IFormatProvider?, out X) gets a generated TryParse(string?, IFormatProvider?, out X) that calls it (⚑VO27), so Parse(string), the ⚑VO25 overloads, JSON text (HasTextFormat) and JSON property names read string text as span and UTF-8 do; 01 §4, §5.1 updated
+- Decisions: user OK 2026-12-10: the generated string TryParse fully delegates (null is false, otherwise the span of s), leaving empty text and prefix to the hand-written parse as span and UTF-8 already do; JSON of a string type without [PrimitiveFormat] keeps reading through From (⚑VO8: the JSON string is the value); the 0 B test stays on non-string types, the new type has a runtime equivalence test instead
+- Tests: YFex.Values.Generator.Tests 78/78 (+StringHandWrittenParse snapshot; the 18 existing snapshots unchanged); YFex.Tests Release 1682/1682 (TicketCode: string, span, UTF-8, provider-less, Parse, JSON by reflection and source generation and as a key read the same text, 5 cases), no new warnings; YFex.Values.AotSmoke Native AOT win-x64 0 IL warnings, exe 2026-12-10 10:56:11, ok (VO27 check added)
+- Not verified: Release build of YFex.Tests keeps the two warnings VO-P6 recorded (CS8600 GeneratedPrimitiveValueTests.cs:299, xUnit2000 FilterGoldenTests.cs:192); Devices not rebuilt (none of its string types writes a span TryParse); Linux not run
+- Next: commit VO-P7 in YFex
+
+## 2026-12-10 · docs · decided
+
+- Decisions: user decided ⚑VO27
+
 ## 2026-12-10 · VO-P6 · pushed
 
 - Commits: YFex 186d19f, YFex.Devices 0bfc07e

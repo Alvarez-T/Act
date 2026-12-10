@@ -204,6 +204,32 @@ public sealed class SnapshotTests
         }
         """);
 
+    /// <summary>A string-backed type that reads its own text: string text goes through it too (⚑VO27).</summary>
+    [Fact]
+    public void String_over_hand_written_text_with_utf8() => Verify("StringHandWrittenParse", "Shop.TicketCode.PrimitiveValue.g.cs", """
+        namespace Shop;
+        [JsonConverter(typeof(PrimitiveValueJsonConverter<TicketCode, string>))]
+        [PrimitiveFormat]
+        internal readonly partial struct TicketCode : IPrimitiveValue<TicketCode, string>, IUtf8SpanFormattable, IUtf8SpanParsable<TicketCode>
+        {
+            public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+            {
+                charsWritten = 0;
+                if (destination.Length <= Value.Length) return false;
+                destination[0] = '#';
+                Value.CopyTo(destination[1..]);
+                charsWritten = Value.Length + 1;
+                return true;
+            }
+            public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out TicketCode result)
+            {
+                result = default;
+                s = s.Trim();
+                return s.Length > 1 && s[0] == '#' && TryFrom(s[1..].ToString().ToUpperInvariant(), out result);
+            }
+        }
+        """);
+
     private static void Verify(string name, string hint, string declaration, [CallerFilePath] string testFile = "")
     {
         var run = GeneratorHarness.Run(Usings + "\n" + declaration);

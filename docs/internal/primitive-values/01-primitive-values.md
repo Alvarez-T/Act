@@ -148,7 +148,9 @@ readonly partial struct CustomerId : IComparisonOperators<CustomerId, CustomerId
   as in unions ⚑UN1.
 - A member you write with the same signature replaces the generated one (`KeyId`'s `"S"` short format), so a type moves
   onto the generator without losing behaviour (⚑VO3). Your `TryParse(ReadOnlySpan<char>, IFormatProvider?, out X)` is
-  also what the generated UTF-8 parse calls: it transcodes on the stack, pooled past 256 characters (⚑VO24).
+  also what the generated UTF-8 parse calls: it transcodes on the stack, pooled past 256 characters (⚑VO24); on a
+  string-backed type, the generated `TryParse(string?, IFormatProvider?, out X)` calls it too, so `Parse(string)`, the
+  overloads without a provider and JSON text read string text the same way (⚑VO27).
 - Parse comes with and without a provider: `TryParse(s, provider, out x)` of `ISpanParsable`, and `TryParse(s, out x)`
   for `string?`, `ReadOnlySpan<char>` and, with `IUtf8SpanParsable<X>`, UTF-8, which pass a null provider (⚑VO25).
 - `MaxLength` (a `public const int` you declare on a string-backed type) is checked by `From` and read by YFex.Data for the
@@ -193,7 +195,7 @@ UsbVendorId.From(0x0403).ToString();   // "VID_0403"; Parse reads "vid_403", "04
 | `Style = Hex` | integers | upper-case digits; signed as two's complement | either case, optional `0x` |
 | `Digits` | integers | minimum digits, zero padded | any count |
 | `IgnoreCase` | string | — | — (equality, hash and order with `OrdinalIgnoreCase`; `Value` keeps its case) |
-| none | all but bool | the type's own text (its hand-written `TryFormat`, if any) | the type's own parse (UTF-8 too, ⚑VO24) |
+| none | all but bool | the type's own text (its hand-written `TryFormat`, if any) | the type's own parse (UTF-8 too, ⚑VO24; string text of a string type too, ⚑VO27) |
 
 - Numbers, Guid and dates trim white space before the prefix; strings are left to `Normalize`. A non-empty `format`
   argument formats the value alone, without prefix or padding.
