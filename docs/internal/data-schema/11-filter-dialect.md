@@ -1,6 +1,6 @@
 # 11 — Filter dialect and mapping for `YFex.Data.Filtering` (DS-P9)
 
-The filters design's request (README §7, ⚑DS22) asks this repository for a bridge package that writes core filter terms
+The filters design's request (12 §5.4, ⚑DS22) asks this repository for a bridge package that writes core filter terms
 (`FilterTerm`, [filters 05 §1](../filters/05-algebra-and-projections.md)) as parameterized SQL, plus the dialect and mapping
 pieces it needs. The package and its writer are built by filters phase FL-P3 ([filters 07 §3](../filters/07-phases-and-acceptance.md));
 this file holds the Data-side design: what each engine writes and where it lives. Every name here is a proposal until its
@@ -9,7 +9,7 @@ this file holds the Data-side design: what each engine writes and where it lives
 ## 1. Where the filter SQL of each engine lives (⚑DS23)
 
 A capability interface **`IFilterDialect`** in `YFex.Data`, beside `IRowSecurityDialect`, `IBulkWriteDialect` and
-`ISchemaDialect` (README §3 principle 3: `IQueryDialect` stays small). `SqlDialect` (ANSI) and the four engine dialects
+`ISchemaDialect` (12 §2 principle 3: `IQueryDialect` stays small). `SqlDialect` (ANSI) and the four engine dialects
 implement it; `YFex.Data.Filtering` asks `dialect as IFilterDialect` and reports a filter as not pushable when the dialect
 does not implement it or answers `null` for a piece.
 
@@ -82,6 +82,28 @@ Up to `MaxInlineValues` values: `col IN (@f0, @f1, …)`, one parameter each. Ab
   `nvarchar(max)` (a shorter type truncates longer values silently), `date`, `time(7)`, `datetime2(7)`, `uniqueidentifier`.
   A `varchar` column compared with `nvarchar` values converts the column, so its index is scanned, not sought.
 
+### 3.1 Engine limits found while building (⚑DS30–DS32, ⚑DS34)
+
+- **SQL Server decimals (⚑DS30, FL-P3 step 3).** `InList` sees only the kind, and no `decimal(p, s)` holds every .NET
+  decimal. `decimal(38, 10)` with an exception above 10 places or 28 integer digits; the writer then goes inline. Costs of
+  the alternatives: no list parameter for decimals makes `InList` `null` (a plan per count, at most 2 100 values);
+  `decimal(38, 18)` leaves 20 integer digits, so a large amount overflows; `float` is inexact (0.1 misses).
+- **SQL Server below level 130 (⚑DS31, FL-P3 step 3).** `InList` answered `OPENJSON` on every SQL Server database, so on
+  such a database a list above 32 values failed when the query ran. The user chose the `HasOpenJson` init property over
+  the proposal (no option; `InList` documents that it needs level 130). Reading `compatibility_level` when a connection
+  opens is I/O and a cache in a dialect that has none, as ⚑DS29 rejected.
+- **Oracle lists over 32 767 bytes (⚑DS32, FL-P3 step 4).** About 4 000 GUIDs or 3 000 eight-digit ids reach the limit
+  (checked); `JSON_TABLE` reads a `CLOB` (checked with 600 KB). Costs of the alternatives: an internal list value only
+  `BindParameter` knows is narrower, but a caller binding it on an `OracleCommand` by hand gets ORA errors; every list as
+  `CLOB` costs a temporary LOB per query, also for 33 values; throwing above 32 767 bytes and going inline allows at most
+  65 535 values, one plan per count.
+- **Oracle instants in a list (⚑DS34, FL-P3 step 4).** `InList` sees only `ValueKind.DateTime`; inline `DateTime`
+  parameters miss the same way (checked). `SYS_EXTRACT_UTC(column)` against the list matches (checked); the instant
+  column is decided in step 6 with SQLite's same case (FL-P3 step 1 Gotchas). Costs of the alternatives: a
+  `TIMESTAMP WITH TIME ZONE` list with UTC values written with `Z` is right for instant columns, but a `TIMESTAMP`
+  column is then converted in the session zone (wrong rows, no index); setting the session zone to UTC on every
+  connection is I/O in a dialect and changes `CURRENT_TIMESTAMP` and `SYSDATE` arithmetic for the host's other SQL.
+
 ## 4. Local time of day and weekday in a zone (⚑DS26)
 
 For `FilterTerm.Local` ([filters ⚑FL120](../filters/decisions.md)) over an instant column (`BulkColumnType.DateTimeOffset`).
@@ -100,6 +122,13 @@ The zone is a parameter, never text in the SQL.
 - The weekday never depends on session settings (`DATEFIRST`, `NLS_TERRITORY`): it counts days from a Sunday.
 - The engine applies its own zone rules (SQL Server: the server's Windows zone data; PostgreSQL and Oracle: their tz
   files). A rule change the client's ICU data has and the server's lacks gives a different hour around that change.
+
+### 4.1 Oracle's weekday before the Gregorian reform (⚑DS33)
+
+Checked: 0001-01-01 is a Monday in .NET and a Saturday in Oracle; 1582-10-04 is a Monday and a Thursday; the two agree
+from 1582-10-15 on. The Gregorian weekday worked out from the date's year, month and day (Sakamoto's rule) in SQL would
+equal .NET for every date, but it is three times longer, with the zone conversion written three times. Not pushable was
+the other option: the writer cannot tell from the filter which dates the rows hold.
 
 ## 5. Folded text without a folded column (⚑DS27)
 
@@ -122,11 +151,139 @@ Bitwise *and* (`FlagsMatch`, a `Flags` term) and `FETCH … WITH TIES` (`TopN`) 
 `Flags` term kind yet and `TopN` is unbuilt. SQL Server writes `TOP (n) WITH TIES` after `SELECT`, not at the end, so
 the member's shape depends on how `SqlQueryBuilder` takes a `TopN`. They are built with their consumers in FL-P7.
 
-## 7. Mapping metadata (FL-P3 step 5; decisions asked before that step)
+## 7. Mapping metadata (FL-P3 step 5; ⚑DS39–DS44, filters ⚑FL145, ⚑FL146)
 
-- Column collation in the schema model (binary for folded copies), the folded copy itself (`.Searchable()` on the fluent
-  builder, an attribute on a `[DataTable]` member, written on insert and update by the generated mapper).
-- `Money` as amount and currency columns.
-- Date (`DateOnly`) and time of day (`TimeOnly`) column types, which `BulkColumnType` lacks today.
-- Typed column symbols: generated `Columns.X` are bare `SqlIdentifier`s today, which tell the writer neither the folded
-  copy nor the currency column.
+What the SQL writer of FL-P3 step 6 needs from the mapping, added without changing any existing column, checksum or
+caller (DS-P9 is additive), after DS-P10 (⚑DS35), which changes the same generator files. The rows were decided as recommended (user, 2026-12-09).
+
+### 7.1 Typed column symbols (⚑DS39)
+
+Generated `Columns.X` are bare `SqlIdentifier`s: the writer cannot tell a column's type (SqlClient binds `DateTime` as
+legacy `datetime`, step 3; PostgreSQL `AT TIME ZONE` is right only on `timestamptz`, step 2; Oracle needs
+`SYS_EXTRACT_UTC` on an instant column, ⚑DS34), its folded copy or its unit column.
+
+```csharp
+public readonly record struct SqlColumn(SqlIdentifier Name, ColumnType Type, bool IsNullable = false)
+{
+    public SqlIdentifier FoldedColumn { get; init; }   // <column>_folded (§7.3); empty when none
+    public SqlIdentifier UnitColumn { get; init; }     // <column>_unit (§7.4); empty when none
+    public bool HoldsInstants => Type.Kind == BulkColumnType.DateTimeOffset;
+    public string Value => Name.Value;                 // so Columns.X.Value keeps compiling
+    public static implicit operator SqlIdentifier(SqlColumn column) => column.Name;
+}
+```
+
+Cost: `Columns.X.Should().Be(SqlIdentifier.Parse(…))` compares objects and fails (one YFex.Data test changes);
+`new[] { Columns.A, Columns.B }` becomes `SqlColumn[]`. Alternatives: keep `Columns.X` and add a second nested class of
+symbols (no break at all; two names per column, filter calls use the new one); a sealed class instead of a struct (one
+reference per column, no copies; null checks); the writer reads `Schema` by name at run time (a lookup per filter; the
+folded and unit links need a model change).
+
+### 7.2 Date and time of day (⚑DS40)
+
+`BulkColumnType.Date` and `Time`, appended (existing kinds keep their byte, so checksums stay), `ColumnType.Date` and
+`ColumnType.Time`, `DateOnly` and `TimeOnly` members of `[DataTable]` rows, `BulkRowWriter.WriteDate` / `WriteTime`.
+
+| Engine | `Date` | `Time` |
+|---|---|---|
+| PostgreSQL | `date` | `time` (microseconds, as `timestamp`) |
+| SQL Server | `date` | `time(7)` |
+| Oracle | `date` | `interval day(0) to second(7)` (no time-of-day type; the type of step 4's lists) |
+| SQLite | `text` `yyyy-MM-dd` | `text` `HH:mm:ss.FFFFFFF` (as Microsoft.Data.Sqlite binds) |
+
+Today `BulkColumnType` has no date kind, so a `DateOnly` member is YFSCH103 and a date lives in a `DateTime` at midnight.
+`BulkColumnTypes.ClrType`, `DbType` (`Date`, `Time`) and `FromValue` answer the new kinds; `FromDbType(DbType.Date)` keeps
+answering `DateTime`. Alternatives: Oracle time as a `NUMBER` of ticks (unreadable, no interval arithmetic); dates stay
+`DateTime` columns (a `DateOnly` range compares with a `DateTime` parameter); `FromDbType(Date)` → `Date` (changes an
+existing answer: row-security key types).
+
+### 7.3 The folded copy (⚑DS41, ⚑DS42, ⚑DS44; filters ⚑FL145, ⚑FL146)
+
+`[Searchable]` on a `string` member, or `.Searchable()` after a fluent column, adds `<column>_folded`: same length and
+nullability, an ordinal (binary) collation, `ColumnType.OrdinalString(n)` (⚑DS41): PostgreSQL `varchar(n) COLLATE "C"`,
+SQL Server `nvarchar(n) COLLATE Latin1_General_100_BIN2`, Oracle `varchar2(n char)` (binary under the default
+`NLS_COMP`), SQLite `text`. The generated `BulkMapper` and `MergeAsync`'s row shape write core's fold of the member
+(⚑FL145); readers ignore the column; `[DataIndex]` may name it. The model keeps no link: it is a column like any other, so
+`SchemaAssert.InSync` prints it as an `AddColumn`. A copy added to a table that has rows starts NULL (⚑DS44). Value
+objects by `ISearchableText` wait for ⚑DS35 (⚑FL146).
+
+- **Facet (⚑DS41).** ⚑DS36 chose `ColumnType.OrdinalText(n)` (n UTF-8 bytes), built by hierarchies HR-P2, which ⚑DS35
+  blocks; a folded name is Unicode, up to 3 UTF-8 bytes per character. Hence `OrdinalString(n)`, n characters, a bit in
+  the canonical flags byte. Oracle: a `COLLATE` clause needs `MAX_STRING_SIZE = EXTENDED` before 23; SQLite is BINARY by
+  default. Alternatives: build `OrdinalText` now and give the copy `OrdinalText(3n)` (SQL Server `varchar(max)` above
+  2 666 characters, keys 1.5× wider); a general facet `ColumnType.String(n).Collate(TextCollation.Ordinal)` (room for
+  other collations; one more type to name).
+- **The copy (⚑DS42; filters ⚑FL19, ⚑FL68).** The column comes right after its member's; `.Searchable()` follows a fluent
+  column as `PrimaryKey()` does. YFSCH112 when `[Searchable]` is on a member that is not `string`; YFSCH001 / YFSCH109 for
+  a long or colliding name. Cost: writes outside the mapping leave it stale (§7.5). Alternatives: `[Folded]` /
+  `.Folded()` (names the mechanism, not the use); a link in `ColumnSchema` (canonical bytes and a step for the link);
+  parameter objects of a `[DataTable]` type also bind `@<column>_folded` (more interceptor code, an extra parameter in
+  every hand-written statement).
+- **Rows that exist (⚑DS44).** `AddColumn` leaves NULL there, and SQL cannot compute .NET's fold. The later fill step is a
+  portable `FillFolded(table, column)` the migrator runs in .NET in key batches, which `ScriptSchema` cannot script.
+  Alternatives: build the fill step in step 5 (migrator, Oracle's partial-apply state, EF bridge, a new step kind in the
+  checksum); step 6 writes `col_folded LIKE @p OR (col_folded IS NULL AND <fallback>)` (old rows found without an index,
+  every query pays).
+
+### 7.4 `Money` (⚑DS43)
+
+A member whose type implements core `IAmount<T>` and `IPartitionedComparable<T>` (`Money` today; the generator names no
+type) maps to `<column>` `Decimal(p, s)` from `[Precision]` and `<column>_unit` `AsciiString(16)`, nullable, holding
+`ToRaw().Unit`: NULL is the type's default partition (BRL), as in filters ⚑FL86's raw values, so a BRL range writes
+`total_unit IS NULL`. Read back through `T.TryFromRaw(RawValue.Typed(T.RawType, amount, unit))`.
+
+A `Money` member is YFSCH103 today, and the writer's currency condition needs a column. Without `[Precision]` the member
+is YFSCH104. Written by bulk and `MergeAsync`. Cost: a DBA sees NULL for BRL; a unit over 16 characters fails at write.
+Alternatives: name `Money` in the generator and store `Currency.Code` NOT NULL (`'BRL'` visible; a type list of one,
+against infrastructure rules); `<column>_currency` (clearer, a domain word in a generic rule); a ⚑DS35 rule instead
+(⚑DS35's two rules map a type to one column, `Money` needs two).
+
+### 7.5 A row before and after
+
+```csharp
+// before: a date kept as DateTime at midnight, the currency in a column of its own, no folded copy
+[DataTable("sales")]
+public sealed partial record SaleRow(
+    [property: Key] long Id,
+    DateTime SoldOn,
+    DateTimeOffset At,
+    [property: StringLength(200)] string CustomerName,
+    [property: Precision(18, 2)] decimal Total,
+    [property: StringLength(3), Ascii] string TotalCurrency);
+// Columns.CustomerName is SqlIdentifier "customer_name"; filters see a name only
+
+// after (sketch)
+[DataTable("sales")]
+[DataIndex("ix_sales_customer_folded", "customer_name_folded")]
+public sealed partial record SaleRow(
+    [property: Key] long Id,
+    DateOnly SoldOn,                                            // date
+    TimeOnly OpensAt,                                           // time(7)
+    DateTimeOffset At,
+    [property: StringLength(200), Searchable] string CustomerName,   // + customer_name_folded
+    [property: Precision(18, 2)] Money Total);                  // total + total_unit
+
+// generated
+public static readonly SqlColumn CustomerName = new(SqlIdentifier.Parse("customer_name"), ColumnType.String(200))
+    { FoldedColumn = SqlIdentifier.Parse("customer_name_folded") };
+public static readonly SqlColumn Total = new(SqlIdentifier.Parse("total"), ColumnType.Decimal(18, 2))
+    { UnitColumn = SqlIdentifier.Parse("total_unit") };
+// BulkMapper.Write: … writer.WriteString(row.CustomerName); writer.WriteString(TextFolding.FoldForMatching(row.CustomerName));
+//                   var total = row.Total.ToRaw(); total.TryRead(Money.RawType, out decimal amount);
+//                   writer.WriteDecimal(amount); writer.WriteString(total.Unit);
+
+// the same table, fluent
+TableSchema.Create("sales", t => t
+    .Column("id", ColumnType.Int64).PrimaryKey()
+    .Column("sold_on", ColumnType.Date)
+    .Column("opens_at", ColumnType.Time)
+    .Column("at", ColumnType.DateTimeOffset)
+    .Column("customer_name", ColumnType.String(200)).Searchable()
+    .Column("total", ColumnType.Decimal(18, 2))
+    .Column("total_unit", ColumnType.AsciiString(16), nullable: true)
+    .Index("ix_sales_customer_folded", "customer_name_folded"));
+```
+
+Writes outside the mapping (a hand-written `UPDATE`, a parameter object, another application) leave the copy stale; a
+trigger cannot compute .NET's fold. A folded copy of a `[Sensitive]` member is personal data too: the mapping rewrites it
+whenever it writes the member, and an erasure by raw SQL must clear it.

@@ -223,12 +223,10 @@
       "name": "Time",
       "group": "foundation",
       "status": "integrating",
-      "progress": 85,
+      "progress": 75,
       "summary": "Trusted time: pluggable sources (central anchor, NTP, HTTPS date, authority, GNSS, peers), monotonic clock, high-water mark, rollback detection; registers a TimeProvider.",
-      "next": "Adoption by apps (UseTpmClock, AuthenticateHighWater, signed central anchor); Linux TPM clock; Roughtime/NTS (⚑T15).",
-      "pending": [
-        "⚑T15 Roughtime/NTS"
-      ],
+      "next": "T-P5 — site time server, UseSiteAnchor(), site time table, peer comparison (03), built by YFex.Offline in O-P4f (anchor and peer sources went to Y…",
+      "pending": [],
       "docs": [
         "YFex/docs/internal/time"
       ]
@@ -300,12 +298,16 @@
       "name": "Authorization",
       "group": "identity",
       "status": "integrating",
-      "progress": 97,
+      "progress": 80,
       "summary": "Decides what: permission catalogs, one CompiledPolicy per message, gates for CQRS/RPC/HTTP/routes/VM commands, signed snapshots for offline, approval tokens, impersonation, site presence, and an admin-published approval-policy table (YFex.Rules.Approvals).",
-      "next": "User review of the 4c decisions ⚑AP1–AP9 (built on the recommendations 2026-11-27); then the Capabilities request ⚑AP7 and the open questions of the consolidation README.",
+      "next": "Z-P7c — reasons for denials (Denial.ToWhy)",
       "docs": [
         "YFex/docs/internal/authorization-consolidation",
         "YFex.Authorization/README.md"
+      ],
+      "pending": [
+        "⚑RA9 The \"captured at creation\" grant",
+        "⚑RA12 Reactions as a second run-as consumer"
       ]
     },
     {
@@ -313,15 +315,12 @@
       "name": "Installations",
       "group": "identity",
       "status": "building",
-      "progress": 80,
+      "progress": 90,
       "summary": "Which installed copy is this, and is that machine one of ours: enrollment, TPM keys, tenant CA certificates, signed rosters and bundles, peer channels (friends), site mesh, pairing, Android handhelds.",
-      "next": "Durable central registry built 2026-11-27 (YFex.Installations.Central.Data, SqlInstallationRegistry over YFex.Data, ⚑I46–I59): Licensing LC-P3/LC-P4 are unblocked. Left: I6 acceptance on a real handheld; ⚑I24 site-tag key, ⚑I42–I44; Oracle live run of the registry.",
+      "next": "I-P6c — the I6 acceptance on one real Android handheld",
       "pending": [
-        "⚑I24",
-        "⚑I42–I44",
-        "real-handheld run",
-        "registry on Oracle (DDL only, ⚑I52)",
-        "⚑I56–I58 (Backup tenant export, Audit facts, Actors stamps: later)"
+        "⚑I45 How do YFex.Inference model files (0.3–2 GB) reach sites?",
+        "⚑I60 Revocation hook at central"
       ],
       "docs": [
         "YFex/docs/internal/installations"
@@ -393,14 +392,19 @@
       "id": "YFex.Data",
       "name": "Data",
       "group": "data",
-      "status": "done",
-      "progress": 95,
+      "status": "building",
+      "progress": 82,
       "summary": "Database access: connections, dialects, query builder, generated row mapping, IBulkWriter, portable schema modules + migrator, row-level security, EF bridge; engines Sqlite/Postgres/SqlServer/Oracle.",
-      "next": "YFex.Data.Placement (tenant → database, router, moves, replicas) from the databases-and-backups design; DS-P7 optional. DS-P8 one-arg BulkWriter.WriteAsync and the YFex.Data.Localization store (LZ22) are in.",
+      "next": "DS-P9 — IFilterDialect on the ANSI base and four engines, mapping metadata, YFex.Data.Filtering, EF pieces; built by filters FL-P3",
       "docs": [
         "YFex/docs/internal/data-schema",
         "YFex/docs/internal/databases-and-backups",
         "YFex.Data/README.md"
+      ],
+      "pending": [
+        "⚑DS45 Take the hierarchies request",
+        "⚑DS46 Take the geography request",
+        "⚑DS47 Take the change-feeds request"
       ]
     },
     {
@@ -461,37 +465,50 @@
       "id": "YFex.Validation",
       "name": "Validation",
       "group": "flow",
-      "status": "done",
-      "progress": 90,
+      "status": "building",
+      "progress": 62,
       "summary": "Shape validation: generated, pure, sync validators for DTOs/commands/view models; violations, constraints, message catalogs; [Requirable] fields required from configuration (IRequiredFields) on client and server.",
-      "next": "Phase 5 Avalonia UI (the data grid now exists in YFex.UI); move the generator's per-keystroke Task.Delay debounce onto TimeProvider (F50). Required-from-configuration (forms FM73/FM74) merged 2026-11-27.",
+      "next": "D-P5 — Avalonia: constraint targets, {y:Field}, YRuleBreakdown, YDecisionTableEditor, approval flow (the YValidation part was built by forms ⚑FM33)",
       "docs": [
         "YFex/docs/internal/validation"
+      ],
+      "pending": [
+        "⚑D39 Model judgments as rule facts",
+        "⚑D40 Public package for controls and forms",
+        "⚑D41 One description of a model shared with Forms",
+        "⚑D44 Security review of offline approvals"
       ]
     },
     {
       "id": "YFex.Rules",
       "name": "Rules",
       "group": "flow",
-      "status": "done",
-      "progress": 95,
+      "status": "building",
+      "progress": 85,
       "summary": "Pure business-rule engine over typed Situations: rule sets, stages, decision tables, directives, traces; explanations (why, per-field reasons, what-if, rule-as-applied replay); dynamic JSON rules, SQL rule store, admin/what-if.",
-      "next": "Phase 6A Fiscal (deferred by the user). RX explanations plan complete (all ⚑RX decided, committed 2026-11-23); required-fields rules merged 2026-11-27.",
+      "next": "waiting on user: ⚑RX43",
       "docs": [
-        "YFex/docs/internal/validation"
+        "YFex/docs/internal/rules"
+      ],
+      "pending": [
+        "⚑RX43 How mixed amount units are refused"
       ]
     },
     {
       "id": "YFex.Cqrs",
       "name": "Cqrs",
       "group": "flow",
-      "status": "done",
+      "status": "building",
       "progress": 95,
       "summary": "Commands/queries contracts, aggregate configuration, generated dispatch, pipeline stages (validation, rules, authorization, approvals, compensation, tenancy).",
-      "next": "Retry is on Resilience since 2026-11-05 (F04).",
+      "next": "waiting on user: ⚑CQS1, ⚑CQS2",
       "docs": [
-        "YFex/docs/internal/cqrs-internals.md",
+        "YFex/docs/internal/cqrs",
         "YFex/docs/public/cqrs.md"
+      ],
+      "pending": [
+        "⚑CQS1 Changes queries and Follow",
+        "⚑CQS2 Caller identity in nested dispatch"
       ]
     },
     {
@@ -840,7 +857,7 @@
         "⚑C22 Copy of a page",
         "⚑C23 Route to a copy",
         "⚑C24 Eject",
-        "+19 more (ydoc ask studio)"
+        "+20 more (ydoc ask studio)"
       ]
     },
     {
@@ -955,10 +972,10 @@
       "id": "YFex.AgentTelemetry",
       "name": "Agent telemetry",
       "group": "ui",
-      "status": "building",
+      "status": "approved",
       "progress": 80,
       "summary": "Dev tool (agentReads): measures which skills/rules/docs agents read and why, from transcripts + silent hooks into SQLite; zero agent tokens.",
-      "next": "AT-P3: expectation checks (Rules, Rules.Dynamic), reports A5–A7/A12/A14–A17, --where (Expressions). AT-P1, AT-P2, AT-P4 workspaces and AT-P5 tool/MCP/token metering built and committed (2026-11-12/13, WIP commit 2026-11-24).",
+      "next": "AT-P3 — expectation checks (Rules, Rules.Dynamic) and the remaining reports A5–A7, A12, A14–A17; --where (Expressions)",
       "pending": [],
       "docs": [
         "YFex/docs/internal/agent-telemetry"

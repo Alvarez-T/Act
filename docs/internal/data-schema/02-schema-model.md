@@ -198,3 +198,91 @@ The fluent model above is the runtime model and the migration-step language. A s
 constants, a `BulkTable` and an `IBulkRowMapper<T>`. Migration versions stay frozen fluent steps, and
 `SchemaAssert.InSync` keeps the two in agreement. Evaluation and design:
 [08 §6](08-evaluation-ef-vs-own-model-vs-generator.md#6-generators-what-they-add-and-what-they-cannot-do).
+
+## 7. Value-object columns (⚑DS35, DS-P10)
+
+Requested by [hierarchies ⚑HR44](../hierarchies/decisions.md). `[DataTable]` maps only primitives (YFSCH103 otherwise) and
+generated readers read other types with `GetFieldValue<T>`, so a struct value type cannot be a column today: not core's
+`HierarchyPath<TKey>` or `TenancyPath`, not an app id (`CategoryId`) or code (`AccountCode : IHierarchyKey`).
+
+Two rules, chosen from the type when the code compiles:
+
+1. A struct implementing core `IPrimitiveValue<TSelf, T>` (`T Value`, `static TSelf From(T)`; a new core marker) maps to
+   `T`'s column (`CategoryId : IPrimitiveValue<CategoryId, long>` → `Int64`). `T` is one of `bool`, `short`, `int`,
+   `long`, `double`, `decimal` (with `[Precision]`), `string` (length as in rule 2, unbounded when none), `DateTime`,
+   `Guid`, `DateTimeOffset`.
+2. Otherwise a struct implementing `ISpanFormattable` and `ISpanParsable<T>` maps to one text column of its invariant
+   text, its length from `[StringLength]` on the member, else the type's public `MaxLength` constant, else error
+   YFSCH112; `[Ascii]` applies: `HierarchyPath<TKey>` (with ⚑DS36's ordinal facet), `TenancyPath`, `EmailAddress`,
+   `PhoneNumber`; `Currency`, `MacAddress`, `Hash256` as text with `[StringLength]`.
+
+Structs of the `System` namespaces are never value objects (`TimeSpan`, `DateOnly`, `Half` are span-parsable too): they keep
+their own mapping or none, so ⚑DS40's `Date` and `Time` columns change no existing schema.
+
+An `IValueObject` type's empty value is NULL and NULL reads back empty. The `[DataTable]` schema, generated readers, bulk
+mappers, parameter binding and scalar reads all use the rule, with no reflection. Vogen is not used: core drops its
+reference and a YFex generator writes the members from the marker declaration (a core design of its own, like unions).
+`IAmount` types are two columns (⚑DS43); ranges and periods come later. Built as DS-P10 by the hierarchies session, before
+FL-P3 step 5 builds on the same generator files.
+
+Rejected, with their costs:
+
+- Vogen `[ValueObject<T>]`: its output is invisible to YFex generators, and its conventions are not YFex's.
+- A positional `record struct X(T Value)` recognised by shape: an implicit convention.
+- Core `IRawValue`: the storage kind is known only at run time.
+- Primitives only: every library converts by hand.
+
+### 7.1 Value objects outside generated code (⚑DS48)
+
+Generated code sees each member's type and can write `row.Id.Value` or parse the text directly. Three runtime paths
+receive the value as an open `T` or as `object` and cannot call `IPrimitiveValue<TSelf, T>.From` or `ISpanParsable<T>.Parse`
+without a constraint: `QueryParameterBuilder.Add(name, object?)`, `ParameterWriter.Add<T>` (and so every generated
+parameter source that forwards a member), and `ExecuteScalar<T>` with the scalar row reader behind `SqlQuery<T>`.
+Today each passes the struct to the provider, which fails, or maps it by reflection as a row.
+
+Proposed: a `ValueColumn<T>` registry with the shape of `RowReader<T>` (`Register`, `Registered`). The generator's module
+initializer registers one for every value type it meets in the compilation: `[DataTable]` and row-reader members,
+object-parameter members, `SqlQuery`/`ExecuteScalar` type arguments and `QueryParameterBuilder.Add` arguments. The
+runtime paths look it up by `T`, or by `value.GetType()` for a boxed value; an unregistered value type throws naming the
+type and the fix (`.Value`, or one generated use). Cost: one dictionary lookup per boxed parameter.
+
+```csharp
+// before: fails in the provider (CategoryId is not a DbType)
+await connection.ExecuteScalar<long>("select count(*) from category where parent_id = @p",
+    new QueryParameterBuilder().Add("p", parentId.Value));
+// after: the generated registration knows CategoryId → Int64
+await connection.ExecuteScalar<CategoryId>("select max(id) from category", null);
+new QueryParameterBuilder().Add("p", parentId);
+```
+
+### 7.2 Nullability of an `IValueObject` member (⚑DS49)
+
+⚑DS35 says an `IValueObject`'s empty value is NULL. A non-nullable member (`EmailAddress Email`) can still hold the empty
+value, so the column must accept NULL unless the row says otherwise. Proposed: such a member maps to a nullable column;
+`[Required]` or `[Key]` makes it NOT NULL, and the bulk mapper and parameter writer throw on an empty value there
+(naming the member, never the value). `X?` of an `IValueObject` writes NULL for both `null` and empty and reads NULL as
+`null`. A struct that does not implement `IValueObject` follows the existing rule: NOT NULL unless `X?`.
+
+## 8. Requests from the hierarchies design (⚑DS36–DS38)
+
+Gaps found while starting `YFex.Data.Hierarchies` ([hierarchies](../hierarchies/README.md) ⚑HR44–HR48); decided with
+⚑HR45, ⚑HR47, ⚑HR48.
+
+### 8.1 Ordinal text facet (⚑DS36)
+
+The model has no collation (§2 lists it as not portable). `ColumnType.OrdinalText(n)`, n UTF-8 bytes: PostgreSQL
+`varchar(n) COLLATE "C"`, SQL Server `varchar(n) COLLATE Latin1_General_100_BIN2_UTF8`, Oracle `varchar2(n byte)` (binary
+under the default `NLS_COMP`), SQLite `text`. Built by hierarchies HR-P2, reused by FL-P3 step 5's folded copies.
+
+### 8.2 The hierarchy generator (⚑DS37)
+
+Generators cannot see each other's output, so only YFex.Data.Generator can put a `[Hierarchy]` table's indexes into its
+generated `Schema`. New files in YFex.Data.Generator read `[Hierarchy]` by metadata name, with two additive hooks: the
+`[DataTable]` emitter adds the tree indexes to `Schema`, and the row-reader pipeline includes `[Hierarchy]` rows.
+Attributes and runtime live in `YFex.Data.Hierarchies`.
+
+### 8.3 Path conditions (⚑DS38)
+
+The hierarchies sketch names `SqlCondition`, `SqlColumn`, `SqlFragment`, none of which exists. Storage members write
+condition text into the caller's query and add their parameters to its `QueryParameterBuilder`, as `IFilterDialect`
+answers do; they move to FL-P3 step 6's `SqlCondition` when it exists.
