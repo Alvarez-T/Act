@@ -187,6 +187,25 @@ public class DateAndInstantFilterTests
     }
 
     [Fact]
+    public void A_resolution_writes_what_it_lets_through_with_the_zone_of_a_window_or_weekdays()
+    {
+        var month = ((InstantFilter)Period.ThisMonth).Resolve(Now);
+        var night = ((InstantFilter)Night).Resolve(Now);
+        var weekend = ((InstantFilter)WeekdaySet.Weekend).Resolve(Now);
+        var anyDay = ((InstantFilter)WeekdaySet.Of(DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+            DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday)).Resolve(Now);
+
+        // Instant ranges: the RangeSet's own compact text, which reads back as the same instants.
+        Assert.True(RangeSet<DateTimeOffset>.TryParse(month.ToString(), null, out var back, out _));
+        for (var instant = new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero); instant.Month != 1; instant = instant.AddMinutes(397))
+            Assert.Equal(month.Matches(instant), back.Matches(instant));
+        Assert.Equal(Night.ToString() + " in America/Sao_Paulo", night.ToString());
+        Assert.Equal(WeekdaySet.Weekend.ToString() + " in America/Sao_Paulo", weekend.ToString());
+        Assert.DoesNotContain(" in ", anyDay.ToString());
+        Assert.Equal("", default(ResolvedInstants).ToString());
+    }
+
+    [Fact]
     public void Daylight_saving_moves_the_window_in_UTC()
     {
         var lateEvening = TimeWindow.Between(T(22), T(23));

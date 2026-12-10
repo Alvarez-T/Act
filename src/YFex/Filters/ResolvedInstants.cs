@@ -171,4 +171,16 @@ public readonly record struct ResolvedInstants : IFilter<DateTimeOffset>
 
     private static string IanaId(TimeZoneInfo zone)
         => zone.HasIanaId ? zone.Id : TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var iana) ? iana : zone.Id;
+
+    /// <summary>
+    /// The compact text of what the resolution lets through, for "why isn't this row shown" (06 §5, ⚑FL164): the instant
+    /// ranges' compact text (as <see cref="RangeSet{T}"/> writes it), or a window's or weekdays' text and the
+    /// zone's IANA id (<c>22:00..06:00 in America/Sao_Paulo</c>). Invariant; display only, never parsed back.
+    /// </summary>
+    public override string ToString() => _kind switch
+    {
+        TimeOfDayKind => _window.HasWindow ? _window.ToString() + " in " + IanaId(_zone!) : _window.ToString(),
+        DayOfWeekKind => _days.Count is 0 or 7 ? _days.ToString() : _days.ToString() + " in " + IanaId(_zone!),
+        _ => _instants.ToString(),
+    };
 }

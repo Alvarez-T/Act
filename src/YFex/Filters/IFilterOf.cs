@@ -43,3 +43,27 @@ public interface IRowFilter<TRow>
     /// <summary>Whether <paramref name="row"/> passes every field filter. Never boxes, allocates or throws.</summary>
     bool Matches(in TRow row);
 }
+
+/// <summary>
+/// A row filter that can say why a row passes or not (filters 06 §5, ⚑FL55, ⚑FL165): "I just saved this sale, where is
+/// it?", the AI explaining an empty answer, support. <c>YFex.Filters.Generator</c> implements it wherever it implements
+/// <see cref="IRowFilter{TRow}"/>.
+/// </summary>
+/// <typeparam name="TRow">The row type.</typeparam>
+/// <example><code>
+/// static void OfferWhy&lt;TFilter&gt;(in TFilter filter, in SaleRow saved, Toast toast) where TFilter : IRowExplainer&lt;SaleRow&gt;
+/// {
+///     if (!filter.Matches(saved)) toast.Offer("Why?", filter.Explain(saved));
+/// }
+/// </code></example>
+public interface IRowExplainer<TRow> : IRowFilter<TRow>
+{
+    /// <summary>
+    /// One <see cref="Reasons.WhyItem"/> per parameter that restricts anything, in declaration order (⚑FL160–FL163): its
+    /// <see cref="Reasons.WhyItem.Field"/> is the parameter, its one condition the filter's compact text, whether
+    /// <paramref name="row"/> passes it (<see cref="Reasons.WhyCheck.Passed"/> or <see cref="Reasons.WhyCheck.Failed"/>, every
+    /// parameter checked) and the row's value, all invariant. A <c>Search</c> parameter is <see cref="Reasons.WhyCheck.Unknown"/>:
+    /// the list's source decides its columns. Allocates; not for a per-row loop.
+    /// </summary>
+    Reasons.WhyReport Explain(in TRow row);
+}
