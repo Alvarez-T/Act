@@ -214,7 +214,7 @@ objects by `ISearchableText` wait for ⚑DS35 (⚑FL146).
   2 666 characters, keys 1.5× wider); a general facet `ColumnType.String(n).Collate(TextCollation.Ordinal)` (room for
   other collations; one more type to name).
 - **The copy (⚑DS42; filters ⚑FL19, ⚑FL68).** The column comes right after its member's; `.Searchable()` follows a fluent
-  column as `PrimaryKey()` does. YFSCH112 when `[Searchable]` is on a member that is not `string`; YFSCH001 / YFSCH109 for
+  column as `PrimaryKey()` does. YFSCH113 when `[Searchable]` is on a member that is not `string` (YFSCH112 went to DS-P10's text values); YFSCH001 / YFSCH109 for
   a long or colliding name. Cost: writes outside the mapping leave it stale (§7.5). Alternatives: `[Folded]` /
   `.Folded()` (names the mechanism, not the use); a link in `ColumnSchema` (canonical bytes and a step for the link);
   parameter objects of a `[DataTable]` type also bind `@<column>_folded` (more interceptor code, an extra parameter in
@@ -232,8 +232,9 @@ type) maps to `<column>` `Decimal(p, s)` from `[Precision]` and `<column>_unit` 
 `ToRaw().Unit`: NULL is the type's default partition (BRL), as in filters ⚑FL86's raw values, so a BRL range writes
 `total_unit IS NULL`. Read back through `T.TryFromRaw(RawValue.Typed(T.RawType, amount, unit))`.
 
-A `Money` member is YFSCH103 today, and the writer's currency condition needs a column. Without `[Precision]` the member
-is YFSCH104. Written by bulk and `MergeAsync`. Cost: a DBA sees NULL for BRL; a unit over 16 characters fails at write.
+Since DS-P10 a `Money` member with `[StringLength]` is one text column (⚑DS35 rule 2: `ISpanFormattable` and
+`ISpanParsable`), and the writer's currency condition needs a column of its own: this rule is checked before ⚑DS35's
+(no consumer has a `Money` column). Without `[Precision]` the member is YFSCH104. As one parameter or a scalar: ⚑DS51. Written by bulk and `MergeAsync`. Cost: a DBA sees NULL for BRL; a unit over 16 characters fails at write.
 Alternatives: name `Money` in the generator and store `Currency.Code` NOT NULL (`'BRL'` visible; a type list of one,
 against infrastructure rules); `<column>_currency` (clearer, a domain word in a generic rule); a ⚑DS35 rule instead
 (⚑DS35's two rules map a type to one column, `Money` needs two).

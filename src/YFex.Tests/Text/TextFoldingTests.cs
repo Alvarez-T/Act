@@ -16,6 +16,27 @@ public class TextFoldingTests
     public void Fold_lowercases_and_drops_accents(string input, string expected) =>
         Assert.Equal(expected, TextFolding.Fold(input));
 
+    /// <summary>The fold a folded database column stores (filters ⚑FL145): marks dropped, so decomposed text folds as precomposed.</summary>
+    [Theory]
+    [InlineData("São Paulo", "sao paulo")]
+    [InlineData("Café", "cafe")]
+    [InlineData("ÅNGSTRÖM", "angstrom")]
+    public void Fold_for_matching_as_a_string_equals_the_span_fold(string input, string expected)
+    {
+        Assert.Equal(expected, TextFolding.FoldForMatching(input));
+        Span<char> buffer = stackalloc char[input.Length];
+        Assert.Equal(expected, buffer[..TextFolding.FoldForMatching(input, buffer)].ToString());
+    }
+
+    [Fact]
+    public void Fold_for_matching_keeps_null_and_returns_the_same_string_when_nothing_changes()
+    {
+        Assert.Null(TextFolding.FoldForMatching((string?)null));
+        const string folded = "already folded";
+        Assert.Same(folded, TextFolding.FoldForMatching(folded));
+        Assert.Throws<ArgumentException>(() => TextFolding.FoldForMatching("abc", new char[2]));
+    }
+
     [Fact]
     public void Folding_keeping_positions_keeps_the_length_and_agrees_with_fold_on_precomposed_text()
     {

@@ -43,7 +43,7 @@ and the log-hash commit. No LINQ outside the IQueryable builder (⚑DS13).
 | 2 | YFex.Data | PostgreSQL dialect answers (`= ANY` array, `AT TIME ZONE`, `unaccent` when told the extension exists) | step 1 | SQL text; runs on PostgreSQL (WSL, `linuxKit`) |
 | 3 | YFex.Data | SQL Server dialect answers (`OPENJSON`, `AT TIME ZONE` with the Windows zone id, `CI_AI` collation) | step 1 | SQL text; runs on SQL Server (LocalDB, and Linux through `linuxKit`) |
 | 4 | YFex.Data | Oracle dialect answers (`JSON_TABLE`, `AT TIME ZONE`, `BINARY_AI`) | step 1 | SQL text; runs on Oracle (container through `linuxKit`) |
-| 5 | YFex.Data (+ generator) | mapping metadata: column collation, the folded copy `<column>_folded` (binary collation, written on insert and update), `Money` amount + currency columns, date and time column types, typed column symbols | names and gaps of this step (asked before it) | generator snapshot and diagnostics tests; schema DDL golden tests on four dialects; bulk and upsert write the folded copy |
+| 5 | YFex.Data (+ generator) | mapping metadata: column collation, the folded copy `<column>_folded` (binary collation, written on insert and update), `Money` amount + currency columns, date and time column types, typed column symbols | [DS-P10](../data-schema/07-phases-and-acceptance.md) (value-object columns, same generator files); ⚑FL145, ⚑FL146 and data-schema ⚑DS39–DS44, ⚑DS51 | generator snapshot and diagnostics tests; schema DDL golden tests on four dialects; bulk and upsert write the folded copy |
 | 6 | YFex.Data.Filtering (new) | `SqlFilterWriter` over every term kind core has (`All`, `Nothing`, `Range`, `In`, `Text`, `AnyOf`, `Local`), `RawValue` → parameter values, `SqlCondition`, `FilterSql.Condition`, not-pushable report; `Money` partition condition | steps 1, 5; names and gaps of this step | unit tests per term kind; the parameterization test (no value in SQL text, crafted values: `'`, `%`, `_`, `\`, `[`, `--`) |
 | 7 | YFex.Data.Filtering | `SqlQueryBuilder.Filter` for one filter and a column, with `CalendarNow` for `DateFilter` and `InstantFilter` (the record-level form: ⚑FL128) | step 6; names of this step | SQL and parameters per filter type |
 | 8 | YFex.Data.Filtering | the IQueryable builder (`Where(filter, Expression<Func<TRow, T>>)` from the term, provider neutral); core `FilterEnumerable` stops throwing for `IQueryable` (05 §3.1) | step 6; names and AOT placement of this step | expression trees per term kind; LINQ to Objects equals `Matches` |
@@ -57,8 +57,8 @@ relations for `EXISTS` and list storage come with FL-P7 (⚑DS28).
 
 The generator is `YFex.Filters.Generator` (⚑FL41), tests in `YFex.Filters.Generator.Tests` (snapshot files of the
 generated code, diagnostics by id). The Validation side is ⚑D42 ([validation D-P7](../validation/README.md)); the Cqrs
-side is the accepted filters row of [cqrs-internals](../cqrs-internals.md). Before each step's code its public names and
-the gaps against the design are put to the user (⚑FL here, ⚑D for Validation); the step waits for them. Each step: Release
+side is [⚑CQS3](../cqrs/decisions.md) ([cqrs 02 §3](../cqrs/02-requests.md)). Before each step's code its public names and
+the gaps against the design are put to the user (⚑FL here, ⚑D for Validation, ⚑CQS for Cqrs, ⚑FL130); the step waits for them. Each step: Release
 build with 0 warnings, its tests, one commit per repository touched and the log-hash commit.
 
 | Step | Repo | Builds | Waits for | Proves |
@@ -67,7 +67,7 @@ build with 0 warnings, its tests, one commit per repository touched and the log-
 | 2 | YFex.Filters | `Resolve(in CalendarNow)` on records with `DateFilter`, `InstantFilter`, `Period` or `Aging` fields (⚑FL99) and the resolved form with `Matches(in TRow)` | step 1; names of this step | results equal core's per-filter resolution (DST in São Paulo and Lisbon); `ValidUntil` is the earliest of the fields |
 | 3 | YFex.Filters | algebra: `IsUnrestricted`, `AllowsNothing`, `Covers`, `Intersect` (and what a parameter that cannot intersect does, 05 §2.2), `Canonical`, `AppendTo(ref StableHash64)` | step 1; names and gaps of this step | the algebra laws of 07 §1 per record; hash golden values |
 | 4 | YFex, YFex.Filters | core `FilterShape` and the `FromViewSpec`/`ToViewSpec` translator (05 §6.2), leftovers reported, `ViewSpec.Search`; the JSON-context diagnostic of ⚑FL95 | step 3; names and gaps of this step | `ToViewSpec(FromViewSpec(v)) == v` for supported filters; every unsupported path, operator and value a leftover |
-| 5 | YFex.Filters | `Explain(in TRow)` → core `WhyReport` (06 §5) | step 2; names and gaps (texts before FL-P5's sentences) | one item per parameter; failed, passed and not checked |
+| 5 | YFex, YFex.Filters | `Explain(in TRow)` → core `WhyReport` (06 §5) on plain records and `Resolved`, core `IRowExplainer<TRow>`, `ResolvedInstants` compact text | step 2; ⚑FL160–FL166 (§5.2) | one item per parameter the user set; each `Passed` or `Failed`, `Search` `Unknown`; resolved items read "rule → resolved" |
 | 6 | YFex.Validation | filter-typed members validated by type, `filter.*` codes and built-in messages, verbs `MaxSpan`, `MaxCount`, `MinTextLength` and `Required` on filter members (01 §10, 06 §7) | ⚑D42; names and gaps of this step (⚑D) | Validation generator and run-time tests per code and verb |
 | 7 | YFex.Cqrs | per ⚑FL129: the deserialization boundary of ⚑FL93; `IFilteredSource<TQuery, TRow>`, `RowSource<TRow>` (LINQ, in memory) and the adapter that registers it as the query handler with paging (04 §10, §10.3) | ⚑FL129, ⚑FL130; names and gaps of this step | a filtered source answers `PagedList<TRow>` through every dispatcher stage; a bad filter JSON is a violation at its path |
 | 8 | YFex.Filters | the filter members of app filter unions (⚑FL11, 03 §6.1; the union itself comes from YFex.Unions.Generator) | step 3; names of this step | snapshot tests; a union field matches, covers and hashes as its active case |
@@ -81,8 +81,8 @@ build with 0 warnings, its tests, one commit per repository touched and the log-
   (only internal registration metadata), and the catalog's readers (the AI schema, the Datasets catalog) come with FL-P5
   and DT-P5; access filters need Actors and Tenancy (FL-P6); cache keys and facets need the whole algebra and FL-P7's
   queries. The raw-SQL row source needs FL-P3's writer.
-- **Cqrs decisions** (⚑FL130). `cqrs-internals.md` is a reference document with a requests table, no decision table
-  and no registered prefix; the Data request had `data-schema` and its ⚑DS rows, Cqrs has nothing equivalent.
+- **Cqrs decisions** (⚑FL130). The names and gaps of the Cqrs parts are ⚑CQS rows in [cqrs decisions](../cqrs/decisions.md),
+  as the Data request's are ⚑DS rows in `data-schema`.
 - **RPC** (⚑FL131). Queries cross Fusion RPC as MemoryPack: YFex.Messaging's generator reports YFRPC0001 for a
   cross-boundary type without `[MemoryPackable]`, and results get hand-registered formatters (`RpcResultFormatters`).
   No core filter type has a formatter, so a filtered query record fails at its first RPC call; ⚑FL93's boundary covers
@@ -245,3 +245,47 @@ Gaps:
   `Shape` or translator, since the union has no spec mapping before then.
 - **Union case types** (⚑FL158). A JSON context also needs each union's case types (unions ⚑UN9); YFF0011 checks end
   types only, and the case types go to YFex.Unions' YFU0006 (⚑FL159).
+
+### 5.2 Step 5
+
+```csharp
+public sealed partial record SalesSearch(Period Date = default, ValueRange<Money> Total = default,
+    TextMatch CustomerName = default, TextMatch Search = default, int Page = 1) : IQuery<PagedList<SaleRow>>;
+
+// a toast after a save that the current list hides: "Why?"
+WhyReport report = query.Resolve(calendarNow).Explain(in savedRow);   // a record without context: query.Explain(in row)
+// "SalesSearch":
+//   Date          Passed   this-month → 2026-12-01..2026-12-31   actual 2026-12-10
+//   Total         Failed   100..                                 actual 80.00
+//   CustomerName  Passed   silva                                 actual Ana Silva
+//   Search        Unknown  the list's handler checks it
+```
+
+Names (new public API): core `IRowExplainer<TRow> : IRowFilter<TRow>` with `WhyReport Explain(in TRow row)` (⚑FL165);
+generated `Explain(in TRow)` on plain records and on `Resolved` (⚑FL164), `virtual`/`override` on derived records as in
+steps 1–3; core compact text on `ResolvedInstants` (⚑FL164); YFF0007 also covers a member named `Explain`.
+
+Gaps:
+
+- **Report shape** (⚑FL160). 06 §5 says "one `WhyItem` per parameter" with a `WhyCheck`, but core puts `WhyCheck` on
+  `WhyCondition`, the checklist of an item; YFex.Rules writes one item per rule with its conditions. One item per
+  parameter keeps `WhyItem.Field`, so a UI can point at the filter chip; one item per record reads like a Rules answer but
+  loses it. `WhyKind` has no value for "a filter": the closest is `Limit`.
+- **States** (⚑FL161). 06 §5 names `Holds`, `Fails`, `NotEvaluated`, `WouldHold`; core has `Passed`, `Failed`,
+  `NotChecked`, `WouldPass`, `WouldFail`, `Unknown`. Its example stops at the first failure as the generated `Matches`
+  does, but a filter is pure and one row is cheap, so nothing is unsafe to evaluate; 07 §4's "failed, passed and not
+  checked" follows this row.
+- **Which parameters** (⚑FL162). An unrestricted parameter is not something the user set. `Search` is never in `Matches`
+  (⚑FL136): the handler decides its columns (04 §6), so the record cannot tell whether a row matches it.
+- **Texts before FL-P5** (⚑FL163). Sentences, chips and field labels are FL-P5's `FilterText` in YFex.Localization
+  (05 §5.2). Each filter has an invariant compact text now (05 §5.1); row values are `Money`, dates, `string`, value
+  objects, `T?` and presence (`EmptyMatch`), with no shared formatter.
+- **Resolved fields** (⚑FL164). `Resolved` holds the resolved filters only, so it cannot show the rule ("this-month");
+  `ResolvedDays` and `ResolvedPeriod` print through their `RangeSet`/`ValueRange` members, `ResolvedInstants` has no text.
+  The record itself is not an `IRowFilter` (step 2), so a record-level `Explain` would need the `CalendarNow` again.
+- **Generic access** (⚑FL165). The toast, the AI and FL-P10's `RowView` explain rows for any record type. Adding
+  `Explain` to `IRowFilter<TRow>` makes every hand-written row filter write one.
+- **Explaining on the server** (⚑FL166). A thin client that saved a row has the row and the query, so it explains
+  locally. A row the client cannot load, or one hidden by an access filter (06 §5: "outside what you may see"), needs a
+  server query like Cqrs `IExplainQuery`, which today explains a field of a situation, not a row of a list.
+- **Union fields** follow ⚑FL157: no `Explain` until step 8.

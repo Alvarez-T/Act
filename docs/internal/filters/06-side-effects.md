@@ -70,10 +70,14 @@ The generated `Explain(in row)` returns a core `WhyReport`, the same model YFex.
 Sale 4521 is not in this list because:
   ✓ Date: this month (12 Nov 2026)
   ✗ Total ≥ R$ 100,00 — the sale is R$ 80,00
-  · Customer contains "silva" — not checked after the first failure (it would match)
+  ✓ Customer contains "silva"
+  ? Search — the list's handler checks it
 ```
 
-- One `WhyItem` per parameter, `WhyCheck.Holds` / `Fails` / `NotEvaluated` / `WouldHold`, text from the sentence projection.
+- One `WhyItem` per parameter the user set, with one `WhyCondition` (⚑FL160, ⚑FL162). Every parameter is checked:
+  `WhyCheck.Passed` or `Failed`, `Unknown` for `Search` (⚑FL161). Texts: compact text and invariant values until FL-P5's
+  sentences (⚑FL163); records with context fields explain through `Resolved` (⚑FL164); generic callers use
+  `IRowExplainer<TRow>` (⚑FL165); explaining on the server comes with FL-P6 (⚑FL166).
 - access filters (04 §3) explain as "outside what you may see", never the rule's details.
 - Typical entry points: "I just saved this sale, where is it?" (a toast with *Why?* after a save that the current filter
   hides), the AI explaining an empty answer, support.

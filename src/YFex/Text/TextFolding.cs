@@ -115,9 +115,13 @@ public static class TextFolding
     /// Folds <paramref name="value"/> into <paramref name="destination"/> for matching, dropping non-spacing marks as
     /// <see cref="Fold"/> does, so decomposed text (a letter followed by a combining accent) folds as its precomposed form. Returns the length
     /// written, at most <c>value.Length</c>; allocates nothing once the characters' tables are built (filters ⚑FL17).
+    /// This is the fold <c>TextMatch</c> compares in memory and the one a folded database column stores (filters ⚑FL145).
     /// </summary>
-    internal static int FoldForMatching(ReadOnlySpan<char> value, Span<char> destination)
+    /// <exception cref="ArgumentException"><paramref name="destination"/> is shorter than <paramref name="value"/>.</exception>
+    public static int FoldForMatching(ReadOnlySpan<char> value, Span<char> destination)
     {
+        if (destination.Length < value.Length)
+            throw new ArgumentException("The destination is shorter than the value.", nameof(destination));
         var written = 0;
         foreach (var c in value)
         {
@@ -126,6 +130,25 @@ public static class TextFolding
             destination[written++] = FoldChar(c);
         }
         return written;
+    }
+
+    /// <summary>
+    /// <see cref="FoldForMatching(ReadOnlySpan{char}, Span{char})"/> as a string: what a folded copy of a column holds
+    /// (filters ⚑FL145). Returns <paramref name="value"/> itself when folding changes nothing, and <see langword="null"/> for
+    /// <see langword="null"/>.
+    /// </summary>
+    /// <example><code>
+    /// TextFolding.FoldForMatching("São Paulo")      // "sao paulo"
+    /// TextFolding.FoldForMatching("Café")     // "cafe" (the combining accent is dropped, as in "Café")
+    /// </code></example>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(value))]
+    public static string? FoldForMatching(string? value)
+    {
+        if (value is null || value.Length == 0) return value;
+        const int StackLimit = 256;
+        Span<char> buffer = value.Length <= StackLimit ? stackalloc char[StackLimit] : new char[value.Length];
+        var folded = buffer[..FoldForMatching(value, buffer)];
+        return folded.SequenceEqual(value) ? value : folded.ToString();
     }
 
     // Lowercase, then the letters with no decomposition that are still one letter without their stroke or dot.

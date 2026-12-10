@@ -1,8 +1,32 @@
 # Filter value types — Log
 
+## 2026-12-10 · FL-P4 · building
+
+- Built: Step 5: core `IRowExplainer<TRow> : IRowFilter<TRow>` (`Explain(in TRow)`, ⚑FL165) and `ResolvedInstants.ToString()` (the instant ranges' text, or a window's or weekdays' text and " in " the IANA id, ⚑FL164); generated `Explain(in TRow)` on plain records (they implement `IRowExplainer` in place of `IRowFilter`; `virtual`/`override` as `Matches`) and on `Resolved` (it keeps the record in a private field; `Resolve` passes `this`): per ⚑FL160–FL163 one `WhyItem` per restricting parameter in declaration order (title and `Field` the parameter, `Key` `filter:{Record}/{Parameter}`, `Kind = Limit`) with one `WhyCondition` (the compact text, `Passed`/`Failed` by the same test as `Matches`, the row value invariant), `Search` `Unknown`, a resolved field "rule → resolved"; YFF0007 covers `Explain` on records without context fields
+- Commits: Step 5: YFex.Filters 79d9ca2, core YFex ce66921 (user OK 2026-12-10; the docs commit holds only this step's lines, the FL-P3 session's edits stay uncommitted)
+- Decisions: Step 5: user 2026-12-10: ⚑FL160–FL166 as recommended; taken while building, for the user to confirm: row dates, times and instants written ISO 8601 ("O") as the filters' compact text writes them (invariant `DateOnly` gives 12/04/2026); `Search`'s `Detail` "the list's handler checks it" (English until FL-P5); the `WhyKey` id uses the record name without white space; YFF0007 reserves `Explain` only on records without context fields (a resolving record explains through `Resolved`, so it may declare its own `Explain`); the file-local `__FilterFields` is now written on every generated record (`Item`, `Unchecked`, `Format`)
+- Deviations: Step 5: none
+- Gotchas: Step 5: `dotnet build filters.slnx -c Release` builds core in Debug (`YFex -> …\bin\Debug\net11.0\YFex.dll`: MSBuild unsets the configuration of a reference outside the solution), so the test output holds the Debug core and `Matches_allocates_nothing` fails at 61.6 B per row; building the test project copies the Release core and it passes; this is the step 3 flake (⚑FL167); a bash heredoc dropped the backslashes of escaped quotes in a Python edit of the emitter (the Edit tool was used instead)
+- Tests: Step 5: YFex.Filters.Generator.Tests Release 78/78 (5 snapshots updated; YFF0007 for `Explain`; a resolving record explains through `Resolved` and may declare `Explain`; a derived record over another row writes no `override`); YFex.Filters.Tests Release 132/132 against the Release core (8 new `ExplainTests`: listed parameters and order, every parameter checked equals its own filter over 600 rows × 7 records with a failure after a failure, invariant texts and values, `Search` unknown, a parameter that allows nothing, resolved "rule → resolved" in São Paulo and agreement with `Matches` over 500 rows, generic calls through `IRowExplainer`, a base-typed call on a derived record); core YFex.Tests filters 1042/1042 (`ResolvedInstants` text); filters.slnx and core Release 0 warnings
+- Not verified: Step 5: `Explain` under AOT (step 10); a UI rendering the report (FL-P8); generic filter records
+- Next: Step 5 committed; next step 6 (Validation, ⚑D42), its names and gaps asked first
+
+## 2026-12-10 · FL-P3 · building
+
+- Built: step 5 (YFex core, YFex.Data; the mapping metadata of data-schema file 11): core TextFolding.FoldForMatching public plus a string overload (⚑FL145); BulkColumnType.Date and Time appended, ColumnType.Date, Time, OrdinalString(n) and IsOrdinal (flag bit 2, existing checksums unchanged), BulkRowWriter.WriteDate/WriteTime, BulkRowBatch.GetDate/GetTime, DDL on four engines, PostgreSQL and Oracle bulk writers, EF bridge types and collation; SqlColumn (⚑DS39) as the generated Columns.X; [Searchable] and TableSchemaBuilder.Searchable() add <column>_folded, written by the bulk mapper and MergeAsync shapes (⚑DS41, ⚑DS42); amounts (IAmount + IPartitionedComparable, by metadata name) map to <column> and <column>_unit in schema, bulk mapper, readers and MergeAsync, checked before DS-P10's value-object rules (⚑DS43); a rule value bound as one parameter or read as a scalar throws naming the fix (⚑DS51); YFSCH113; public guide YFex.Data docs/SCHEMA.md 'Filter mapping'
+- Decisions: user 2026-12-10: data-schema ⚑DS51; build details 1–8 put to the user (amounts by interfaces, no extra Columns symbols, a reader refuses an amount without its unit, YFSCH113 also for unbounded text, readers convert DateOnly/TimeOnly, EF collation from the engine, folded copy as one string per row, repositories). Taken while building: SchemaSqlGenerator.Collation(ColumnType) (public virtual; PostgreSQL "C", SQL Server Latin1_General_100_BIN2) appended after the type in WriteColumn, so TypeName stays collation-free for row-security key types and EF store types; amount helpers are file-local generated code (DataAmounts, through IRawValue<T> constraints); OracleDialect.BindParameter binds DateOnly as DATE and TimeOnly as INTERVAL DAY TO SECOND on a copy of the parameter; PostgresDialect.BindParameter binds a DateTimeOffset in UTC (Npgsql refuses another offset for timestamptz; MergeAsync of a row with an offset failed before this step too)
+- Gotchas: ODP.NET throws in OracleParameter.Value's setter for DateOnly/TimeOnly, so the conversion must happen before the base binding; object parameters bound by the generated interceptors write straight to the command with no dialect, so a DateOnly/TimeOnly object parameter still fails on Oracle and an offset instant on PostgreSQL (older than this step); the 65 535-parameter Oracle test can leave the listener refusing connections for the next tests (ORA-50201) when the WSL distro idles out: keep it alive with wsl.exe -d yfex-linux -- sleep
+- Tests: YFex.Data.Tests Release 466/466 on SQLite, PostgreSQL 17.12 (fl-p0-pg), SQL Server 2022 CU27 (fl-mssql) and Oracle Free 23 (fl-ora): FilterMappingTests (schema equals the fluent form, SqlColumn links, canonical flags, round trip with folded copy and unit, date and time compares, MergeAsync writes copy and unit, amount without unit refused, ⚑DS51 refusals), golden DDL filter-mapping on four engines, YFSCH109 and YFSCH113 diagnostics; EntityFramework 41/41, Localization 7/7, Tenancy 13/13, DataMining 2/2; YFex.Tests TextFolding and TextMatch 160/160; AOT smoke win-x64, exe of this publish, all checks ok (IL warnings only from MemoryPack and Oracle.ManagedDataAccess); data.slnx Release 0 errors, 0 compiler warnings; YFex.Rules.Data, YFex.AgentTelemetry, YFex.Moments.Server build
+- Not verified: a [Searchable] copy added to a table that already has rows is not filled (⚑DS44, a later DS phase); the full YFex.Tests suite (only the TextFolding and TextMatch tests ran)
+- Next: commit on the user's OK (YFex core, YFex.Data, YFex docs); then step 6 (SqlFilterWriter), its names and gaps asked first
+
+## 2026-12-10 · docs · decided
+
+- Decisions: user decided ⚑FL160–FL166
+
 ## 2026-12-09 · docs · decided
 
-- Decisions: user decided ⚑FL131, ⚑FL132, ⚑FL134, ⚑FL136, ⚑FL137, ⚑FL129, ⚑FL133, ⚑FL135, ⚑FL138–FL140, ⚑FL141–FL144, ⚑FL147, ⚑FL148, ⚑FL149–FL156, ⚑FL157, ⚑FL158
+- Decisions: changed ⚑FL130 (Cqrs-side decisions are ⚑CQS rows in cqrs/decisions.md (cqrs design, migrated 2…); user decided ⚑FL131, ⚑FL132, ⚑FL134, ⚑FL136, ⚑FL137, ⚑FL129, ⚑FL133, ⚑FL135, ⚑FL138–FL140, ⚑FL141–FL144, ⚑FL147, ⚑FL148, ⚑FL149–FL156, ⚑FL145, ⚑FL146, ⚑FL157, ⚑FL158
 
 ## 2026-12-09 · FL-P4 · building
 
@@ -70,7 +94,7 @@
 
 ## 2026-12-08 · docs · decided
 
-- Decisions: user decided ⚑FL102, ⚑FL105, ⚑FL106, ⚑FL107, ⚑FL108–FL111, ⚑FL112–FL114
+- Decisions: user decided ⚑FL102, ⚑FL105, ⚑FL106, ⚑FL107, ⚑FL108–FL111, ⚑FL112–FL114; ⚑FL71 (deferred → decided, answered with hierarchies ⚑HR35)
 
 ## 2026-12-08 · FL-P2 · building
 
