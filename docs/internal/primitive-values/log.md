@@ -1,5 +1,12 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-10 · docs · built
+
+- Built: Linux run of the primitive-value suites (VO-P1–VO-P7, data-schema DS-P11) on WSL yfex-linux: Ubuntu 26.04.1, OpenSSL 3.5.5, SDK 11.0.100 (installed side by side: the distro's 11.0.100-preview.4 cannot parse `closed record`); working trees as of 2026-12-10, with other sessions' uncommitted edits
+- Gotchas: `YFex.Devices/Directory.Build.props:14` tests `Contains('\src\')`, never true on Linux, so the Devices.Generators analyzer is not added and Devices fails to build (CS1061/CS1501): fixed only in the Linux copy; NU1510 from `YFex.Networking.csproj:20-21` breaks the Devices.Tests build on SDK 11.0.100 (passed with -p:WarningsNotAsErrors=NU1510)
+- Tests: YFex.Values.Generator.Tests 78/78; YFex.Tests 1678/1682, its 93 Values tests all pass, the 4 failures are Filters allocation tests (WeekdaySetTests, RangeSetTests, ValueRangeTests, DesignExampleTests) that fail the same way on Windows; YFex.Values.AotSmoke Native AOT linux-x64 0 IL warnings, prints ok; YFex.Data.EntityFramework.Tests 41/41; YFex.Devices.Tests ValueObjectTests and PrimitiveValueMoveTests 150/150 after the Linux copy's Directory.Build.props fix above
+- Not verified: musl (Alpine) and Debian containers; Native AOT on musl
+
 ## 2026-12-10 · VO-P7 · committed
 
 - Commits: YFex 9173124 (YFex.Devices not touched)
