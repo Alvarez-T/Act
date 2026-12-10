@@ -18,5 +18,6 @@ topic.
 | `premise` | the question or the design started from a wrong assumption |
 | `docs-gap` | the design does not say, or says it unclearly |
 | `verification` | how something is proven to work |
+| `security` | who may see or do what; what could leak |
 | `ux` | what the person using the app sees and does |
 | `process` | how agents and sessions work, write docs or ask |

@@ -4,7 +4,7 @@
 > Existing code: `YFex.Cqrs/src/YFex.Cqrs/Configuration/*ConfigurationBuilder.cs`, `Runtime/CommandPolicy.cs`,
 > `Runtime/QueryPolicy.cs`, `CompiledMessagingRegistry.cs`, `Error.cs`, `ErrorType.cs`, `ConflictPolicy.cs`;
 > `YFex.Messaging/src/YFex.Messaging.Rpc/LocalDispatcher.cs`, `FusionMessageBus.cs`, `HandlerInterfaces.cs`,
-> `OutboxReplayer.cs`. Read `docs/internal/cqrs-internals.md` and `messaging-internals.md` first.
+> `OutboxReplayer.cs`. Read `docs/internal/cqrs/01-internals.md` and `messaging-internals.md` first.
 > **Phase 3 implementers:** read the "Phase 3 handoff" at the end of 13 first — the as-built code differs from what
 > this file assumes (the server does not validate RPC calls today, the Fusion client drops the server `Error`,
 > type-ref validators never run, the RPC wire format is unverified) and four new decisions (Q-A…Q-D) must be asked.
@@ -54,7 +54,7 @@ Why this order:
   a customer can leak existence to an unauthorized caller.
 - **Rules before context rules**: rules are pure/cheap; context rules do I/O.
 
-## 2. Fluent configuration API (D14, ⚑P2)
+## 2. Fluent configuration API (D14, ⚑D23)
 
 Added to `CommandConfigurationBuilder<TCommand>`, `CommandConfigurationBuilder<TCommand, TResult>`
 and `QueryConfigurationBuilder<TQuery, TResult>`:
@@ -238,7 +238,7 @@ Algorithm:
 3. `NeedsApproval` → valid `OverrideToken` for every required permission and **this** fingerprint?
    yes → continue; no → `Error.ApprovalRequired(d.Approvals, d.Fingerprint)`.
 4. `IDecisionBound` and `cmd.DecisionFingerprint != d.Fingerprint` → apply `DecisionMismatchPolicy` (§8).
-5. Continue; `d` is available to the handler (§9) and its `Adjustments` must be persisted by it (06 §2).
+5. Continue; `d` is available to the handler (§9) and its `Adjustments` must be persisted by it ([rules 03 §2](../rules/03-trace-and-explanation.md)).
 
 **Override tokens:** issued by `RuleAdmin.Commands.ApproveDecision(permission, fingerprint, situationHash)`
 executed with the approver's credentials; HMAC-signed server-side (approver id, permission,
@@ -256,7 +256,7 @@ verified and flagged on replay — **open question for implementation** (securit
 ```csharp
 public sealed partial record GetSaleOptions(SaleSituation Situation) : IQuery<SaleOptionsView>, ICacheable;
 // handler: evaluates and returns limits/options/explanation; cache key = situation hash + ruleset version;
-// invalidated by RulesetPublished (05 §4.4) through the existing invalidation groups / Live state.
+// invalidated by RulesetPublished (rules 02 §4.4) through the existing invalidation groups / Live state.
 ```
 
 ## 8. Offline outbox & fingerprints
@@ -282,7 +282,7 @@ public enum DecisionMismatchPolicy : byte
   with the structured `Error` (violations), so the app's "sync issues" screen can show them with
   messages and paths.
 
-## 9. Handlers (⚑P7 — opt-in, existing interfaces unchanged)
+## 9. Handlers (⚑D24 — opt-in, existing interfaces unchanged)
 
 ```csharp
 // YFex.Messaging.Rpc/HandlerInterfaces.cs — additions
@@ -302,7 +302,7 @@ The handler-registration generator (`YFexLocalHandlerRegistrations`, `LocalHandl
 new shapes; `Valid<T>` is created by the pipeline after stage 1 (internal factory in YFex.Validation
 exposed to YFex.Cqrs via `[InternalsVisibleTo]` or a dedicated `ValidationPipeline.Seal(in T)` API).
 
-## 9.1 Events
+### 9.1 Events
 Validate at **trust boundaries** only: the producer validates before publishing, and messages entering
 from outside the process (RPC/HTTP/outbox replay) pass the pipeline. Internal hops (in-process
 subscribers of an already-validated event) do not re-validate.

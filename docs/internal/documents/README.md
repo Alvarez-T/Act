@@ -1,12 +1,12 @@
 # YFex.Documents, YFex.Reports and label printing — Design
 
-> Status: proposed 2026-11-29 · prefix ⚑DO1–DO33, ⚑RP1–RP23, ⚑LP1–LP15, ⚑BC1–BC4 · open 75 · next DO-P0
+> Status: proposed 2026-11-29 · prefix ⚑DO1–DO33, ⚑RP1–RP24, ⚑LP1–LP15, ⚑BC1–BC4 · open 76 · next DO-P0
 > Kind: infrastructure library family · Repos: YFex.Documents, YFex.Reports, YFex.Barcodes (proposed), YFex.Devices · Origin: 2026-11-29, the user asked for controls to edit and preview Markdown, PDF and DOCX, reports, and thermal-printer labels
 
 ## Now
 
 - next: DO-P0 — spikes: managed font measuring, Avalonia glyph drawing from the font bytes, CommonMark spec runner, GDI printing
-- waiting on user: ⚑DO1–DO31, ⚑RP1–RP23, ⚑LP1–LP15, ⚑BC1–BC4
+- waiting on user: ⚑DO1–DO31, ⚑RP1–RP24, ⚑LP1–LP15, ⚑BC1–BC4
 - blocked: BC-P1 by ⚑BC2
 - blocked: RP-P0, RP-P1 by ⚑DO25
 - blocked: RP-P2 by ⚑RP12
@@ -86,7 +86,7 @@ Order asked by the user (2026-11-29): PDF last, DOCX just before it (05 §1).
 | YFex.Mvvm | lacks a workspace view-model base | a `DocumentWorkspaceViewModel` base (dirty, save, refresh, export) | ⚑DE7 |
 | YFex.UI (+ Forms, DataGrid, design mode) | used | controls; parameters form from the report's parameter shape; `CurrentView` seam (UI plan ⚑DE rows) | — |
 | YFex.Studio | better placement | users compose reports over catalog queries, per-scope revisions, enact, audit, overlays on developer reports (levels 1–3); data sources share `DataSourceSet` | ⚑RP2, ⚑RP10 |
-| YFex.Revisions (design) | used | report definitions as a revision kind (draft → check → enact → revert) | ⚑RP23 |
+| [YFex.Revisions](../revisions/README.md) (design) | used | report definitions as a revision kind (draft → check → enact → revert) | ⚑RP23 |
 | YFex.Capabilities | used | each report is a capability (`reports.<key>.run`, parameter shape): search bar, command palette, AI; data sources listed from queries opened to `UserBuilt` | ⚑RP15 |
 | YFex.Search | used | reports found through Capabilities; full-text search over documents' plain text later | ⚑RP15 |
 | YFex.Authorization | used | per-report permission; export, print, reprint and design permissions; field access when it exists (⚑C19) | ⚑RP11 |
@@ -136,6 +136,6 @@ Each owner decides the shape.
 | ⚑DO13 | YFex.Cryptography | — | `YFex.Cryptography.Pdf`: PAdES B-B / B-T signatures over the writer's byte ranges | no (new package) | DO-P6 |
 | ⚑LP8 | YFex.Networking | — | printer discovery profile (9100 probe, SNMP Printer MIB) | no | LP-P2 |
 | ⚑RP2, ⚑RP10 | YFex.Studio | — | user-built reports as a Studio level; one `DataSourceSet` with reports; recorded in the [Studio README](../studio/README.md) ecosystem fit | design change | RP-P4 |
-| ⚑RP23 | YFex.Revisions (design) | — | report definitions as a revision kind | design change | RP-P4 |
+| ⚑RP23 | [YFex.Revisions](../revisions/README.md) | — | report definitions as a revision kind | design change | RP-P4 |
 | — | YFex.Axamly | — | a host-neutral package of `YFex.CompletionEngine` for an in-app AXAML language service (UI ⚑DE2) | maybe (package split) | — |
 | — | YFex.UI | — | the controls and owner changes in the UI plan's §6 ([documents-and-reports](../../../../YFex.UI/docs/plans/documents-and-reports/README.md), ⚑DE rows) | see there | — |

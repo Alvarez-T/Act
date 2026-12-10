@@ -1,4 +1,4 @@
-# 04 — YFex.Rules (rule enforcement engine)
+# 01 — YFex.Rules (rule enforcement engine)
 
 > **Names updated 2026-09-30 (D35–D38):** the engine is domain-agnostic — amounts are any `IAmount<T>`/number (not
 > Money), adjustments are `Increase`/`Decrease`, publishing tiers are app-declared `[RuleTier]` fields (no built-in
@@ -168,7 +168,7 @@ app-provided `ISituationSanitizer<TS>` (required by the loader) that overwrites 
 (`[Scope]` fields, actor/role, anything security-relevant) from the server context — a client must never
 be able to claim another tenant, store or role.
 
-**UI:** the VM builds it from its own state (`BuildSituation()`, 07 §7). Async facts (customer tier)
+**UI:** the VM builds it from its own state (`BuildSituation()`, [validation 07 §7](../validation/07-state-integration.md)). Async facts (customer tier)
 are loaded by a separate reaction; the decision is recomputed synchronously.
 
 **Business date rule:** the client captures `BusinessDate` **once, when the sale/document is opened**
@@ -217,7 +217,7 @@ public readonly ref struct RuleContext
 [Effective(From = "2026-01-01")]                 // optional window, compared to the [RuleEffectiveDate] field
 public readonly struct GoldLoyalty : IRule<SaleSituation>
 {
-    /// Editable parameter: code decides the logic, the tenant decides the number (05 §5).
+    /// Editable parameter: code decides the logic, the tenant decides the number (02 §5).
     public static readonly RuleParameter<Percentual> DiscountRate =
         new("rate", Percentual.Of(5), ["Tenant"], guard: new(Percentual.Of(0), Percentual.Of(15)));
 
@@ -237,13 +237,13 @@ public readonly struct BoletoSingleInstallment : IRule<SaleSituation>
 ```
 
 Applicability conditions written as `&&`-chains of simple comparisons are **split by the generator
-into condition ids** for the trace ("not applied: requires Payment = CreditCard") — see 06 §4.
+into condition ids** for the trace ("not applied: requires Payment = CreditCard") — see 03 §4.
 
 ### 3.2 `RuleParameter<T>`
 
 ```csharp
 /// A named, typed, versioned value a rule reads through RuleContext.Get. Default comes from code;
-/// layers allowed by EditableAt may override it (stored/versioned like tables, 05 §5). `guard`
+/// layers allowed by EditableAt may override it (stored/versioned like tables, 02 §5). `guard`
 /// is a sealed bound: overrides outside it are rejected at publish and clamped+traced at evaluation.
 public sealed class RuleParameter<T>(string name, T @default, EditableAt editable = EditableAt.None, Limits<T>? guard = null);
 
@@ -393,7 +393,7 @@ public sealed class Decision<TSituation> : IEquatable<Decision<TSituation>> wher
     public ViolationList Violations { get; }                 // Deny/Warn + [Requested] checks, paths = situation field names
     public ApprovalRequestList Approvals { get; }            // which permissions are needed and why
     public DecisionTotals Totals { get; }                    // per line + subtotal + final, after all stages
-    public AdjustmentList Adjustments { get; }               // AppliedAdjustment[] — ALWAYS present (06 §2)
+    public AdjustmentList Adjustments { get; }               // AppliedAdjustment[] — ALWAYS present (03 §2)
     public RulesetVersion RulesetVersion { get; }            // code version + data version used
     public ulong Fingerprint { get; }                        // hash of the OUTCOME (§8) — not of the trace
     public DecisionTrace? Trace { get; }                     // null unless TraceLevel > Off (06)
@@ -403,10 +403,10 @@ public sealed class Decision<TSituation> : IEquatable<Decision<TSituation>> wher
     public T? Max<T>(SituationField<TSituation, T> field);   // convenience for bindings: Policy.Max(Fields.Installments)
     public T? Min<T>(SituationField<TSituation, T> field);
     public OptionSet Options(SituationFieldRef field);
-    /// FieldConstraints for a situation field — what the UI merges into IValidationSource (07 §7.3).
+    /// FieldConstraints for a situation field — what the UI merges into IValidationSource (validation 07 §7.3).
     public FieldConstraints ConstraintsFor(SituationFieldRef field);
 
-    /// Human explanation built from Adjustments (+Trace when present) and a message catalog (06 §5).
+    /// Human explanation built from Adjustments (+Trace when present) and a message catalog (03 §5).
     public Explanation Explain(IMessageCatalog catalog, CultureInfo culture);
 }
 
@@ -423,10 +423,26 @@ public readonly struct DecisionTotals
 {
     public Money Gross { get; }                       // Σ lines before any adjustment
     public Money Final { get; }
-    public ReadOnlySpan<LineTotal> Lines { get; }     // per line: gross, item adjustments, ALLOCATED subtotal/payment adjustments (⚑P9), net
+    public ReadOnlySpan<LineTotal> Lines { get; }     // per line: gross, item adjustments, ALLOCATED subtotal/payment adjustments (⚑D32), net
     public Money AdjustmentsTotal { get; }
 }
 ```
+
+### 6.1 Units of amounts (⚑D43, RX-P8)
+
+Today the engine reads each amount input through `Amounts.ToDecimal` and keeps only the rule set's `RawType` in its running
+totals, so `Amounts.ToRaw` / `Amounts.FromDecimal` hand every result back in the type's default unit: a sale in USD comes
+back as BRL.
+
+- The running totals keep one unit next to the type: the `RawValue.Unit` of the first amount input that carries one
+  (`Base`, `LineBase`, amounts of `Increase` / `Decrease` directives, amount cells of tables and guardrails). `null` is the
+  type's default unit, and an input in the default unit matches it.
+- Every result built from the totals is built with core `RawValueConvert.FromDecimal(decimal, RawType, string? unit)`:
+  `Totals` (initial, final, change, lines), allocations, `RuleOutput<TS,T>` values, applied adjustment amounts, and the
+  amounts in explanations and what-if answers.
+- An amount input in another unit is never added; how it is refused is ⚑RX43.
+- The fingerprint hashes the unit only when it is set, so the fingerprints of default-unit decisions (the golden BRL sales)
+  stay as they are; stored adjustments keep their unit for audit and replay.
 
 ## 7. Evaluation algorithm (normative)
 
@@ -449,7 +465,7 @@ public readonly struct DecisionTotals
    6. After the stage's last group: compute the rule set's `[Output]` methods declared `After = nameof(thisStage)`; outputs without `After` are computed after the last stage.
 4. **Allocate** subtotal/payment-stage adjustments to lines proportionally to each line's current
    base; remainder cents go to the line with the largest base (deterministic tie-break: lowest index).
-   Needed for NF-e `vDesc` per item (⚑P9).
+   Needed for NF-e `vDesc` per item (⚑D32).
 5. **Guardrails**: re-check sealed bounds (a table row/parameter somehow outside) → clamp + trace
    `Overridden(by Sealed)`.
 6. **Check `[Requested]` fields** (situation fields and `[Requested]` derived fields) against final limits/options: outside → per `OnExceed`: Deny →
@@ -466,9 +482,9 @@ then rule code ordinal), no hash-set iteration, no floating point for money.
 64-bit `StableHash64` (YFex core, `YFex.Helpers`) over a canonical binary write of the **outcome**: verdict kind; limits (field id, min,
 max) sorted by field id; options; adjustments (rule code, target, amount) in application order;
 approval permissions; violation (path, code) pairs. **Excludes** the trace and the ruleset version
-(same outcome under a newer version still matches — that is what offline replay wants, 09 §8).
+(same outcome under a newer version still matches — that is what offline replay wants, [validation 09 §8](../validation/09-cqrs-messaging.md)).
 
-Differences with Trace → 06 §1.
+Differences with Trace → 03 §1.
 
 ## 9. Layers, editability, guardrails (D12)
 
@@ -494,7 +510,7 @@ situation's `RuleTierPath`, except:
   code with a table/dynamic rule of the same code.
 
 Permissions are strings (`"sales.rules.installments.publish"`) on table/parameter declarations;
-YFex.Cqrs checks them with YFex.Authorization on the publish command (05 §4).
+YFex.Cqrs checks them with YFex.Authorization on the publish command (02 §4).
 
 Scope resolution (most specific wins) is the same problem `YFex.CustomLogic` solves in
 `CustomLogicRegistry`; composer-design §16 already plans extracting a reusable `ScopedTable<TKey, TEntry>`
@@ -509,7 +525,7 @@ extract it as part of Phase 4b).
 public readonly record struct RulesetVersion(ulong CodeVersion, long DataVersion);
 
 /// Immutable published content of ONE table/parameter set/dynamic rule for ONE scope, effective
-/// from a date. Never edited — changes create a new version (05 §4).
+/// from a date. Never edited — changes create a new version (02 §4).
 public sealed class RulesetSnapshot { public long Version; public DateOnly EffectiveFrom; public RuleTierPath Scope; … }
 
 /// Holds compiled rule sets per (scope, effective window); resolves by asOf; hot-swaps atomically
@@ -586,12 +602,12 @@ re-runs. v1 may skip this: a full evaluation is microseconds for realistic rule 
 | `AdjustmentList` | readonly struct | exact-size `AppliedAdjustment[]` with struct enumerator |
 | `LineTotal` / `LineAllocation` | readonly structs | per-line gross/adjustments/net; per-line share of a subtotal/payment adjustment |
 | `ApprovalRequest` / `ApprovalRequestList` | readonly struct / list | `(string Permission, Violation Reason, RuleRef Rule)` |
-| `OverrideToken` | readonly record struct | signed `(approverId, permission, fingerprint, expiresAt, signature)` — issued by `RuleAdmin.Commands.ApproveDecision` (09 §6) |
+| `OverrideToken` | readonly record struct | signed `(approverId, permission, fingerprint, expiresAt, signature)` — issued by `RuleAdmin.Commands.ApproveDecision` ([validation 09 §6](../validation/09-cqrs-messaging.md)) |
 | `EvaluationScratch` / `RuleEvaluator<TS>` | pooled class / reusable evaluator | buffers for evaluation; bulk mode |
 | `IdentitySituationLoader<TS>` / `ISituationSanitizer<TS>` | class / interface | loader for messages that carry a situation + mandatory sanitizer (`TS Sanitize(in TS s)`) |
 | `SituationPathMap` | builder | `map.Path("Lines[]", "Items[]")` — situation → message path renames for `.UseSituation` |
-| `IDecisionTable<TS,TRow>` | interface (generated impl) | static `Schema`, `Freeze`, `Check`, `Evaluate`, `RowsJson` (05 §2) |
+| `IDecisionTable<TS,TRow>` | interface (generated impl) | static `Schema`, `Freeze`, `Check`, `Evaluate`, `RowsJson` (02 §2) |
 | `FrozenTable<TRow>` / `TableSchema` / `RowMeta` | classes/structs | frozen index; column metadata; per-row metadata (05) |
 | `TableVersionInfo` / `TableVersionPayload` | records | version header (no rows) / header + serialized rows |
 | `RuleOverrideAction` | [Union] | `Disable` \| `ReplaceWith(string code)` |
-| `RuleDefinitionView` | record | display model of a rule definition at a version (06 §6) |
+| `RuleDefinitionView` | record | display model of a rule definition at a version (03 §6) |

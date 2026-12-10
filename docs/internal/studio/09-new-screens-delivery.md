@@ -64,51 +64,10 @@ built and tested this for rule data, and Studio screens need exactly the same li
 
 ### 3.1 `YFex.Revisions` (C4, C5)
 
-**When:** extracted from Rules.Admin when Studio reaches **P3**. Rules.Admin becomes its first
-consumer and Studio its second. Until then, Studio P0–P2 uses a file store whose contracts copy
-these shapes, so the merge is mechanical.
-
-**Vocabulary** ("publish" avoided: it clashes with `dotnet publish` and `IDispatcher.PublishAsync`):
-
-| Concept | Name |
-|---|---|
-| Immutable numbered version of an artifact | `Revision` (`Version`, `Key`, `EffectiveFrom`, `Payload`, `Actor`, `Note`, `EnactedAt`) |
-| Stream key (scope is opaque text: Rules stores its tier path, Studio a `ScopeIdentity`) | `RevisionKey(Area, Kind, Code, Scope)` |
-| Store (append with base version, load after N, get by version) | `IRevisionStore`, `InMemoryRevisionStore`; SQL in `YFex.Revisions.Data` (today's `SqlRuleStore`) |
-| Per-kind plug-in implemented by each library | `IRevisionKind`: `Validate`, `Canonicalize`, `Diff`, `Apply` (hot swap), optional `Simulate` |
-| Pipeline: authorize → validate → canonicalize → append → apply → notify | `Enactor.EnactAsync(...)` |
-| Event | `RevisionEnacted` |
-| Rollback (old content enacted again as a new revision) | `Revert` |
-| Audit | `RevisionDiff`, `IRevisionAuditSink` (enacted + rejected attempts) |
-| Device side | `IRevisionCache` (over `IKeyValueStore`), `RevisionSync`, in `YFex.Revisions.Sync` |
-| Permission suffix | `*.enact` (`rules.dynamic.enact`, `studio.screen.enact`) |
-
-**What stays in each library:** Rules.Admin keeps the rule kinds (tables, parameters, overrides,
-dynamic rules), tier guards, approvals (`ApproveDecision` — unrelated to enacting) and
-rule-definition queries. Studio.Store keeps the screen kind, plan-compile validation and preview.
-
-**Rules.Admin rename (C5)**, done in the same change (hard replace, all in-repo):
-
-| Today | After |
-|---|---|
-| `RuleAdmin.Commands.PublishTable / PublishParameters / PublishRule` | `EnactTable / EnactParameters / EnactRule` |
-| `RulePublisher` | rule kinds plugged into `Enactor` |
-| `RulesetPublished` | `RevisionEnacted` (filtered by area `rules`), or `RulesetEnacted` if a rules-specific event is kept |
-| permission `rules.dynamic.publish`, per-table `….publish` | `rules.dynamic.enact`, `….enact` |
-| `RuleAdminOptions.RulePublishPermission` | `RuleEnactPermission` |
-| `IRuleStore` / `InMemoryRuleStore` / `SqlRuleStore` (`yfex_rule_data`) | `IRevisionStore` / `InMemoryRevisionStore` / `SqlRevisionStore` (`yfex_revisions`). Rules data is days old; provide a one-shot copy script rather than a compatibility layer |
-| `KeyValueRuleDataCache`, `RuleSetSync` | `IRevisionCache` impl, `RevisionSync` (device keys `yfex.rev/{area}/{…}`; old `yfex.rules/…` keys dropped and refetched) |
-| validation docs 05/09/13 | wording updated to Enact |
-
-Acceptance for the extraction: all Rules.Admin (22), Rules.Data (15, contract suite now against
-`IRevisionStore`) and Rules.Dynamic tests green after the rename; the offline-restart and
-missed-versions sync tests unchanged in behavior.
-
-**Formats.** The IR is stored as canonical JSON (diff/review/AI, same style as `RuleSpecJson`), and
-the device cache holds MemoryPack payloads. Plans aren't persisted; they're recompiled per version
-(Rules.Dynamic made the same call: ≈ 30 ms for 500 rules isn't worth a second binary format), with
-an in-memory compile cache keyed by *(definition hash, catalog fingerprint, function catalog
-`Version`)*, like `DynamicRules`' cache.
+The revision lifecycle (vocabulary, `IRevisionStore`, `IRevisionKind`, `Enactor`, `Revert`, audit, `.Data`, `.Sync`, the
+Rules.Admin rename of ⚑C5, formats) has its own design: [revisions](../revisions/README.md). Studio keeps
+the screen, overlay and reaction kinds (plan-compile validation, `ScreenDiff`, preview; [revisions 04 §5](../revisions/04-consumers-and-extraction.md)); the timing
+(⚑C25), the road to devices and sites (⚑C26) and the change-cursor read (⚑C56) are proposed there as ⚑RN1–RN3.
 
 ### 3.2 Extension fields
 

@@ -166,7 +166,7 @@ denied with `RestrictedWhileImpersonating`; real actor visible in `ActorContext`
 
 ### 10.3 Z-P7c — Reasons for denials (⚑Z21)
 
-- Request from [validation 14](../validation/README.md) ⚑RX29, approved 2026-11-23 (⚑Z21): `Denial.ToWhy(IMessageCatalog, CultureInfo)`
+- Request from [rules 04](../rules/04-explanations-for-ui.md) ⚑RX29, approved 2026-11-23 (⚑Z21): `Denial.ToWhy(IMessageCatalog, CultureInfo)`
   → core `YFex.Reasons.WhyReport` (kind `Denied`; items for the missing permission's title, the policy, step-up / presence
   requirements, the unavailable module via `ExplainUnavailable`), so a "why" control explains a disabled command with the same
   model Rules uses. No wire change: `Forbidden` already carries the `Denial`, the client builds the report. **Acceptance:** each

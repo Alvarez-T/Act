@@ -15,7 +15,7 @@
 | art. 18 IX | revocation of consent | ledger `Withdrawn` entry (04 §6) | immediate |
 | art. 18, § 2 | objection to processing based on legitimate interest | ledger `Denied` entry for a `LegitimateInterest` purpose → treated like a withdrawal for that purpose | — |
 | art. 18, § 6 | inform processors/recipients of correction/deletion | manual tasks generated per `SharedWith` recipient (§4.3) | — |
-| art. 20 | review of automated decisions | `AutomatedDecisionReview` request: attaches the decision trace (YFex.Rules `Trace`, validation 06) and routes to a human reviewer | — |
+| art. 20 | review of automated decisions | `AutomatedDecisionReview` request: attaches the decision trace (YFex.Rules `Trace`, rules 03) and routes to a human reviewer | — |
 
 ## 2. Who is the subject? (⚑P10)
 

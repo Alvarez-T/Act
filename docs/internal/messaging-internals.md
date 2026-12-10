@@ -145,7 +145,7 @@ else:
     result = await invoker.InvokeAsync<T>(cmd, timeoutCt)
 ```
 
-The void overload uses a `bool` sentinel to fit the generic `ExecuteAsync<T>` seam. `policy.Resilience` is composed from the command builder's verbs (see [CQRS Internals](cqrs-internals.md#resilience-wiring)).
+The void overload uses a `bool` sentinel to fit the generic `ExecuteAsync<T>` seam. `policy.Resilience` is composed from the command builder's verbs (see [cqrs 01 §3](cqrs/01-internals.md#3-resilience-wiring)).
 
 > **Why keep the legacy path?** So apps that never register a resilience factory get **exactly** their prior dispatch behaviour — the change is additive and opt-in. Existing Cqrs/Outbox dispatch tests pass unchanged.
 

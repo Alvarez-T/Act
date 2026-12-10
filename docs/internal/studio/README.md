@@ -1,12 +1,12 @@
 # YFex.Studio — Design
 
-> Status: building 2026-11-27 · prefix ⚑C1–C56 · open 27 · next C-P0
+> Status: building 2026-11-27 · prefix ⚑C1–C57 · open 28 · next C-P0
 > Kind: infrastructure library family · Repos: YFex.Studio · Origin: 2026-11-25, the user: admins change existing pages, copy a page per tenant, and set up "when X happens, do Y"
 
 ## Now
 
 - next: C-P0 — record access, invoker table, capability uses, Studio catalog adapter, `YFex.Revisions` extraction
-- waiting on user: ⚑C6, ⚑C16, ⚑C19–C31, ⚑C36–C38, ⚑C43, ⚑C44, ⚑C47, ⚑C51–C56
+- waiting on user: ⚑C6, ⚑C16, ⚑C19–C31, ⚑C36–C38, ⚑C43, ⚑C44, ⚑C47, ⚑C51–C57
 - blocked: C-P1 by ⚑C25
 - blocked: C-P2, C-P3 by ⚑C16
 - blocked: C-P6 by ⚑C22
@@ -89,6 +89,7 @@ hold (YFex.Rules).
 | YFex.Automation | fits | a desktop task exposed as a capability can be a reaction step (legacy systems without API) | ⚑C29 |
 | YFex.Persistence | used | device cache of revisions | — |
 | YFex.Data | used | revision store SQL (`YFex.Revisions.Data`), extension-bag column | — |
+| [YFex.Revisions](../revisions/README.md) (design) | used | screens, overlays and reactions as revision kinds; enact, audit, revert and device sync (09 §3.1) | ⚑C4, ⚑C25, ⚑C26, ⚑C56 |
 | YFex.Backup | used | overlays, screens and reactions are tenant data in per-tenant backup and restore | — |
 | YFex.Offline | fits | overlays must work offline; reactions on a disconnected site | ⚑C26, ⚑C27 |
 | YFex.Installations | fits | signed bundles to sites as the delivery road for revisions | ⚑C26 |
@@ -122,5 +123,5 @@ Each owner decides the shape; Change names where the owner recorded it when it d
 | ⚑C23 | YFex.NavigatR | — | data-driven route target per scope (composed screen) | no | C-P6 |
 | ⚑C12 | YFex.Messaging | — | event metadata for reactions: origin reaction id and cascade depth on the call context | no | C-P1 |
 | ⚑C18 | YFex.Tenancy | — | generic scoped lookup out of `CustomLogicRegistry` (09 §8) | no | C-P2 |
-| ⚑C25 | Rules.Admin | — | extract `YFex.Revisions` earlier than the old Studio P3 (reactions are the second consumer), recorded in [validation 13](../validation/13-phases-and-acceptance.md) "Requests from YFex.Studio" | rename (⚑C5) | C-P1 |
+| ⚑C25 | Rules.Admin, [YFex.Revisions](../revisions/README.md) | — | extract `YFex.Revisions` earlier than the old Studio P3 (reactions are the second consumer), recorded in [validation 13](../validation/13-phases-and-acceptance.md) "Requests from YFex.Studio"; proposed in the Revisions design as ⚑RN1 | rename (⚑C5) | C-P1 |
 | ⚑C39 | YFex.Installer (orientation) | — | release bundles name a flavor per scope; packages of a tenant flavor are served only to that tenant's installations | no (design not written) | — |

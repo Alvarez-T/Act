@@ -4,8 +4,8 @@
 
 | Consumer | Question | What goes wrong with the device clock |
 |---|---|---|
-| Authorization (Phase 3b) | is the persisted permission snapshot still valid? (default 72 h) | clock set back → an expired or revoked snapshot works again |
-| Authorization approvals (Phase 4) | was the approval token valid **at the operation time**? | backdated operations; F7 of the offline design |
+| Authorization ([Z-P3b](../authorization-consolidation/README.md)) | is the persisted permission snapshot still valid? (default 72 h) | clock set back → an expired or revoked snapshot works again |
+| Authorization approvals ([Z-P4a–Z-P4c](../authorization-consolidation/README.md)) | was the approval token valid **at the operation time**? | backdated operations; F7 of the offline design |
 | Offline envelopes / outbox | in which order did things happen, and when? | F5: wall-clock ordering; reordering by clock change |
 | YFex.Cryptography | key rotation, certificate and token validity | keys rotate early or late; expired certificates accepted |
 | YFex.Logging / YFex.Audit | timestamps comparable across machines ([logging 05 §5](../logging/05-correlation-and-distribution.md) warns at skew > 2 s) | POS with a dead CMOS battery logs in 2001 |
@@ -103,7 +103,7 @@ services.AddYFexTime(time => time
     .WaitAtStartup(TimeSpan.FromSeconds(2))      // ⚑T9
     .Refresh(TimeSpan.FromMinutes(15)));
 
-// ✍ a security decision (Authorization 3b, sketch)
+// ✍ a security decision (Authorization Z-P3b, sketch)
 TrustedInstant now = time.GetTrustedNow();      // ⚑T8: any TimeProvider
 if (!now.IsUsableForSecurity(maximumUncertainty: TimeSpan.FromMinutes(10))) return SnapshotUse.Refused;   // ⚑T11 policy
 ```

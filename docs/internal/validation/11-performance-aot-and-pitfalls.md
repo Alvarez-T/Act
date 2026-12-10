@@ -32,7 +32,7 @@ bounds use the **string** overloads parsed at compile time.
 `Required`/`Range`/`ValidationResult` also exist in `System.ComponentModel.DataAnnotations`. Our
 generator reads DataAnnotations from symbols, so app code rarely needs to import both namespaces;
 stacking both on one member → YFV0010. Inside YFex, `IRule<T>`/`[Rule]` belong to YFex.Rules; validation
-uses `IValueRule<T>`/`[ValidateWith<T>]` (⚑P1).
+uses `IValueRule<T>`/`[ValidateWith<T>]` (⚑D21).
 
 ### 2.3 Client/server drift — three kinds
 
@@ -66,7 +66,7 @@ last N versions; the server **never trusts** the client's decision — it recomp
 ### 2.4 Time
 Rules never read clocks. The business date is a situation field (`[RuleEffectiveDate]`) captured once when the
 document is opened (client, `TimeProvider`), carried in the command, and plausibility-checked by the
-server. Tests inject a fake `TimeProvider`. See 04 §2.
+server. Tests inject a fake `TimeProvider`. See [rules 01 §2](../rules/01-rules-engine.md).
 
 ### 2.5 Evaluating/validating too often in the UI
 - Sync field rules: cheap, run per setter (or per commit with `ValidateOn.Commit`).
@@ -82,7 +82,7 @@ strategy; tables get overlap/gap/unreachable checks at publish; the trace shows 
 
 ### 2.7 Money
 Rules express **rates**; the engine computes amounts from the stage base, applies caps, rounding and
-allocation to lines in one place (04 §7). Discount order is explicit via stages (items → subtotal →
+allocation to lines in one place ([rules 01 §7](../rules/01-rules-engine.md)). Discount order is explicit via stages (items → subtotal →
 payment); it affects the fiscal base (`vDesc` feeds the ICMS base), so it can never be implicit.
 The **installment schedule** (splitting the final total into N installments, remainder cents in the
 first installment, due dates) is a domain calculation done *after* the decision — rules only decide
@@ -107,7 +107,7 @@ design still open (09 §6).
 ### 2.11 Tenants editing rules
 Runtime editing (D11) adds real product surface: storage, history, permissions, publish checks,
 distribution, rollback, sealed guardrails. The typed-row design keeps it additive (same evaluator,
-different source), but budget the editor and publish flow as first-class features (05 §4, 08 §7).
+different source), but budget the editor and publish flow as first-class features ([rules 02 §4](../rules/02-decision-tables-and-dynamic-rules.md), 08 §7).
 
 ## 3. Reference libraries (ideas only — no dependencies, D18)
 

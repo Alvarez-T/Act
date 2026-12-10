@@ -5,7 +5,7 @@
 > **Audience:** the session that implements it. Read this file, then only the source files named in each step.
 > **Normative vs sketch:** type and member names in code blocks are **normative** unless marked `// (sketch)`.
 > Decisions still to confirm are marked **⚑ XD#** (§9); the recommended option is what the steps assume.
-> Sibling docs: `../studio/02-new-screens.md` (§8.2, §15 Phase X), `../validation/05-decision-tables-and-dynamic-rules.md` §8,
+> Sibling docs: `../studio/02-new-screens.md` (§8.2, §15 Phase X), `../rules/02-decision-tables-and-dynamic-rules.md` §8,
 > `../validation/13-phases-and-acceptance.md` ("Phase 6 implementation log").
 
 ---
@@ -232,7 +232,7 @@ Each step ends with **build + all listed suites green** before the next one star
 | **X.4 Re-point Rules.Dynamic** | Delete `Binder/Emitter/DynProgram/DynType/Expr/ExprText/Functions/*` from Rules.Dynamic. Add `SituationExprSchema.For<TS>()` (cached static: fields 1:1 with situation ids, lines field → the default collection named after it, `Exposed` copied, enum fields → `ExprEnumDomain`) and `SituationReader<TS>` (`readonly ref struct` over `ref readonly TS`). `RuleCompiler` calls `ExprCompiler` with Rules' specials, **`rules.dynamic.*` codes** (XD1) and `RequireDeterministic = true`. `CompiledRule` stores `ExprProgram`s and runs them with `SituationReader<TS>` + `ExprEnv { [0] = base, [1] = date }`. `RuleSpecJson` keeps the envelope and calls `ExprJson` for expressions. `DynamicRulesAuthoring` keeps the rule part and calls `ExprAuthoring` for operators/functions/expression `$defs`. Cache key adds `ExprSchema.Hash` (replaces `ComputeSchemaHash`). | Rules.Dynamic, its tests (usings/type names only) | **Rules.Dynamic.Tests 19 with unchanged assertions**, Rules 64, Rules.Admin 22, Rules.Data 15, Capabilities (+Cqrs), Validation.Smoke AOT |
 | **X.5 New capabilities** | Named collections: `{"item": ["Items", "Qty"]}`, aggregate collection inferred from the item fields it reads (XD4); `AmbiguousCollection` error when an aggregate mixes collections or reads none while the schema has several. `IsDeterministic` + `RequireDeterministic`. Specials for screens. Tests for each. | Expressions | Expressions.Tests |
 | **X.6 Text syntax** *(may slip to Composer P2)* | `ExprParser.TryParse(ReadOnlySpan<char>, out Expr, List<Violation>)`: Pratt parser for the `ExprText` grammar (`Total ≥ 500 and Payment = "Pix"`, ASCII aliases `>=`, `<>`, `*`, `/`), round-trip property test: `Parse(Render(e)) ≡ e` for generated trees. | Expressions | Expressions.Tests |
-| **X.7 Docs** | validation 05 §8 + 13 (log entry "Phase X"), validation/README layers, composer-design §4/§8.2 (dependency correction), this file → status "done" + measured numbers. | docs | — |
+| **X.7 Docs** | [rules 02 §8](../rules/02-decision-tables-and-dynamic-rules.md) + validation 13 (log entry "Phase X"), validation/README layers, composer-design §4/§8.2 (dependency correction), this file → status "done" + measured numbers. | docs | — |
 
 ## 6. Rules.Dynamic after X.4 (what stays)
 
@@ -360,7 +360,7 @@ Because of this, X.4 was verified in a **temporary git worktree** (HEAD + only t
 | 3 | **Benchmarks on a quiet machine** (nothing else building): old vs new as in §12.2 (a HEAD worktree with only the benchmark project copied in, vs. the current tree); fill §7's table. | Within §7 limits |
 | 4 | **X.5 — named collections (XD4):** append `ExprKind.Item` (keep the existing order); `ExprJson` read/write `{"item": ["Items", "Qty"]}`; `ExprText` renders `Items.Qty`; binder resolves `ExprSchema.TryGetCollection` + item field; aggregates **infer** their collection from the item reads inside (default collection when only `line`/none); new `ExprDiagnosticCodes.AmbiguousCollection` (an aggregate mixing collections, or none while the schema has several and no default) — Rules maps it to a new `rules.dynamic.ambiguous-collection`. `BoundExpression.CollectionId` already flows to `Op.Agg` (D) and `Op.ItemField` (B). `ExprAuthoring.WriteExpressionDefs` gets an `item` def when a schema has collections. Tests over a two-collection schema. GoldenProbe must stay identical for Rules. | Expressions.Tests green; Rules golden unchanged |
 | 5 | **X.6 (optional, may slip to Composer P2):** text syntax parser (§5). | Round-trip property test |
-| 6 | **X.7 docs:** `../validation/05-decision-tables-and-dynamic-rules.md` §8 (engine now in YFex.Expressions; `[ExprFunctions]`), `../validation/13-phases-and-acceptance.md` (log entry "Phase X" pointing here), `../validation/README.md` layers (Layer 0.5 YFex.Expressions; Rules.Dynamic → Expressions), `../studio/02-new-screens.md` §4/§8.2 status. | Docs consistent |
+| 6 | **X.7 docs:** `../rules/02-decision-tables-and-dynamic-rules.md` §8 (engine now in YFex.Expressions; `[ExprFunctions]`), `../validation/13-phases-and-acceptance.md` (log entry "Phase X" pointing here), `../validation/README.md` layers (Layer 0.5 YFex.Expressions; Rules.Dynamic → Expressions), `../studio/02-new-screens.md` §4/§8.2 status. | Docs consistent |
 
 ---
 

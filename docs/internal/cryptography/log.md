@@ -317,7 +317,7 @@ Requested by [installations 09 §5](../installations/09-platforms.md): YFex.Inst
 - §7 answers to [installations 09 §5](../installations/09-platforms.md) and R1–R3.
 
 **Measured / found:**
-- **Windows probe** (`C:\Temp\fsksprobe`, .NET 11 preview 4, Windows 11, Schannel), mutual TLS 1.3 over loopback `SslStream`:
+- **Windows probe** (`YFex.Cryptography/tools/probes/fsksprobe`, .NET 11 preview 4, Windows 11, Schannel), mutual TLS 1.3 over loopback `SslStream`:
   - certificate + `CopyWithPrivateKey(software ECDsa from PKCS#8)` → handshake **fails** (unexpected EOF: Schannel refuses ephemeral keys);
   - the same certificate after a PKCS#12 round trip (`X509CertificateLoader.LoadPkcs12`, `DefaultKeySet`) → **`Tls13`**, client
     certificate received.
@@ -417,7 +417,7 @@ unkeyed CPF hash was ever persisted.
 **Findings before changing anything:** no production code in the ecosystem called `ISecretProtector` (only its tests), and
 `SqlApiEndpointStore` / `ApiRow` read `Secret`, `Token`, `ApiKey` **as stored** — the documented pattern was "call `Unprotect` in
 your synchronous row mapper". So C2 was latent (one key for everyone, `TenantSalt` never applied) and any app that followed the docs
-had no location binding. Backups: `C:\Temp\cryptography-backup\phase1-webdata` (+ the L2 generator in `phase1\goldengen`).
+had no location binding. Backups: `C:\Temp\cryptography-backup\phase1-webdata` (the L2 generator is now `YFex.Cryptography/tools/golden/goldengen-web`).
 
 **Done:**
 

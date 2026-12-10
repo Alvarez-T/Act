@@ -14,7 +14,7 @@
 | 1.6 | **Tenant vs vendor roles.** The tenant is the controller of its customers' data; the vendor is a processor there, but the controller of its own telemetry about app users | keys, notices, policies and requests per tenant; vendor telemetry has its own purposes and notice (04 §4, §8) |
 | 1.7 | **Children's data** needs a guardian's specific consent (art. 14) | `Guardian` on ledger entries; rule helper (04 §12) |
 | 1.8 | **International transfer** when prompts go to a cloud model hosted abroad (art. 33). Providers may also retain prompts (caching, abuse monitoring) | cloud default: nothing above `Internal` in clear (⚑P19); checklist item for provider data-retention settings |
-| 1.9 | **Automated decisions** (Brain `RiskScore`, rules that deny credit) can be contested (art. 20) | keep inputs + `Trace` (validation 06); `AutomatedDecisionReview` request (07 §1) |
+| 1.9 | **Automated decisions** (Brain `RiskScore`, rules that deny credit) can be contested (art. 20) | keep inputs + `Trace` (rules 03); `AutomatedDecisionReview` request (07 §1) |
 | 1.10 | **Rights requests as an attack** (someone asks for another person's export) | verification levels, OTP only to contacts on file, rate limits, audited (07 §2) |
 | 1.11 | **Third parties inside the subject's records** (prescriber, co-holder) | masked in exports (07 §5) |
 | 1.12 | **CNPJ of individual entrepreneurs (MEI/EI)** can identify a natural person; `Cnpj` is classified `Public` | documented simplification; tenants can tighten `Cnpj` to `Personal` through the redaction policy; the `CpfCnpj` union keeps CPFs strict |

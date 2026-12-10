@@ -132,7 +132,7 @@ Cons: nested path structs add generated code per collection member; `.Message` a
 
 > **Corrected 2026-11-21:** the `[Amount]` attribute and `ForAmount()` below were dropped when ⚑LZ15 was folded into
 > ⚑LZ28. As approved: no view-model attribute; the receipt is `Explanation.ForObject()`, outputs explain with `ForOutput`, the
-> view asks for the receipt layout (validation/14 §3.4, ⚑RX14). The snippets show the approved form.
+> view asks for the receipt layout ([rules 04 §4.2](../rules/04-explanations-for-ui.md), ⚑RX14). The snippets show the approved form.
 
 Before — a string list whose meaning is unclear ("which UI fields show the rule set's amount?"):
 

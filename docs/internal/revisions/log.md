@@ -1,0 +1,9 @@
+# YFex.Revisions — Log
+
+## 2026-12-07 · docs · built
+
+- Built: design written: 01 model, 02 enact, 03 devices and sites, 04 consumers and extraction; ⚑RN1–RN37 open; Phases RN-P0–RN-P8 with Needs; Ecosystem fit for every library of the infrastructure map. Origin: reviewing datasets ⚑DT7 (definitions stored as a Revisions kind) showed that YFex.Revisions had no design of its own: it existed only as [studio 09 §3](../studio/09-new-screens-delivery.md) and its subsection 3.1 (name and verb Enact decided in ⚑C4, rename in ⚑C5), while its open questions sat in studio (⚑C25, ⚑C26, ⚑C56), change feeds (⚑CF16, ⚑CF17), documents (⚑RP23), datasets (⚑DT7) and YFex.UI (⚑UI258, studio-design-mode ⚑DZ46). The substance of [studio 09 §3.1](../studio/09-new-screens-delivery.md) moved here (01 §2, 01 §9, 04 §3); the studio subsection now points here. Each origin row keeps its state; ⚑RN8 proposes that they are answered here.
+- Decisions: none answered; ⚑RN1–RN37 open.
+- Gotchas: Rules.Admin lives in the YFex.Messaging repository, not YFex.Rules (it drives ⚑RN9 and ⚑RN34); rule-data versions are unique per rule set, not per stream (`RuleStore.cs`), which is why ⚑RN11 keeps them; signed rule data over Offline and Installations bundles is already built (`YFex.Offline.Rules`), which ⚑RN2 and ⚑RN29 build on; the test counts studio 09 named for the extraction acceptance (Rules.Admin 22, Rules.Data 15) no longer match the test attributes in the repositories (33 and 12 on 2026-12-07), so RN-P3 names suites, not counts.
+- Not verified: no code compiled; names of today's types checked against source on 2026-12-07 (`RulePublisher`, `IRuleStore`, `RuleDataKey`, `SqlRuleStore`, `KeyValueRuleDataCache`, `RuleSetSync`, `IRuleAuditSink`, `IRuleDataSigner`, `IRuleDataVerifier`, `IAuditTrail`, `ICanonicalValue<T>`, `CanonicalWriter`).
+- Next: the user answers ⚑RN1–RN37 (`ydoc ask revisions`); then RN-P0.

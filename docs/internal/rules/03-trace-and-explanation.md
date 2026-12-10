@@ -1,4 +1,4 @@
-# 06 — Fingerprint, applied adjustments, trace, explanation
+# 03 — Fingerprint, applied adjustments, trace, explanation
 
 > **Names updated 2026-09-30 (D35–D38):** the engine is domain-agnostic — amounts are any `IAmount<T>`/number (not
 > Money), adjustments are `Increase`/`Decrease`, publishing tiers are app-declared `[RuleTier]` fields (no built-in
@@ -16,7 +16,7 @@
 | | **Fingerprint** | **Trace** |
 |---|---|---|
 | Analogy | checksum of a receipt | the itemized receipt with notes |
-| What | 64-bit hash of the Decision **outcome** (04 §8) | full story: considered / applied / skipped (why) / superseded / capped / overridden, with bases and amounts |
+| What | 64-bit hash of the Decision **outcome** (01 §8) | full story: considered / applied / skipped (why) / superseded / capped / overridden, with bases and amounts |
 | Question | "Did client and server reach the **same** decision?" | "**Why** R$ 57,50? Why didn't Black Friday apply?" |
 | Cost | always computed, no allocation | allocates; opt-in level |
 | Used for | offline replay comparison, cache keys, change detection, `Decision` equality | UI breakdown, support, audit, tests |
@@ -46,7 +46,7 @@ public readonly struct AppliedAdjustment
     public Rate Rate { get; }                   // 5% or R$ 50 fixed
     public Money Amount { get; }                // resulting (rounded, capped) discount
     public ResolutionNote Note { get; }         // why the amount might differ from Rate × Base
-    public ReadOnlySpan<LineAllocation> Allocations { get; } // subtotal/payment adjustments split per line (⚑P9)
+    public ReadOnlySpan<LineAllocation> Allocations { get; } // subtotal/payment adjustments split per line (⚑D32)
 }
 
 /// [Union] note attached to an applied adjustment.
@@ -164,7 +164,7 @@ public readonly record struct ExplanationLine(
     ExplanationKind Kind);   // Applied | NotApplied | Limit | Approval | Warning
 ```
 
-Example rendered by `YRuleBreakdown` (08 §6):
+Example rendered by `YRuleBreakdown` ([validation 08 §6](../validation/08-ui-avalonia.md)):
 
 ```
 Subtotal                                                 R$ 1.200,00
@@ -181,7 +181,7 @@ Não aplicados
 ## 6. "How was the rule when it was applied?"
 
 Every `RuleRef` carries code + version + layer + data version (+ row id). The query
-`RuleAdmin.Queries.GetRuleDefinition(RuleRef)` (05 §4.1) returns the exact definition:
+`RuleAdmin.Queries.GetRuleDefinition(RuleRef)` (02 §4.1) returns the exact definition:
 - table row → the row as stored in table version N;
 - parameters → the parameter values of version N;
 - dynamic rule → the `RuleSpec` of version N (with its messages);

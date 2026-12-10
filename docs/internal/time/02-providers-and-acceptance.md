@@ -5,9 +5,9 @@
 | Provider | Transport / where | Authenticated? | Accuracy | Works when | Implemented in | Phase |
 |---|---|---|---|---|---|---|
 | Device clock | the wrapped `TimeProvider` (System) | no | whatever the OS has | always | library (start-up anchor and fallback; **not** a voting source — the planned `SystemTimeSource` was dropped: it would pull the vote toward the device clock) | T-P1 |
-| **Central anchor** | our server's clock over the existing Fusion RPC connection (`TimeReply` in a health call) | yes — TLS (mTLS after offline Phase 2) to our own server | RTT/2 (≈ 10–50 ms) | online | Messaging.Rpc (`UseCentralAnchor()`) | T-P2 |
-| **Site anchor** | the shop's site broker (03) | yes — mTLS on the LAN | ≈ 1 ms + the broker's own uncertainty | LAN up, internet down | YFex.Offline (`UseSiteAnchor()`) | offline Phase 4 |
-| Peers | other installations of the same site (03 §4) | channel yes, but peers are equally untrusted devices | ms | LAN | YFex.Offline | offline Phase 4 (disagreement only) |
+| **Central anchor** | our server's clock over the existing Fusion RPC connection (`TimeReply` in a health call) | yes — TLS (mTLS from offline [O-P2](../offline/README.md)) to our own server | RTT/2 (≈ 10–50 ms) | online | Messaging.Rpc (`UseCentralAnchor()`) | T-P2 |
+| **Site anchor** | the shop's site broker (03) | yes — mTLS on the LAN | ≈ 1 ms + the broker's own uncertainty | LAN up, internet down | YFex.Installations (`UseSiteAnchor()`, ⚑I19, 03 §1) | [I-P4](../installations/README.md) |
+| Peers | other installations of the same site (03 §4) | channel yes, but peers are equally untrusted devices | ms | LAN | YFex.Installations (`UsePeerTime()`, ⚑I19, 03 §1) | [I-P4](../installations/README.md) (unauthenticated vote, ⚑T13) |
 | **NTP (SNTP v4)** | UDP 123 to public servers: NIC.br `a/b/c.ntp.br` (Brazil's official time, ONRJ-traceable), `time.google.com`, `time.windows.com`, `time.cloudflare.com`; AWS `169.254.169.123` on servers | no (spoofable on the LAN) | ms | internet, UDP 123 not blocked | library | T-P1 |
 | HTTPS Date header | `Date:` of HEAD requests to a few large HTTPS sites (port 443 passes most firewalls/proxies) | no for voting — TLS proves the host, but certificate validation itself assumes a roughly right clock | ±1 s | internet | library | T-P1 |
 | SEFAZ | NF-e/NFC-e status service (`NfeStatusServico`) answers with `dhRecbto` | yes — mTLS with the company's A1 certificate | ±1 s + RTT | internet, certificate installed | YFex.Fiscal (`YFex.NFe.Sefaz`: `UseSefazTime()`) | T-P3 (built) |

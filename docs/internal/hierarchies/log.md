@@ -1,5 +1,9 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Log
 
+## 2026-12-09 · docs · decided
+
+- Decisions: changed ⚑HR44 (value-object columns first, in YFex.Data (data-schema ⚑DS35); HR-P2 then maps c…); user decided ⚑HR45–HR48
+
 ## 2026-12-09 · HR-P1 · pushed
 
 - Built: HR-P1 code b113497 and docs 5850b39 pushed to origin/main

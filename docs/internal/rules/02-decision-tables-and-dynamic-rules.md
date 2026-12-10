@@ -1,4 +1,4 @@
-# 05 — Decision tables, runtime editing, parameters, dynamic rules
+# 02 — Decision tables, runtime editing, parameters, dynamic rules
 
 > **Names updated 2026-09-30 (D35–D38):** the engine is domain-agnostic — amounts are any `IAmount<T>`/number (not
 > Money), adjustments are `Increase`/`Decrease`, publishing tiers are app-declared `[RuleTier]` fields (no built-in
@@ -201,8 +201,8 @@ Admin opens "Parcelamento"
 Rollback = publish the old rows again as version N+2 (history is never rewritten).
 ```
 
-### 4.0 Simulation before publishing ("what-if")
-The editor can run a **draft** against recent historical decisions (stored situations, 06 §2) before
+### Simulation before publishing ("what-if")
+The editor can run a **draft** against recent historical decisions (stored situations, 03 §2) before
 publishing: `RuleAdmin.Queries.SimulateTable(tableCode, scope, draftRows, sampleWindow)` re-evaluates
 the stored situations with the draft and reports how many decisions change, total discount delta,
 and examples (situation, old vs new explanation). Pure evaluation — no side effects. Same for
@@ -227,7 +227,7 @@ public static partial class RuleAdmin
     {
         public sealed partial record GetTableVersions(string TableCode, RuleTierPath Scope) : IQuery<ImmutableArray<TableVersionInfo>>, ICacheable;
         public sealed partial record GetTableVersion(string TableCode, RuleTierPath Scope, long Version) : IQuery<TableVersionPayload>, ICacheable;
-        /// "How was this rule when it was applied?" → definition of the exact RuleRef (06 §6).
+        /// "How was this rule when it was applied?" → definition of the exact RuleRef (03 §6).
         public sealed partial record GetRuleDefinition(RuleRef Rule) : IQuery<RuleDefinitionView>, ICacheable;
     }
 }
@@ -260,11 +260,11 @@ public interface IRuleStore
 ### 4.4 Distribution to clients (offline-first)
 - Event `RulesetPublished(RuleTierPath Scope, string Code, long Version, DateOnly EffectiveFrom)` over
   YFex.Messaging.
-- Queries that expose decisions (`GetSaleOptions`, 09 §7) are invalidated by it (Live/Fusion).
+- Queries that expose decisions (`GetSaleOptions`, [validation 09 §7](../validation/09-cqrs-messaging.md)) are invalidated by it (Live/Fusion).
 - Clients keep the last N versions (configurable; ≥ the maximum offline window) so an offline POS
   evaluates the version that was in force at the sale's business date. If the POS missed a version
   (was offline when it was published), its decision may differ from the server's → fingerprint
-  mismatch → conflict policy (09 §8, 11 §2.3).
+  mismatch → conflict policy ([validation 09 §8](../validation/09-cqrs-messaging.md), [validation 11 §2.3](../validation/11-performance-aot-and-pitfalls.md)).
 
 ## 5. Parameters (editable numbers of code rules)
 
@@ -286,7 +286,7 @@ without turning them into tables.
 | Publish tenant table/parameters | `sales.rules.<table>.publish` | tenant |
 | Publish store table | `sales.rules.<table>.store.publish` | store (actor must belong) |
 | Override (disable/replace) rule | `sales.rules.override` | tenant |
-| Approve a `RequireApproval` decision at the POS | the directive's permission, e.g. `sales.discount.override` | per decision (OverrideToken, 09 §6) |
+| Approve a `RequireApproval` decision at the POS | the directive's permission, e.g. `sales.discount.override` | per decision (OverrideToken, [validation 09 §6](../validation/09-cqrs-messaging.md)) |
 | View rule history / definitions | `sales.rules.view` | tenant |
 
 ## 8. Runtime-authored rules — `YFex.Rules.Dynamic` (Composer, advanced tenants)
@@ -297,7 +297,7 @@ For rules that cannot be expressed as a table of an existing row type.
 /// Serializable rule definition (STJ source-gen). Versioned and published like tables.
 public sealed record RuleSpec(
     string Code, string Group, int Priority, ConditionSpec When, ImmutableArray<DirectiveSpec> Then,
-    ImmutableDictionary<string, string> Messages);               // culture → text, versioned with the rule (10 §4)
+    ImmutableDictionary<string, string> Messages);               // culture → text, versioned with the rule (validation 10 §4)
 
 /// Condition AST — closed [Union] set.
 [Union] public readonly struct ConditionSpec : IUnion

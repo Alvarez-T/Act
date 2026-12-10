@@ -286,7 +286,7 @@ Per-type behaviour that is **not** UI (check-digit maths, extraction, formatting
 Every failure already has a clear sentence available, because of two existing pieces:
 
 - **Message catalog** (validation/10, decision D6): a violation is a code + field path + values (`Length`, `min 2`, `max 80`), never a pre-built string; the catalog turns it into text at the edge, per culture and with tenant overrides, and State's `ErrorItem.Message` formats it once. Field names come from the same catalog (`CreateCustomer.Document` → "CPF/CNPJ").
-- **Rules `Explanation`** (validation/06 §5, `Decision.Explain(catalog, culture)` exists): for a business-rule outcome it says *why*: which rule limited the value, which did not apply and why not ("12x sem juros — requer pagamento com cartão de crédito"). That comes from the Rules generator's condition splitting, so it is precise, not generic.
+- **Rules `Explanation`** ([rules 03 §5](../rules/03-trace-and-explanation.md), `Decision.Explain(catalog, culture)` exists): for a business-rule outcome it says *why*: which rule limited the value, which did not apply and why not ("12x sem juros — requer pagamento com cartão de crédito"). That comes from the Rules generator's condition splitting, so it is precise, not generic.
 
 Where each failure shows:
 

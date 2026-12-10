@@ -1,13 +1,14 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Design
 
-> Status: approved 2026-12-09 · prefix ⚑HR1–HR48 · open 0 · next HR-P6
+> Status: approved 2026-12-09 · prefix ⚑HR1–HR49 · open 1 · next HR-P6
 > Kind: infrastructure (core contracts + packages in owner libraries) · Repos: YFex, YFex.Data, YFex.Persistence, YFex.EventSourcing, YFex.UI · Origin: 2026-12-05, the user (filters ⚑FL37) asked for one pattern to store, index, load on demand and query hierarchical data across relational, NoSQL and event sourcing
 
 ## Now
 
 - next: HR-P6 — Persistence key-value tree layout
+- waiting on user: ⚑HR49
 - blocked: HR-P5 by ⚑DG132 (data-and-logic)
-- blocked: HR-P2, HR-P3 by ⚑DS45 (data-schema)
+- blocked: HR-P2 by ⚑HR49
 
 ## Goal
 
@@ -44,8 +45,8 @@ Contents and acceptance in 08 §2.
 |---|---|---|---|---|
 | HR-P0 | built 2026-12-09 | — | decisions; spikes: range predicate plans on four engines, `Below` semi-join vs expanded `IN` list (05 §4), subtree move cost, `ObservableTree` expand in the grid | spike notes in this folder; 04 §7 budgets confirmed or corrected |
 | HR-P1 | pushed 2026-12-09 | HR-P0, ⚑HR1, ⚑HR2, ⚑HR3, ⚑HR4, ⚑HR5, ⚑HR7, ⚑HR8 | core `YFex.Hierarchies`: `IHierarchyKey`, `HierarchyPath`, `HierarchyRange`, `HierarchyIndex`, sources, `TreeChange`; `TenancyPath` implements the key | `IsWithin` and range tests, `HierarchyIndex` tests and 1 M-node build, AOT smoke, 0 B ancestor walk |
-| HR-P2 | blocked 2026-12-09 by ⚑DS45 | HR-P1, ⚑HR6, ⚑HR10, ⚑HR12, ⚑HR13, ⚑HR15, ⚑HR16, ⚑HR17, ⚑HR41, ⚑HR44, ⚑HR45, ⚑HR46, ⚑HR47, ⚑HR48, [⚑DS35](../data-schema/decisions.md), [DS-P10](../data-schema/README.md) | `YFex.Data.Hierarchies`: attributes, generator, indexes, path storage contract with the text storage (02 §8), `Tree` queries, writes, moves, `Verify` | per-engine results equal `HierarchyIndex`; `Verify` clean after moves; concurrent moves without deadlock |
-| HR-P3 | blocked 2026-12-09 by ⚑DS45 | HR-P2, ⚑HR9, ⚑HR14 | recursive CTE in `IQueryDialect`; closure table option | adjacency results equal path results; data cycles end at the depth guard on four engines |
+| HR-P2 | blocked 2026-12-10 by ⚑HR49 | HR-P1, ⚑HR6, ⚑HR10, ⚑HR12, ⚑HR13, ⚑HR15, ⚑HR16, ⚑HR17, ⚑HR41, ⚑HR44, ⚑HR45, ⚑HR46, ⚑HR47, ⚑HR48, ⚑HR49, [⚑DS35](../data-schema/decisions.md), [DS-P10](../data-schema/README.md) | `YFex.Data.Hierarchies`: attributes, generator, indexes, path storage contract with the text storage (02 §8), `Tree` queries, writes, moves, `Verify` | per-engine results equal `HierarchyIndex`; `Verify` clean after moves; concurrent moves without deadlock |
+| HR-P3 | planned | HR-P2, ⚑HR9, ⚑HR14 | recursive CTE in `IQueryDialect`; closure table option | adjacency results equal path results; data cycles end at the depth guard on four engines |
 | HR-P4 | planned | HR-P2, ⚑HR23, ⚑HR25, ⚑HR26, ⚑HR27 | `ITreeSource` for Data, memory and Cqrs; keyset cursors, reveal, search in context, caches, `TreeChange` publishing | 04 §7 budgets on the 1 M-node tree; a change evicts only affected parents |
 | HR-P5 | blocked 2026-12-05 by ⚑DG132 | HR-P4, ⚑HR24 | `ObservableTree` (core); `YTreeDataGrid` and `YTreeView` paging (YFex.UI) | gallery pages, probes, StressKit 1 M nodes; selection and expansion survive reload and live changes |
 | HR-P6 | planned | HR-P1, ⚑HR19 | Persistence key-value tree layout | HR-P2 result tests on memory and file stores |

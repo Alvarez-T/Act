@@ -1,14 +1,14 @@
-# 14 — Explanations a UI can show ("why is this field like this?")
+# 04 — Explanations a UI can show ("why is this field like this?")
 
 > Asked for by the YFex.UI "why" component plan ([`YFex.UI/docs/plans/why-component-plan.md`](../../../../YFex.UI/docs/plans/why-component-plan.md), ⚑WH1–WH12).
 > This document covers the **YFex.Rules side**: ⚑WH2 (owner changes), ⚑WH7 (rule as applied), ⚑WH8 (what if) and ⚑WH10
 > (trace cost), plus what Rules needs from ⚑WH1 (where the neutral reason model lives) and ⚑WH3 (the generated per-field source).
 > **Load for:** any work on `Explanation`, the trace, condition reporting, `[ConstraintsFrom]` explanations or the "why" UI.
-> Read 04 §4–§8, 05 §1–§2 and 06 first. Every current-state claim below was checked against the code on 2026-11-19.
-> Decisions: ⚑RX1–RX42 in [decisions.md](decisions.md); phases RX-P0–RX-P7 in the README and [16 §1](16-explanations-phases-and-examples.md);
-> usage examples in [17](17-explanations-usage.md); the build history in [log](log.md).
+> Read 01 §4–§8, 02 §1–§2 and 06 first. Every current-state claim below was checked against the code on 2026-11-19.
+> Decisions: ⚑RX1–RX42 in [decisions.md](decisions.md); phases RX-P0–RX-P7 in the README and [05 §1](05-explanations-phases-and-examples.md);
+> usage examples in [06](06-explanations-usage.md); the build history in [log](log.md).
 
-The UI never interprets rules (06 §5, ⚑WH2). So everything a "why" view shows — which rule set a limit, which conditions
+The UI never interprets rules (03 §5, ⚑WH2). So everything a "why" view shows — which rule set a limit, which conditions
 passed, what is missing, what would change — must come out of YFex.Rules already resolved, with display text from the
 message catalog and stable keys for links and actions.
 
@@ -33,7 +33,7 @@ message catalog and stable keys for links and actions.
 | What if | `IRuleSetHost.Simulate` replays **past situations** against **draft data** (publish-time what-if). Nothing evaluates a **changed situation** against the current data. Situations have no generated "with field" member. | `Hosting/Simulation.cs`; `Situations/ISituation.cs` |
 | In view models | `[ConstraintsFrom] Decision<TS>`: generated `__ApplyDecision_X` replaces the bag's Rule violations; `__vTryGetConstraints` merges `TryGetConstraints(path)`. Matched by attribute name, no reference to Rules. | `YFex.Validation.Generator/Emitter.Vm.cs:166, 343` |
 | Consumers of `Explanation` | Only YFex.Rules tests (`GeneratedScenarioTests`, `EngineScenarioTests`, `DynamicRuleTests`). | — |
-| Handles (re-checked 2026-11-21, after LZ-P4) | `SaleRules.Ref` (`RuleSetRef`), `SaleRules.Tables.InstallmentTable` (`TableRef<TRow>`), `SaleRules.Outputs.X` (`RuleOutput<TS, T>`), `SaleSituation.Fields.X` (`SituationField<TS, T>` → `SituationFieldRef`), `SaleRules.RuleIds.X` (`const ushort`, the owner id of every rule and table — same numbering as `ViolationOrigin.OwnerId` and 14 §3.1's `RuleSource.Owner`). **No handle for a code rule**: a rule is named by its code string (`RuleRef.Code`). | `Definition/RuleRefs.cs`; `Generator/RuleSetGen.cs` |
+| Handles (re-checked 2026-11-21, after LZ-P4) | `SaleRules.Ref` (`RuleSetRef`), `SaleRules.Tables.InstallmentTable` (`TableRef<TRow>`), `SaleRules.Outputs.X` (`RuleOutput<TS, T>`), `SaleSituation.Fields.X` (`SituationField<TS, T>` → `SituationFieldRef`), `SaleRules.RuleIds.X` (`const ushort`, the owner id of every rule and table — same numbering as `ViolationOrigin.OwnerId` and 04 §3.1's `RuleSource.Owner`). **No handle for a code rule**: a rule is named by its code string (`RuleRef.Code`). | `Definition/RuleRefs.cs`; `Generator/RuleSetGen.cs` |
 | Typed decision reads | `d.Max(SaleSituation.Fields.Installments)`, `d.ConstraintsFor(field)`, `d.Value(SaleRules.Outputs.X)`, `d.ConstraintsFor(output)`; `TryGetConstraints(ReadOnlySpan<char>)` stays for the generated view-model code (matched by name). | `Decisions/Decision.cs` |
 | Texts | Rule, table, rule-set, stage, group and situation-field titles and rule descriptions come from the language files (`ruleSets.sale.stages.items`, `rules.promo.blackfriday.description`, `situations.sale.Installments`; ⚑LZ10). The engine's own phrases are still the hand-written `RuleMessages` switch. | `Messages/texts.pt-BR.json`; `Tracing/RuleMessages.cs` |
 
@@ -108,8 +108,8 @@ l.ApprovalPermission;                      // SalePermissions.DiscountOverride (
 
 - When several rules limit the same field, the bound keeps the **winner** (the most restrictive one, or the least restrictive
   inside a `LeastRestrictive` group, as today). The other contributors ("also limited by…") come from the trace's `Limit` and
-  `Grant` directives, which already record them at `TraceLevel.Applied` and above (14 §5.4 makes that trace available on demand).
-- The fingerprint does **not** include sources (04 §8: it hashes the outcome). Two decisions with the same limits from
+  `Grant` directives, which already record them at `TraceLevel.Applied` and above (04 §5.4 makes that trace available on demand).
+- The fingerprint does **not** include sources (01 §8: it hashes the outcome). Two decisions with the same limits from
   different rules compare equal — see ⚑RX23 for what that means for view-model refreshes.
 - Cost: `FieldLimit` grows by roughly 40 bytes (three 8-byte sources, the exceed bytes and the permission); no new object.
   `Decision` swaps one reference for another. RX-P0 measures it.
@@ -138,9 +138,9 @@ public sealed record ExplanationLine
     public AdjustDirection Direction { get; init; }
     public string? TierLabel { get; init; }                   // "Loja 12" / "Padrão" (⚑RX7, ⚑RX28)
     public ImmutableArray<RuleRelation> Related { get; init; } // as data, for links (⚑RX5)
-    public ExplanationPath Path { get; init; }                // 14 §5.1
-    public RuleConditions? Conditions { get; init; }          // 14 §4.1 (not-applied lines; applied lines on request)
-    public WhatIfRequest? WhatIf { get; init; }               // 14 §5.3, when a counterfactual exists
+    public ExplanationPath Path { get; init; }                // 04 §5.1
+    public RuleConditions? Conditions { get; init; }          // 04 §4.1 (not-applied lines; applied lines on request)
+    public WhatIfRequest? WhatIf { get; init; }               // 04 §5.3, when a counterfactual exists
 }
 
 public enum RuleRelationKind : byte
@@ -232,7 +232,7 @@ public sealed class Decision<TSituation>
 ```
 
 Example — `installments.card.12x` with `Applies => s.Payment == PaymentMethod.CreditCard && s.Total >= new Money(1000) && s.Tier == CustomerTier.Gold`
-(the 17 §1.1 rule) on a card sale of R$ 940 by a Gold customer:
+(the 06 §1.1 rule) on a card sale of R$ 940 by a Gold customer:
 
 | # | Text (pt) | State | Actual | Missing |
 |---|---|---|---|---|
@@ -274,7 +274,7 @@ Rules:
   2. For a comparison whose operand is an expression (`sum(Lines.Quantity) >= 10`), the compiler also emits a program for
      the non-literal side, so `Actual` shows "atual 7". Non-comparison operands stay `rules.cond.expr` with no actual value.
   On-demand recomputation outside the evaluation has no running base: such checks are `Unknown` unless they come from a Full
-  trace (14 §5.4).
+  trace (04 §5.4).
 
 ### 4.2 Per-field query (gap 4) — ⚑RX13, RX14
 
@@ -340,7 +340,7 @@ public readonly struct ExplanationPath    // ≤ 7 segments; ImmutableArray insi
 
 "Venda › Pagamento › Parcelamento › Tabela Parcelamento › linha 3" — keys `sale`, `payment`, `Installments`,
 `sale.installments`, `7f3c…`. Line rules add "Item 2" after the group. A checklist line adds the condition as the last level.
-Texts come from 14 §3.2's keys.
+Texts come from 04 §3.2's keys.
 
 ### 5.2 Rule as applied (gap 6) — ⚑RX20, RX21, RX22
 
@@ -365,8 +365,8 @@ public static class AppliedRules
 ```
 
 - Code rule: catalog title + description + `Version`; the condition texts from `ConditionInfo`; parameter values of that data
-  version. (The code itself is versioned by the app build; the `Version` bump discipline of 06 §6 stays.)
-- Table row: the row's cells formatted by column (`TableColumn` names, `CellCondition` from 14 §4.1), plus its row meta.
+  version. (The code itself is versioned by the app build; the `Version` bump discipline of 03 §6 stays.)
+- Table row: the row's cells formatted by column (`TableColumn` names, `CellCondition` from 04 §4.1), plus its row meta.
 - Dynamic rule: the stored `RuleSpec` of that version, rendered with `ExprText`, and its own versioned messages.
 - A new query `RuleAdmin.Queries.DescribeAppliedRule` returns only the view, with its own permission option
   (`AppliedRulePermission`, null = any signed-in user), so apps can keep `GetRuleDefinition` (raw data) admin-only (⚑RX20).
@@ -416,7 +416,7 @@ public sealed class Decision<TSituation>
 
 | Need | Source | Cost with trace Off |
 |---|---|---|
-| limit/option/violation sources | `FieldLimit`, `SourceOf` (14 §3.1) | bigger structs, no new object (violation sources: ⚑RX3) |
+| limit/option/violation sources | `FieldLimit`, `SourceOf` (04 §3.1) | bigger structs, no new object (violation sources: ⚑RX3) |
 | `Affects(field)` | limits, violations, approvals, static `affects` | none |
 | checklist, what if, rule as applied | recomputed from `Situation` on demand | none until asked |
 | "not applied" list, "also limited by", superseded/capped relations | trace `Full` | — |
@@ -453,7 +453,7 @@ Key = the line's stable key). Formatting (amounts, dates) uses the catalog's cul
 
 What Rules needs **from ⚑WH1** (changes to the UI plan's §3 sketch):
 
-1. `WhyItem.Path` as segments with a **key and a text** (14 §5.1), not `IReadOnlyList<string>`: drill-in filters by key.
+1. `WhyItem.Path` as segments with a **key and a text** (04 §5.1), not `IReadOnlyList<string>`: drill-in filters by key.
 2. `WhyItem.Key` and `WhyLink.Target` as a **`WhyKey` value object** (a string inside: stable keys such as
    `rule:sale.installments#7f3c…`), not `object?` and not a bare `string` (all-projects: identities in public APIs are value
    objects): no boxing of `RuleRef`, and a report can cross the wire (server-produced reasons, Blazor; ⚑RX29 Cqrs).
@@ -501,7 +501,7 @@ public static class Rules
 d.Conditions(SaleRules.Rules.Card12x);
 d.LimitOf(SaleSituation.Fields.Installments).MaxSource.Is(SaleRules.Tables.InstallmentTable);
 explanation.For(SaleRules.Rules.Card12x);          // the lines of one rule
-d.ShouldNotApply(SaleRules.Rules.Card12x);         // test helpers (17 §3.4)
+d.ShouldNotApply(SaleRules.Rules.Card12x);         // test helpers (06 §3.4)
 ```
 
 - `RuleRef` (applied instance) gets `Is(RuleKey)` too, so code that walks `d.Adjustments` compares without the code string.

@@ -120,7 +120,7 @@ YRuleBreakdown().Explain(vm.Policy)                      // §6
 
 ## 6. `YRuleBreakdown`
 
-Renders an `Explanation` (06 §5) — never interprets rules.
+Renders an `Explanation` ([rules 03 §5](../rules/03-trace-and-explanation.md)) — never interprets rules.
 
 ```csharp
 public sealed class YRuleBreakdown : TemplatedControl

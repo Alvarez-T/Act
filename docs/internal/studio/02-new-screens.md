@@ -481,7 +481,7 @@ Validate → Confirm (auto when SideEffect = Irreversible) → Approval (auto wh
 
 Steps: `Validate | Confirm | Approval | Command | Query | SetField | Navigate | Dialog | Toast |
 EnqueueJob | PublishEvent | Explain | Branch`. `Explain` opens the decision breakdown (`YRuleBreakdown`,
-validation/06+08). Multi-command compensation is still delegated to Orchestration/Compensation.
+rules/03 and validation/08). Multi-command compensation is still delegated to Orchestration/Compensation.
 
 ### 8.6 Live decisions (new)
 

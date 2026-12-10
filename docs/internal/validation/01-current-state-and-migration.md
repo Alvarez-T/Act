@@ -119,13 +119,13 @@ Phase 2 later replaces this machinery; these tests become the regression net for
 
 | Old | New | Compatibility |
 |---|---|---|
-| `YFex.State.Validation.IValidator<T>` | `YFex.Validation.IValueRule<T>` ⚑P1 | keep old interface `[Obsolete]` one release; generator accepts both |
+| `YFex.State.Validation.IValidator<T>` | `YFex.Validation.IValueRule<T>` ⚑D21 | keep old interface `[Obsolete]` one release; generator accepts both |
 | `YFex.State.Validation.IAsyncValidator<T>` | `YFex.Validation.IAsyncValueRule<T>` | same |
 | `YFex.State.Validation.ValidationResult` | `YFex.Validation.Violation` (single) / `ValidationResult` (many) | old type `[Obsolete]` |
 | `YFex.State.Validation.ValidationSeverity` | `YFex.Validation.Severity` | identical values (Info=0, Warning=1, Error=2) |
 | `[ValidateWith(typeof(T))]` / `[ValidateAsync(typeof(T))]` | `[ValidateWith<T>]` (sync or async detected by interface) | old attributes `[Obsolete]`, still honoured by the generator |
 | `ValidationBag` (string → one result) | `ValidationBag` (field id → violations with origin) — stays in YFex.State (07) | public API kept where possible (`HasErrors`, `GetErrors`, `ValidationChanged`) |
-| `State generator Validate_X` emission | `partial void` hooks implemented by YFex.Validation.Generator ⚑P6 (03 §7) | — |
+| `State generator Validate_X` emission | `partial void` hooks implemented by YFex.Validation.Generator ⚑D22 (03 §7) | — |
 | `YFex.Cqrs.ValidationResult` / `ValidationError` | `YFex.Validation.ValidationResult` / `Violation` | breaking; update all usages in Cqrs/Messaging/tests |
 | `ICommandValidator<T>` / `IQueryValidator<T>` | `IContextRule<T>` (02 §6) | keep the old ones `[Obsolete]`, adapt inside the builder |
 | `CommandPolicy.Validate : Func<object,…>` | typed `ValidationSlot<T>` + context-rule array (09) | internal |
@@ -153,9 +153,9 @@ public readonly struct ResultadoValidacao
 | `ViolacaoRegra.RuleCode` | `Violation.Code` (`"nfe.<code>"`) |
 | `ViolacaoRegra.Caminho` | `Violation.Path` (XML path → `FieldPath` template) |
 | `ViolacaoRegra.Mensagem` | message catalog entry for the code (module catalog `YFex.NFe`) |
-| `Severity.Blocking / Alarm / Info` | `Severity.Error / Warning / Info` ⚑P4 |
+| `Severity.Blocking / Alarm / Info` | `Severity.Error / Warning / Info` ⚑D21 |
 | `ViolacaoRegra.RejeicaoCStat`, `ImpactoFinanceiro` | `Violation.Args` (cStat as arg 0) + fiscal extension data kept in the facade |
-| `IRegraNFe` / `RegraNFeBase` / `NFeRuleContext` | `IRule<NFeSituation>` with `[Rule("nfe.xxx")]`, `Applies` = `Modelo`/`FaixaNt` filters (04 §11) |
+| `IRegraNFe` / `RegraNFeBase` / `NFeRuleContext` | `IRule<NFeSituation>` with `[Rule("nfe.xxx")]`, `Applies` = `Modelo`/`FaixaNt` filters ([rules 01 §11](../rules/01-rules-engine.md)) |
 
 ### 3.2 Xml
 

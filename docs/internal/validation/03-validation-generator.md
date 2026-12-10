@@ -206,7 +206,7 @@ static bool X(in T v, ref ViolationWriter w)           // bool return allowed (i
 
 Anything else → error `YFV0008`.
 
-## 4. Fluent configuration as a source (D14, ⚑P2)
+## 4. Fluent configuration as a source (D14, ⚑D23)
 
 ### 4.1 What is parsed
 
@@ -260,7 +260,7 @@ Attribute + fluent on the same member → rules are **unioned**; the same rule w
 arguments → error `YFV0011`. Config layers (09 §3): baseline rules are shared; a client/server
 override may only **add** rules or **tighten** (analyzer `YFV0023` when loosening).
 
-## 5. `Required` inference (⚑P5)
+## 5. `Required` inference (⚑D21)
 
 Off by default. MSBuild `<YFexValidationInferRequired>true</YFexValidationInferRequired>` makes
 non-nullable reference members (`string`, not `string?`) implicitly `[Required]` (info `YFV0030`
@@ -291,7 +291,7 @@ listing inferred members). Value types are never inferred.
 
 Keep the existing YFex.State `YFEX0301` until the obsolete `[ValidateWith(typeof)]` path is removed.
 
-## 7. Coordination with YFex.State.Generator (⚑P6 → D22, implemented in Phase 2)
+## 7. Coordination with YFex.State.Generator (⚑D22, implemented in Phase 2)
 
 **Roslyn generators cannot see each other's output.** Coordination uses `partial void` hooks and
 naming conventions only:

@@ -10,6 +10,25 @@
 - Not verified: zone data on Linux (tzdata) and macOS: run on Windows only; `CalendarContext` under Native AOT (FL-P2 step 8)
 - Next: T-P7 `YFex.Time.Calendars`; filters FL-P2 step 3 (`RangeSet<T>`)
 
+## 2026-12-07 · docs · decided
+
+- Decisions: user decided ⚑T17, ⚑T18; changed ⚑T19 (YFex.Security turns `ClockRollbackDetected` from `TrustedTimeProvider.Changed` …)
+
+## 2026-12-07 · docs · built
+
+- Built: finished the format conversion: dependencies moved from Builds to Needs (T-P4 "after YFex.Cryptography Phase 2" →
+  K-P2a, K-P2b; T-P5 "after offline Phases 1–4" → O-P4e, since O-P4f itself builds the site time table); old phase names of
+  other designs replaced by their ids in 01, 02, 03 and Ecosystem fit (Authorization 3b → Z-P3b, approvals Phase 4 →
+  Z-P4a–Z-P4c, offline Phase 2 → O-P2, offline Phase 4 → O-P4a–O-P4f, installations I4 → I-P4); 02 §1 site-anchor and peer
+  rows name YFex.Installations and I-P4 as built (03 §1, ⚑I19, ⚑T13). Ecosystem fit covers every library of the infrastructure map (was 14 rows, now 56). Outcomes come from project
+  references and `GetTrustedNow`/`ITrustedClock`/`TimeProvider` uses in each repository and from the other designs' own
+  YFex.Time rows. Machine-clock reads in Orchestration, EventSourcing, Persistence, Messaging.Rpc and the Jobs hub worker cite
+  atlas F45 (⚑EG18 of the 2026-11-12 fit review) instead of a new row; Jobs, Audit, Studio, Reports, Notifications, Tenancy and
+  Expressions join ⚑T18.
+- Decisions: added ⚑T19 (open): clock rollback as a signal for YFex.Security, the one fit no design named. Its
+  recommendation turned to "no integration" once YFex.Security's scope was read (optional host network and process
+  inspection, `docs/public/security.md`).
+
 ## 2026-12-04 · docs · built
 
 - Built: `LocalCalendar` named back to `CalendarContext` at the user's request (04, ⚑T17, ⚑T18).

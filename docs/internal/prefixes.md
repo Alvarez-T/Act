@@ -28,6 +28,7 @@ prefixes below predate that rule and keep their owner.
 | CL | decision | YFex/docs/internal/cluster | 2026-11-10 |
 | CO | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | CQ | decision | YFex/docs/internal/provisioning | 2026-11-11 |
+| CQS | decision, phase | YFex/docs/internal/cqrs | 2026-12-09 |
 | CR | decision | YFex/docs/internal/tenancy | 2026-09-24 |
 | D | decision | YFex/docs/internal/validation | 2026-09-29 |
 | DA | decision | YFex/docs/internal/cluster | 2026-11-10 |
@@ -102,9 +103,10 @@ prefixes below predate that rule and keep their owner.
 | R | decision | YFex/docs/internal/privacy | 2026-10-02 |
 | RA | decision | YFex/docs/internal/authorization-consolidation | 2026-10-02 |
 | RE | decision | YFex/docs/internal/cluster | 2026-11-10 |
+| RN | decision, phase | YFex/docs/internal/revisions | 2026-12-07 |
 | RP | decision, phase | YFex/docs/internal/documents | 2026-11-29 |
 | RV | decision | YFex.UI/docs/plans/avalonia-components-plan | 2026-11-14 |
-| RX | decision, phase | YFex/docs/internal/validation | 2026-09-29 |
+| RX | decision, phase | YFex/docs/internal/rules | 2026-09-29 |
 | S | decision | YFex/docs/internal/forms | 2026-11-18 |
 | SH | decision | YFex.UI/docs/plans/pop-out-review-plan | 2026-11-24 |
 | SK | decision, phase | YFex/docs/internal/search-capabilities | 2026-11-18 |

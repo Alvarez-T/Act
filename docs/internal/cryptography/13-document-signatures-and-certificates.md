@@ -54,7 +54,7 @@ if (check.Value is XmlSignatureVerified verified)
 ## 4. Compatibility evidence (2026-10-05)
 
 - **Oracle:** Microsoft's `SignedXml` (11.0.0-preview.5, from the local NuGet cache, run only in the throwaway project
-  `C:\Temp\xmloracle`; the package is not referenced by any repo project). It signed 4 golden documents with a fixed RSA-2048 test key:
+  `YFex.Cryptography/tools/golden/xmloracle`; the package is not referenced by any repo project). It signed 4 golden documents with a fixed RSA-2048 test key:
   - an NF-e (NFC-e, accents, `&amp;`);
   - an NF-e inside `enviNFe` with inherited `xmlns:xsi`, `xml:lang` and indentation;
   - a document with prefixes, namespaced attributes, `xmlns=""`, a PI, CDATA and comments;

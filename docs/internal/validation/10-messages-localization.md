@@ -110,7 +110,7 @@ entry in the module's default-culture file → warning **YFV0040** (missing mess
 
 ## 4. Dynamic and tenant layers
 
-- **Dynamic:** `RuleSpec.Messages` (05 §8) and table display names are stored with the rule/table
+- **Dynamic:** `RuleSpec.Messages` ([rules 02 §8](../rules/02-decision-tables-and-dynamic-rules.md)) and table display names are stored with the rule/table
   **version**; an old receipt shows the promotion name as it was when the sale happened.
 - **Tenant:** stored like parameters (versioned, published with a permission such as
   `messages.override`), loaded into a dictionary-backed `IMessageSource` after login.
@@ -120,7 +120,7 @@ entry in the module's default-culture file → warning **YFV0040** (missing mess
 Key = `<TypeName>.<Path>` (`"CreateCustomer.Document"`, `"SaleVm.ManualDiscount"`); lookup tries the
 VM key, then the contract key (via `[ValidatesAs]` mapping), then the member name split by casing
 ("ManualDiscount" → "Manual discount"). Rule display names use `rules.<code>.name` (+ `.desc`),
-condition templates use `rules.cond.eq|ne|lt|lte|gt|gte|in|true` (06 §4).
+condition templates use `rules.cond.eq|ne|lt|lte|gt|gte|in|true` ([rules 03 §4](../rules/03-trace-and-explanation.md)).
 
 ## 6. Where formatting happens
 

@@ -323,7 +323,7 @@ extensions that do not exist), `docs/public/messaging.md` (client example + encr
 1. 0.1 names: `CngKeyWrapper` + `WrappedKeyProvider` + `DataProtectionKeyWrapper` instead of one `CngStorageKeyProvider` — wrapping
    (platform) and file handling (portable) are separate concerns, and the same `WrappedKeyProvider` serves both platforms.
    `DataProtectionKeyProvider` was internal, so it was deleted rather than obsoleted.
-2. 0.1 two-process test: done as a real two-process run with a file-based app (`C:\Temp\yfex-edits\twoprocess\twoprocess.cs`: process
+2. 0.1 two-process test: done as a real two-process run with a file-based app (`YFex.Persistence/tools/twoprocess/twoprocess.cs`: process
    13692 wrote with a TPM-wrapped key, process 35956 read `Opened`), plus in-process restart tests (independent providers, two DI
    containers). An xunit test spawning a child process was not added (slow, fragile on CI).
 3. 0.3: idempotency is a step inside `ValidatingHandlerInvoker`, not a separate outer decorator: `LocalDispatcher` unwraps

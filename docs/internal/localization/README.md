@@ -13,7 +13,7 @@
 > ⚑LZ71 (a bug: `TextFolding.FoldChar` throws on half of a surrogate pair, so search on text with an emoji fails; asked by the
 > YFex.UI chat build 2026-11-30) decided 2026-12-07 as recommended and built in core with the move of `TextFolding` (filters ⚑FL18).
 > Prefix `LZ` was unused.
-> Origin: review of the Rules "why" plan ([validation/14](../validation/14-explanations-for-ui.md)) against
+> Origin: review of the Rules "why" plan ([rules/04](../rules/04-explanations-for-ui.md)) against
 > `_ignore/SaleScenario`. The user found the plan too dependent on strings (`[Situation("sale")]`, `"stock.out"`,
 > `AmountFields => ["Total"]`, a hand-written `IMessageSource` switch) and asked for typed identities, a modern
 > multi-language text system, and a rule against magic strings (added to
@@ -356,7 +356,7 @@ announces all its properties after a switch (rare, but every binding re-reads); 
 | YFex.Capabilities, YFex.Authentication | adapters / templates (F12) | internal | LZ18, LZ19 | LZ-P6 |
 | YFex.UI | built-in texts | additive | LZ21 | LZ-P6 |
 | YFex.State | protected `RaiseAllPropertiesChanged()` on `MvvmStateObject`, and re-raising `ErrorsChanged` for properties with errors after a language switch (validation texts) | additive | LZ47 | GR9 phase 3 (stop-gap in YFex.Mvvm until then) |
-| validation/14 (RX plan) | RX7 revised by LZ10, RX14 superseded by LZ15 | plan change | LZ10, LZ15 | before RX-P1 |
+| rules/04 (RX plan) | RX7 revised by LZ10, RX14 superseded by LZ15 | plan change | LZ10, LZ15 | before RX-P1 |
 
 ### Requests from other designs (pending)
 
@@ -476,7 +476,7 @@ Tests close each phase (00-start-here §3); AOT smoke for the new repo.
   - Not built from the ⚑LZ30 sketch: `[Deny(Keys.X)] bool` (a fixed key on a yes/no column). Deny/Warn columns keep the
     per-row message key (string); a fixed-key form is additive if wanted.
   - Migrated: Rules tests + generator tests, Rules.Admin test fixture, `_ignore/SaleScenario` (builds and runs), docs
-    validation/05 §1.2 and 12, `DerivedField` doc. Tests: Rules 133 (+1), Rules.Admin 29.
+    [rules 02 §1.2](../rules/02-decision-tables-and-dynamic-rules.md) and validation/12, `DerivedField` doc. Tests: Rules 133 (+1), Rules.Admin 29.
 - **2026-11-21, LZ-P4 step 4 built** (⚑LZ28, LZ29) — **breaking: `DerivedField` removed:**
   - **Declaration:** `[Output]` static methods in the rule set, `static T X(in TS s, in RunningTotals<TAmount> t)` or
     `static T X(in RunningTotals<TAmount> t)`; `[Output(After = nameof(Stage))]` or no `After` = after the last stage;
@@ -490,10 +490,10 @@ Tests close each phase (00-start-here §3); AOT smoke for the new repo.
     sets. `RuleSetDefinition.Outputs` / `TryGetOutput`; `Decision.Value(output)` (raw) and `Value<T>(RuleOutput<TS, T>)`
     (typed), `Decision.ConstraintsFor(output)`; `d.Limit(SaleRules.Outputs.X, …)`. The atlas finding "two derived
     concepts" (F3 of the Rules review) is gone with the name.
-  - **Not built: `Explanation.ForOutput`.** `Explanation` has no per-field query yet (`ForField` is RX-P3 in validation/14,
+  - **Not built: `Explanation.ForOutput`.** `Explanation` has no per-field query yet (`ForField` is RX-P3 in rules/04,
     pending ⚑RX decisions); `ForOutput` is built there, on top of these handles.
   - Migrated: Rules tests (sale, leave — now also an output without `After` and one without the situation parameter —,
-    freight generator test, hand-written sale), docs validation/04 and 12. Tests: Rules 136 (70 + 27 generator + 20 + 19),
+    freight generator test, hand-written sale), docs rules/01 and validation/12. Tests: Rules 136 (70 + 27 generator + 20 + 19),
     Rules.Admin 29; SaleScenario builds.
 - **2026-11-21, LZ-P4 step 5 built** (⚑LZ9) — field titles written once, on the source:
   - **Validation:** `FieldTitles` registry (`Inherit(fieldKey, sourceKey, priority)`, `KeyChain(fieldKey)` →
@@ -662,11 +662,11 @@ Tests close each phase (00-start-here §3); AOT smoke for the new repo.
   - New pending decisions from the ecosystem check: ⚑LZ35 (Offline site feed carries the text feed), ⚑LZ36 (text edits to
     YFex.Audit), ⚑LZ37 (in-memory store duplication), ⚑LZ38 (edit log compaction).
   - **Next:** LZ-P0 (inventory) and LZ-P7 (enforcement); ⚑LZ27 still to review.
-- **2026-11-21, RX plan revised on the simplified API** ([validation/14](../validation/14-explanations-for-ui.md)): ⚑RX7
+- **2026-11-21, RX plan revised on the simplified API** ([rules/04](../rules/04-explanations-for-ui.md)): ⚑RX7
   narrowed to the tier and row labels (the rest is ⚑LZ10); ⚑RX13 reads typed handles; ⚑RX14 rewritten as
   `ForField(SituationFieldRef)` / `ForOutput` / `ForObject()` exactly as approved in ⚑LZ28 (no `[Amount]`: it went with
   ⚑LZ15; the §3.6, §5 and §6 rows and 01 §3 that named `[Amount]` / `ForAmount` were corrected the same day); ⚑RX24 = declared `RuleText` keys; new ⚑RX34 generated
-  `SaleRules.Rules.X` (`RuleKey`) so no RX API takes a rule code string. Before / after snippets: validation/14 §10.
+  `SaleRules.Rules.X` (`RuleKey`) so no RX API takes a rule code string. Before / after snippets: [rules 05 §4](../rules/05-explanations-phases-and-examples.md).
 - **2026-11-21, LZ-P0 done** (inventory: [02-lz-p0-inventory.md](02-lz-p0-inventory.md); uncommitted):
   - **Analyzer** `LiteralAnalyzer` in `YFex.Localization.Generator`: YFX0100 (literal identity: conversion, constructor or
     static factory of 17 identity types found by metadata name, opt-in `YFexIdentityAttribute`) and YFX0101 (literal UI

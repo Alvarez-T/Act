@@ -73,7 +73,7 @@ For framework contributors working on YFex internals.
 | [State completion plan (YFex.State)](internal/state/README.md) | Audit 2026-11-19: 17 of the 26 documented attributes are not generated, defects B1–B12. Plan to build them all (computed values, reactions, debounce/throttle, polls, command gates/busy/errors/queues, dirty tracking) on one dependents dispatch and one `TimeProvider` timer, plus YFex.UI controls that show command/busy/error/dirty state without hand bindings; ⚑ST1–⚑ST51 pending |
 | [State.History Internals](internal/state-history-internals.md) | Undo stack data structures, delta recording, coalescing, persistence serialization |
 | [NavigatR Internals](internal/navigatr-internals.md) | Navigator state machine, pool eviction, prefetch lifecycle, return value plumbing, generator emission |
-| [CQRS Internals](internal/cqrs-internals.md) | Registry build process, expression compilation, group expansion, analyzer implementation |
+| [CQRS design](internal/cqrs/README.md) | Registry build process, expression compilation, group expansion, analyzer implementation; requests from other designs |
 | [Messaging Internals](internal/messaging-internals.md) | Event bus buckets, outbox replay, Fusion integration, RPC bridging, storage backends |
 | [Resilience Internals](internal/resilience-internals.md) | Overlay value type, frozen resource/fallback registries, pipeline caching, Polly v8 composition & deviations |
 | [Orchestration Internals](internal/orchestration-internals.md) | Saga forward-run & compensation, StepBitmap64, PM runtime, delay-scheduler, generator emission, broker/inbox/DLQ |

@@ -484,7 +484,7 @@ SaleSituation BuildSituation() => new(
     Lines.ToSituations());                                 // StateList<SaleLineVm> → ImmutableArray<SaleLineSituation>
 ```
 
-or generated (⚑P8):
+or generated (⚑D31):
 
 ```csharp
 [SituationSource<SaleSituation>]        // generator emits `SaleSituation BuildSituation()` mapping same-named

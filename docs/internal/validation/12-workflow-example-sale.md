@@ -19,7 +19,7 @@ Sales.Server      loaders, context rules, handlers, server-override configuratio
 
 ---
 
-## Step 0 — Contracts (`Sales.Contracts`)
+## 1. Step 0 — Contracts (`Sales.Contracts`)
 
 ```csharp
 // ── Situation: everything the rules may read ──────────────────────────────────────────
@@ -103,7 +103,7 @@ public sealed partial record SaleLineDto
 }
 ```
 
-## Step 1 — Rules (`Sales.Rules`)
+## 2. Step 1 — Rules (`Sales.Rules`)
 
 ```csharp
 [RuleSet<SaleSituation>("sale")]
@@ -166,7 +166,7 @@ public readonly struct BoletoSingleInstallment : IRule<SaleSituation>
     public static void Evaluate(in SaleSituation s, ref DirectiveWriter d) => d.Limit(SaleSituation.Fields.Installments, max: 1);
 }
 
-// Tenant/store-editable table (05 §1) — InstallmentTable with InstallmentGuardrails (sealed ≤ 24x, ≥ R$5)
+// Tenant/store-editable table (rules 02 §1) — InstallmentTable with InstallmentGuardrails (sealed ≤ 24x, ≥ R$5)
 
 // Seller discretion: limit depends on the actor; above → manager approval (not deny)
 [DecisionTable<SaleSituation>("sale.manual-discount", HitPolicy.First,
@@ -187,7 +187,7 @@ public partial class ManualDiscountTable
 }
 ```
 
-## Step 2 — View model (`Sales.Client`)
+## 3. Step 2 — View model (`Sales.Client`)
 
 ```csharp
 [ValidatesAs<Sale.Commands.SaveSaleDraft>(Profile = "draft")]
@@ -254,18 +254,18 @@ public partial class SaleVm(IDispatcher dispatcher, TimeProvider clock, ISession
 }
 ```
 
-## Step 3 — View (Avalonia fluent markup)
+## 4. Step 3 — View (Avalonia fluent markup)
 
 ```csharp
 YComboBox().Bind(vm.Payment)
 YIntegerInput().Bind(vm.Installments)            // Maximum ← Decision (e.g. 6 or 1 for Pix), static Range(1,48)
 YPercentInput().Bind(vm.ManualDiscount)          // over seller limit → warning + approval state
-YRuleBreakdown().Explain(vm.Policy)              // 06 §5 breakdown
+YRuleBreakdown().Explain(vm.Policy)              // rules 03 §5 breakdown
 YButton("Solicitar aprovação").Bind(vm.RequestApprovalCommand).IsVisible(vm.NeedsApproval)
 YButton("Fechar venda").Bind(vm.CloseCommand)    // disabled by Gate(CanClose)
 ```
 
-## Step 4 — Server (`Sales.Server`)
+## 5. Step 4 — Server (`Sales.Server`)
 
 ```csharp
 public sealed class SaleServerOnly : IAggregateConfiguration<Sale>
@@ -303,7 +303,7 @@ public sealed class CloseSaleHandler(ISaleStore store) : IRuledCommandHandler<Sa
         var sale = SaleAggregate.Create(cmd.Value, d.Totals);
         sale.RecordAdjustments(d.Adjustments);     // rule code + version + base + amount + per-line allocation (vDesc)
         using var situationBytes = new ArrayPoolBufferWriter<byte>();       // YFex core (YFex.Collections)
-        SaleSituation.WriteTo(d.Situation, situationBytes);          // canonical bytes for replay/audit (04 §1.3)
+        SaleSituation.WriteTo(d.Situation, situationBytes);          // canonical bytes for replay/audit (rules 01 §1.3)
         sale.RecordDecision(d.Fingerprint, d.RulesetVersion, situationBytes.WrittenSpan);
         await store.SaveAsync(sale, ct);
         return new Receipt(sale.Id, d.Totals.Final);
@@ -311,7 +311,7 @@ public sealed class CloseSaleHandler(ISaleStore store) : IRuledCommandHandler<Sa
 }
 ```
 
-## Step 5 — What the user sees for each failure
+## 6. Step 5 — What the user sees for each failure
 
 | Situation | Caught at | User sees |
 |---|---|---|
@@ -323,19 +323,19 @@ public sealed class CloseSaleHandler(ISaleStore store) : IRuledCommandHandler<Sa
 | Offline sale, table changed meanwhile | server replay | accepted + audit flag (AcceptAndFlag) |
 | No approval token for 8% | server, stage 4 | `ApprovalRequired` → approval dialog |
 
-## Step 6 — Tenant edits installments (runtime, first release)
+## 7. Step 6 — Tenant edits installments (runtime, first release)
 
 Admin → "Parcelamento" editor (08 §7) → changes CreditCard ≥ R$1000 from 12x to 10x → publish with
 EffectiveFrom tomorrow (permission `sales.rules.installments.publish`) → version 43 stored → event →
 POS caches v43 → sales dated tomorrow evaluate with v43; today's with v42; receipts keep their
 `RuleRef` versions. Trying to publish 36x → blocked in the editor by `InstallmentGuardrails` (sealed 24x).
 
-## Step 7 — Offline
+## 8. Step 7 — Offline
 
 POS offline at 09:00 (has v42). 09:30 sale → queued with fingerprint F1 (shape validated before enqueue).
 11:00 reconnect → replay → server evaluates as of 09:30 → F1 → accepted. See 11 §2.3 for the stale case.
 
-## Step 8 — Tests
+## 9. Step 8 — Tests
 
 ```csharp
 [Fact] public void Gold_birthday_stacks_under_cap()
@@ -357,7 +357,7 @@ POS offline at 09:00 (has v42). 09:30 sale → queued with fingerprint F1 (shape
 
 ---
 
-## Companion example — customer form borrowing contract rules
+## 10. Companion example — customer form borrowing contract rules
 
 See 07 §4.1 (`CustomerFormVm` with `[ValidatesAs<CreateCustomer>]`, `[MapsTo("Document")]`, extra
 `ConfirmEmail` rule and invariant) and 09 §2.1 (the contract's fluent rules).

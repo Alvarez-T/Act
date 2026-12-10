@@ -1,6 +1,6 @@
-# 16 — Explanations: phases, tests, findings, before / after
+# 05 — Explanations: phases, tests, findings, before / after
 
-The RX part of the design ([14](14-explanations-for-ui.md)): what each RX phase builds and proves, the tests per phase, what
+The RX part of the design ([04](04-explanations-for-ui.md)): what each RX phase builds and proves, the tests per phase, what
 the analysis found about the UI plan, rule code before and after, and the consistency pass against the ⚑LZ decisions.
 
 ## 1. Phases (RX-P0–RX-P7)
@@ -91,7 +91,7 @@ member (`Rules.X`, `GroupRef`, `affects`, `TryDescribeWhen`), gets a `<summary>`
    than the plan suggests and works with the trace off (⚑RX1).
 7. **§3 model (⚑WH1):** `Path` as strings cannot drive drill-in; `Key`/`Target` as `object?` box and cannot cross the wire;
    `WhyCondition` lacks Missing and would-pass states; `WhyItem` lacks Field; `IWhySource` needs the catalog and culture
-   (14 §6.1 list).
+   (04 §6.1 list).
 8. **§1 "`TraceEntry` … group":** it is the group's name (a key), not a display name; titles need the catalog keys of ⚑RX7.
 
 ## 4. Before / after: rule code with the Rules simplification and the RX plan (2026-11-21)
@@ -268,24 +268,34 @@ d.ShouldNotApply(SaleRules.Rules.Card12x).ShouldFailOn(1, actual: new Money(940)
 
 ## 5. Consistency pass (2026-11-21)
 
-Checked against the approved ⚑LZ decisions (localization README §4) and `docs/agent/rules/all-projects.md`. Fixed in this
+Checked against the approved ⚑LZ decisions (the localization README decision table) and `docs/agent/rules/all-projects.md`. Fixed in this
 document:
 
 | # | Was | Conflicts with | Now |
 |---|---|---|---|
-| C1 | `[Amount]` VM attribute + `ForAmount()` (added in the 2026-11-21 revision) | ⚑LZ28 as approved (LZ15 folded in without the attribute) | `ForField` / `ForOutput` / `ForObject()`; no VM attribute (14 §4.2, ⚑RX14 settled) |
+| C1 | `[Amount]` VM attribute + `ForAmount()` (added in the 2026-11-21 revision) | ⚑LZ28 as approved (LZ15 folded in without the attribute) | `ForField` / `ForOutput` / `ForObject()`; no VM attribute (04 §4.2, ⚑RX14 settled) |
 | C2 | situation fields "marked `[Sensitive]`" | all-projects § Types: classification goes on the type, never per member | fields whose **type** is `[Sensitive]` (⚑RX26) |
 | C3 | sensitive actual values masked in the UI by default | ⚑LZ25: sensitive arguments are shown in the UI, masked for logs and AI | shown in the UI; masked in logs, AI JSON, exports, server-attached reasons (⚑RX26 realigned) |
 | C4 | `string` identities in public APIs: `ExplanationLine.Group`, `RuleRelation.Group`, `PathSegment.Key`, `WhyItem.Key` / `WhyLink.Target`, `TryGetWhy(ReadOnlySpan<char>)`, `Affects(ReadOnlySpan<char>)`, `ForPath`, `ExplainSaleField.Field`, `WhatIfSale.WhatIfKey`, `ExplainStoredSale.Field`, `RecordLimit(l.Field.Name, …)` | all-projects § String identities: identities in public APIs are value objects; ⚑LZ1 | `GroupRef` (⚑RX34), `WhyKey` (core, with ⚑WH1), `FieldPath` (core) |
 | C5 | `AppliedRuleView.Kind` as display text (`"regra"`) | all-projects § Types: closed sets are enums; texts come from the catalog (⚑LZ2) | `AppliedRuleKind` enum, text through the catalog |
-| C6 | three different `Card12x` rules (14 §4.1 used `s.Customer.Score`, not a field of the sale; `Money.Of` does not exist) | the doc-12 / test sale situation | one rule everywhere: `Payment == CreditCard && Total >= new Money(1000) && Tier == Gold` |
-| C7 | gates without documentation or literal checks | ⚑LZ34 (Rules XML docs, generated members too), ⚑LZ1 / LZ17 | added to 16 §2 gates |
-| C8 | ⚑RX24 adds a `RuleText` class on its own | ⚑LZ40 (pending) proposes the same `[Messages]` class for the engine's existing codes | ⚑RX24 is decided together with ⚑LZ40 |
+| C6 | three different `Card12x` rules (04 §4.1 used `s.Customer.Score`, not a field of the sale; `Money.Of` does not exist) | the doc-12 / test sale situation | one rule everywhere: `Payment == CreditCard && Total >= new Money(1000) && Tier == Gold` |
+| C7 | gates without documentation or literal checks | ⚑LZ34 (Rules XML docs, generated members too), ⚑LZ1 / LZ17 | added to 05 §2 gates |
+| C8 | ⚑RX24 adds a `RuleText` class on its own | ⚑LZ40 (approved 2026-11-21) proposes the same `[Messages]` class for the engine's existing codes | ⚑RX24 is decided together with ⚑LZ40 |
 
 Checked and consistent: catalog + culture passed per call (⚑LZ26); `Stage.First("items")` kept (⚑LZ11 withdrawn); rule and table
 codes stay explicit literals in their declarations (⚑LZ3); `DescribeAppliedRule` keeps string codes inside the wire record
 with a `For(handle, …)` factory, the same pattern as `PublishTable.For` (⚑LZ16); dynamic-rule texts stay with the rule version
 (⚑LZ22); `Perms.Sales.Close` is doc 12's name.
 
-Outside this document, fixed the same day: the localization README (§3.6, README#ecosystem-fit, 16 §1 rows) and its 01 §3 no longer name
+Outside this document, fixed the same day: the localization README (§3.6, README#ecosystem-fit, 05 §1 rows) and its [validation 01 §3](../validation/01-current-state-and-migration.md) no longer name
 `[Amount]` / `ForAmount`, and all-projects § String identities gives the real ⚑LZ status.
+
+## 6. Decision texts beyond their rows
+
+The full text of ⚑RX rows too long for [decisions.md](decisions.md).
+
+- ⚑RX24: Messages (**revised 2026-11-21**; decide with ⚑LZ40, which proposes the same `[Messages]` class for the engine's existing codes `rules.table.*` and the `rules.cond.*` templates): new **declared keys** in a `[Messages] RuleText` class of YFex.Rules with en + pt-BR language files (no new cases in the `RuleMessages` switch): `RuleText.Missing` (`rules.cond.missing`), `Actual`, `Between`, `WouldPass`, `Row`, `AlsoLimited`, `Stacked`, `Guardrail`, `TierCode`, `WhatIfSummary`, relation texts, with typed arguments (`MessageKey<Money>` …). Rejected: add cases to the hand-written `RuleMessages` switch (moving it to declared keys is an LZ item); texts built in code
+- ⚑RX30: Reasons on server rejections (approved 2026-11-23; with RX40–RX42): `EnforceOptions.Reasons` (None default / Fields / Full); `ValidationProblem` and `ApprovalRequired` gain an optional `Reasons` (`WhyReportSet`: field → report); catalog from DI, culture from `CurrentUICulture` set by the RPC middleware from `CallContext.Culture`; generated `ApplyServer` keeps them for `IWhySource` until the next local decision. Rejected: the client re-evaluates to explain (impossible for thin clients, wrong when the server's data differs); always attach (cost on every rejection)
+- ⚑RX34: Typed rule handles (new 2026-11-21): generated `SaleRules.Rules.X` (`RuleKey`: rule set, owner id, code) beside `RuleIds`; `TableRef` converts to `RuleKey`; `RuleGroup.Ref` → `GroupRef` (rule set + name) for explanation lines and relations, as `StageRef` is for stages; `RuleSource.Is` / `RuleRef.Is`; every RX API and test helper that names a rule takes `RuleKey`; strings only where the code is data (stored adjustments, wire queries, dynamic rules). Rejected: the rule struct as handle (`RefOf<Card12x>()`: needs a lookup from type to owner id at run time); `RefOf(string code)` (magic string)
+- ⚑RX35: Equal-but-new decisions (found 2026-11-22; approved): State emits `partial void __OnSameValue_X(in T value, ref T field)` called when a reference-type `[Observable]` gets an `Equals` but not `ReferenceEquals` value (no `PropertyChanged`; removed by the compiler when not implemented); the Validation generator implements it for `[ConstraintsFrom]`: stores the new decision and raises `WhyChanged` only. Rejected: accept stale sources ("why" can name a rule that no longer sets the limit); `[EqualityComparer(typeof(ReferenceEqualityComparer))]` per property (boilerplate, `PropertyChanged` on every evaluation, and the State emitter calls `.Default`, which `ReferenceEqualityComparer` lacks)
+- ⚑RX37: Shape and reach of a what-if (2026-11-22; approved): typed `WhatIfChange(SituationFieldRef Field, bool IsLineField, int Line, RawValue Value)` and `WhatIfRequest(RuleRef Rule, int Line, ImmutableArray<WhatIfChange>)` (no `ushort` tuples, 05 §5 C4); `RuleConditions.WhatIf`; core `WhyItem.WhatIf` key (`whatif:{code}[#row][@line]`); `Decision.TryGetWhatIf(WhyKey)` rebuilds the request (thin clients send only the key, ⚑RX32); core `IWhySource.TryWhatIf(key, path, catalog, culture, out report)`, generated for `[ConstraintsFrom]`. Rejected: Rules API only, each screen handling a `SimulateRequested` event itself (06 §1.2 sketch)

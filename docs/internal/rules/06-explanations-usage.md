@@ -1,9 +1,9 @@
-# 17 — Explanations: usage in rule sets, view models, commands, queries and handlers
+# 06 — Explanations: usage in rule sets, view models, commands, queries and handlers
 
 ## 1. Rule sets and the rich client
 
 All blocks are `// (sketch)`: they use the names proposed above (pending ⚑) and the sale example of
-[12](12-workflow-example-sale.md) (`SaleSituation`, `SaleRules`, `Sale.Commands.CloseSale`, `SaleVm`). Existing APIs are used as
+[validation 12](../validation/12-workflow-example-sale.md) (`SaleSituation`, `SaleRules`, `Sale.Commands.CloseSale`, `SaleVm`). Existing APIs are used as
 they are today: `IAggregateConfiguration<T>`, `.UseSituation<TS, TLoader>()`, `.Enforce(set, options)`,
 `.OnDecisionMismatch(...)`, `IRuledCommandHandler<,,>`, `IDecisionAccessor<TS>`, `ICarriesSituation<TS>`,
 `IdentitySituationLoader<,>`, `RuleAdmin.Queries.*`, `AddYFexRulesAdmin(...)`.
@@ -237,7 +237,7 @@ public sealed class CloseSaleHandler(ISaleStore store) : IRuledCommandHandler<Sa
     public async Task<Receipt> HandleAsync(Valid<Sale.Commands.CloseSale> cmd, Decision<SaleSituation> d, CancellationToken ct)
     {
         var sale = SaleAggregate.Create(cmd.Value, d.Totals);
-        sale.RecordAdjustments(d.Adjustments);                      // unchanged (06 §2): code, version, tier, data version, row
+        sale.RecordAdjustments(d.Adjustments);                      // unchanged (03 §2): code, version, tier, data version, row
 
         // optional (⚑RX33 ✅): which rule or row set each limit the customer saw — already in the stored refs, no RecordLimit
         var stored = d.ToStored();                                  // Rules: adjustments + LimitMin/LimitMax/Options winners + sources
@@ -421,14 +421,14 @@ public readonly record struct ApprovalRequired(ApprovalRequestList Approvals, ul
 {
     public WhyReportSet? Reasons { get; init; }      // ⚑RX30 — "Desconto manual: até 5% (tabela Desconto manual, linha Vendedor)"
 }
-// The manager's approval dialog (08 §8) shows Reasons["ManualDiscount"] above "Aprovar 8%".
+// The manager's approval dialog (validation 08 §8) shows Reasons["ManualDiscount"] above "Aprovar 8%".
 // On a rich client the same text comes from the local decision: Policy.TryGetWhy("ManualDiscount", …).
 ```
 
 ### 3.4 Tests
 
 ```csharp
-// (sketch) — YFex.Validation.Testing helpers (06 §7) extended; every rule is named by its handle (⚑RX34)
+// (sketch) — YFex.Validation.Testing helpers (03 §7) extended; every rule is named by its handle (⚑RX34)
 var d = SaleRules.Evaluate(s);                                          // trace Off is enough now
 d.ShouldLimit(SaleSituation.Fields.Installments).Max(6).From(SaleRules.Tables.InstallmentTable, row: 3);
 d.ShouldNotApply(SaleRules.Rules.Card12x)                               // re-evaluates with Full on demand
@@ -442,7 +442,7 @@ d.WhatIf(d.Conditions(SaleRules.Rules.Card12x)!.WhatIf!.Value, SaleSituation.Fie
 
 These examples raised ⚑RX30–RX33 and ⚑RX40–RX42; their rows are in [decisions.md](decisions.md).
 
-New helpers named above and not yet in 14 §3–§6: `Decision.LimitOf(SituationFieldRef)` (14 §3.1), `DescribeAppliedRule.For(RuleSetRef, RuleRef)`,
+New helpers named above and not yet in 04 §3–§6: `Decision.LimitOf(SituationFieldRef)` (04 §3.1), `DescribeAppliedRule.For(RuleSetRef, RuleRef)`,
 `WhyReportSet`, `ToAuditDecision`, `StoredDecisions.ToWhy`, `ShouldLimit/ShouldFailOn/AndWouldPass` test helpers.
 
 Phase mapping: RX30 and RX32 form a new **RX-P7 Server and thin clients** (after RX-P4; YFex.Cqrs, the State generator's

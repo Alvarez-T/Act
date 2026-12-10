@@ -6,7 +6,7 @@
 > `dotnet build YFex/yfex.slnx` / `dotnet test YFex/yfex.slnx` to verify.
 > Add new projects to `yfex.slnx` in a `/Validation/` folder; update `YFex/CLAUDE.md` (solution map,
 > dependency layers, generator table) and `docs/internal/source-generators.md` when a phase adds a generator.
-> Items marked P# in README are proposals — if a phase depends on one the user hasn't confirmed, ask.
+> If a phase depends on an open ⚑ row of [decisions.md](decisions.md), ask the user first.
 
 Phase ids: Phase 0–4 are D-P0, D-P1, D-P2, D-P3, D-P4a, D-P4b; Phase 5 is D-P5; Phase 6 is D-P6a (Fiscal),
 D-P6b (`YFex.Rules.Dynamic`, Composer) and D-P6c (AI schemas). States: README `## Phases`; history: [log](log.md).
@@ -28,7 +28,7 @@ Acceptance
 
 ## 2. Phase 1 (D-P1) — YFex.Validation core + generator
 
-**Load:** README (YFex core section), 02, 03 (§1–6, 8, 9), 10 (§2–3), 11, and `Rate`/`RoundingPolicy`/`Bounds<T>` from 04.
+**Load:** README (YFex core section), 02, 03 (§1–6, 8, 9), 10 (§2–3), 11, and `Rate`/`RoundingPolicy`/`Bounds<T>` from [rules 01](../rules/01-rules-engine.md).
 **Create:** `YFex.Validation/src/YFex.Validation`, `YFex.Validation.Generator`, `YFex.Validation.Tests`,
 `YFex.Validation.Generator.Tests`, `YFex.Validation.Testing`, AOT smoke console.
 
@@ -93,17 +93,17 @@ Acceptance
 
 ## 5. Phase 4 (D-P4a, D-P4b) — YFex.Rules (4a engine, 4b runtime editing — both in the first release)
 
-**Load:** 04, 05, 06, 09 §6 + §8, 12.
+**Load:** [rules 01](../rules/01-rules-engine.md), [rules 02](../rules/02-decision-tables-and-dynamic-rules.md), [rules 03](../rules/03-trace-and-explanation.md), 09 §6 + §8, 12.
 
 4a Tasks
 1. Situation generator (schema, Read, Hash, WriteTo/ReadFrom, DiffMask, `[AsOf]`, `[Scope]`,
    `[Requested]`, `[Derived]`, lines).
 2. Rules (`IRule<TS>`, line rules, `RuleContext`, `[Rule]`, `[Effective]`, `[Sealed]`, `RuleParameter`).
 3. Rule sets (stages, groups, strategies, rounding, derived fields), generated `Set`/`Evaluate`/`Catalog`.
-4. Directives, `DirectiveWriter`, evaluation algorithm (04 §7), allocation to lines, guardrails.
+4. Directives, `DirectiveWriter`, evaluation algorithm ([rules 01 §7](../rules/01-rules-engine.md)), allocation to lines, guardrails.
 5. `Decision`, `Verdict`, totals, constraints for UI, fingerprint.
 6. Trace (levels, outcomes, condition splitting), `Explanation`, applied adjustments.
-7. Typed decision tables (05 §1–3): cells, `[When]/[Then]`, hit policies, `Freeze`, `Check`, JSON rows.
+7. Typed decision tables ([rules 02 §1–3](../rules/02-decision-tables-and-dynamic-rules.md)): cells, `[When]/[Then]`, hit policies, `Freeze`, `Check`, JSON rows.
 8. Cqrs stage 3–4 (`UseSituation`, `Enforce`, mismatch policy, approvals/`OverrideToken`), `IRuledCommandHandler`.
 9. VM side: `[ConstraintsFrom]`, decision → bag/constraints (07 §9), optional `[SituationSource]`.
 
@@ -122,7 +122,7 @@ Acceptance
 
 ## 6. Phase 5 (D-P5) — Avalonia (YFex.UI repo)
 
-**Load:** 08, 07 §5–9, 06 §5, 10 §6.
+**Load:** 08, 07 §5–9, [rules 03 §5](../rules/03-trace-and-explanation.md), 10 §6.
 
 Tasks: `YValidation` attached behavior, `IConstraintTarget` on inputs (constraint props, generic-math
 bound conversion), `Platform.ApplyBinding` path extraction, `{y:Field}` extension, `ErrorItem` template
@@ -134,11 +134,11 @@ Acceptance
   breakdown renders, approval flow works, table editor publishes a version.
 - 08 §11 tests green; no external package added to YFex.UI.
 
-Waits for a reusable table/grid design (README status of 2026-09-30, kept in the log); the user put it last.
+The table/grid it waited for exists now (`YDataGrid`, `YFex.Avalonia/Controls/DataGrids`); the user put this phase last.
 
 ## 7. Phase 6 (D-P6a–D-P6c) — Fiscal, Composer, AI (after the first release)
 
-**Load:** 01 §3.1–3.2, 04 §11, 05 §8, `YFex/docs/internal/studio/02-new-screens.md` (was `composer-design.md`).
+**Load:** 01 §3.1–3.2, [rules 01 §11](../rules/01-rules-engine.md), [rules 02 §8](../rules/02-decision-tables-and-dynamic-rules.md), `YFex/docs/internal/studio/02-new-screens.md` (was `composer-design.md`).
 
 Tasks: `ResultadoValidacao` facade + `IRegraNFe` → `IRule<NFeSituation>` migration; `XsdValidation.ToViolation`;
 `YFex.Rules.Dynamic` (spec, compiler to postfix, interpreter, publish validation) + Composer authoring;

@@ -21,7 +21,7 @@ Design goals of this project:
 namespace YFex.Validation;
 
 /// How serious a violation is. Only Error blocks (IsValid = false). "Needs approval" is NOT a
-/// severity — it is a YFex.Rules directive (⚑P4).
+/// severity — it is a YFex.Rules directive (⚑D21).
 public enum Severity : byte { Info = 0, Warning = 1, Error = 2 }
 
 /// Stable, namespaced identifier of a check or rule. Persisted (audit), sent over the wire,
@@ -318,7 +318,7 @@ public interface IValidatable<TSelf> where TSelf : IValidatable<TSelf>
     static abstract bool TryGetFieldId(ReadOnlySpan<char> path, out FieldId id);
 }
 
-// ── Value rules: used by [ValidateWith<T>] (⚑P1) ────────────────────────────────────
+// ── Value rules: used by [ValidateWith<T>] (⚑D21) ────────────────────────────────────
 // All static abstract → generated code calls them directly (inlinable, no instance, no DI).
 
 /// Rule over a typed value.

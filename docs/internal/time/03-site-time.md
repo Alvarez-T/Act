@@ -24,7 +24,7 @@ depend on the OS clock anyway).
                  └─────────────┘  └─────────────┘  └─────────────┘
 ```
 
-> **As built (2026-10-14, installations I4):** `UseSiteAnchor()` and `UsePeerTime()` live in **YFex.Installations** (⚑I19) and ride the
+> **As built ([I-P4](../installations/README.md), [log](log.md) 2026-10-14 ⚑T13):** `UseSiteAnchor()` and `UsePeerTime()` live in **YFex.Installations** (⚑I19) and ride the
 > mesh `time` channel (mutual TLS), not the `Sites.Queries.Health` probe; peers follow ⚑T13 ([decisions](decisions.md)), not
 > "evidence only" below. The site time table (03 §3) stays Offline's.
 
@@ -50,7 +50,7 @@ depend on the OS clock anyway).
   unauthenticated) and opens a UDP port on the manager's PC.
 
 ```csharp
-// ✍ terminal composition root (offline design, Phase 4)
+// ✍ terminal composition root (offline design, O-P4a–O-P4f)
 services.AddYFexOffline(o => o.Terminal());
 services.AddYFexTime(time => time
     .UseCentralAnchor()            // Messaging.Rpc
@@ -69,7 +69,7 @@ services.AddYFexTime(time => time.UseCentralAnchor().UseNetworkTime("a.ntp.br", 
 Every terminal's health probe also **reports** its own clock, so the broker sees all machines of the shop:
 
 ```csharp
-// core YFex.Offline (sketch, offline Phase 4) — sent by each terminal in its health probe
+// core YFex.Offline (sketch, offline O-P4f) — sent by each terminal in its health probe
 public readonly record struct InstallationTimeReport(TrustedInstant Trusted, DateTimeOffset DeviceClock, TimeSpan LastRoundTrip);
 
 // broker (sketch) — one row per installation, refreshed by every probe
@@ -89,7 +89,7 @@ Findings use the offline review queue and the audit relay (offline 08, 07); the 
 ## 4. Comparing with peers when the broker is down
 
 - The broker's LAN beacon already carries trusted time ([offline 04 §2](../offline/04-connectivity-and-failover.md)). Terminals will
-  also emit a beacon in Standalone mode (offline Phase 4) with `TimeReply` fields, so terminals can compare with each other when no
+  also emit a beacon in Standalone mode (offline O-P4a–O-P4f) with `TimeReply` fields, so terminals can compare with each other when no
   broker answers.
 - A peer is an `ITimeSource` with `Kind = Peer`, **unauthenticated for time decisions** even over mTLS: a peer is just another shop
   device whose clock the same person can change. Peers therefore:

@@ -221,7 +221,7 @@ Tests:
 - AotSmoke **31/31**, 0 IL warnings. New checks: a PKCS#12 certificate from sealed file secrets through DI (reopened by a second provider)
   signs and verifies an NF-e; an unconfigured purpose returns null; a Windows-store certificate by thumbprint through DI signs an NF-e.
 
-Measured (Windows 11, Release, Stopwatch over 200 runs, probe `C:\Temp\certprobe`): `Pkcs12CertificateSource.GetAsync` **3.6 ms**, of which
+Measured (Windows 11, Release, Stopwatch over 200 runs, probe `YFex.Cryptography/tools/probes/certprobe`): `Pkcs12CertificateSource.GetAsync` **3.6 ms**, of which
 `LoadPkcs12` (PBES2, 2 048 iterations) is 3.0 ms; plus an RSA-2048 signature, 4.0 ms. That is fine per document (NFC-e at the sale), so
 there is no cache. A caller signing a batch keeps one handle for the whole batch.
 
@@ -352,7 +352,7 @@ OS, and nothing outside this library may create ECDsa keys (architecture test). 
 
 YFex.Cryptography.Tests 138 (architecture test incl. the new ban).
 
-**Oracle method:** `C:\Temp\xmloracle` (signer) and `C:\Temp\xmlbisect` (feature bisection). Both use the cached
+**Oracle method:** `YFex.Cryptography/tools/golden/xmloracle` (signer) and `YFex.Cryptography/tools/golden/xmlbisect` (feature bisection). Both use the cached
 `System.Security.Cryptography.Xml` 11.0.0-preview.5. Bisection showed every construct matches except the tab/CR normalization in
 SignedXml (13 §4).
 
@@ -599,7 +599,7 @@ the ring (also after a rotation on the issuing node).
 (server-signed permission snapshots with key rotation, authorization 09 Phase 3) and Auth Phase 4 (approval tokens v2 with ⚑Z12, v1
 verified byte-identically). User decisions of the day: per-tenant keys are built **generically** (any service, not only Web.Data);
 Automation's stores (open question 3) are **not** implemented now; Payment (I18) waits for an explanation (below). Backups:
-`C:\Temp\cryptography-backup\phase1` (repo, docs, CLAUDE.md, the golden generator in `goldengen\`).
+`C:\Temp\cryptography-backup\phase1` (repo, docs, CLAUDE.md, the golden generator, now `YFex.Cryptography/tools/golden/goldengen`).
 
 **Done (library `YFex.Cryptography`):**
 

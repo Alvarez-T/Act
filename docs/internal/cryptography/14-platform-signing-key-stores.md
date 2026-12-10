@@ -149,7 +149,7 @@ read it. Central policy (⚑O5, installations 04) can refuse `File` keys for bro
 |---|---|---|
 | Linux | `certificate.CopyWithPrivateKey(ecdsa)` (OpenSSL accepts the in-memory key) | expected; **pending the Linux run** |
 | macOS | same call; .NET puts the key in a temporary keychain for SecureTransport | expected; verify in the Apple spike (§5.4) |
-| Windows | **PKCS#12 round trip**: export the attached certificate to PKCS#12 in memory, `X509CertificateLoader.LoadPkcs12(…, DefaultKeySet)`, zero the PKCS#12 bytes. Schannel refuses ephemeral keys | **probed 2026-10-07** (C:\Temp\fsksprobe, .NET 11 preview 4, Windows 11): mutual TLS 1.3 with `CopyWithPrivateKey` alone → handshake fails (unexpected EOF); after the PKCS#12 round trip → `Tls13`, client certificate received |
+| Windows | **PKCS#12 round trip**: export the attached certificate to PKCS#12 in memory, `X509CertificateLoader.LoadPkcs12(…, DefaultKeySet)`, zero the PKCS#12 bytes. Schannel refuses ephemeral keys | **probed 2026-10-07** (YFex.Cryptography/tools/probes/fsksprobe, .NET 11 preview 4, Windows 11): mutual TLS 1.3 with `CopyWithPrivateKey` alone → handshake fails (unexpected EOF); after the PKCS#12 round trip → `Tls13`, client certificate received |
 
 On Windows the round trip briefly puts the key in the user's software key container, which is deleted when the returned certificate is
 disposed. If the process crashes first, the container stays behind. Windows apps should use `CngSigningKeyStore`; this path exists for
