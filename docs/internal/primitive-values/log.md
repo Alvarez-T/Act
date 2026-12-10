@@ -1,5 +1,10 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-10 · VO-P7 · committed
+
+- Commits: YFex 9173124 (YFex.Devices not touched)
+- Next: push YFex when the user asks; then the design returns to done
+
 ## 2026-12-10 · VO-P7 · built
 
 - Built: YFex.Values.Generator: a string-backed declaration that writes TryParse(ReadOnlySpan<char>, IFormatProvider?, out X) gets a generated TryParse(string?, IFormatProvider?, out X) that calls it (⚑VO27), so Parse(string), the ⚑VO25 overloads, JSON text (HasTextFormat) and JSON property names read string text as span and UTF-8 do; 01 §4, §5.1 updated
