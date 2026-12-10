@@ -1,11 +1,10 @@
 # Primitive values — generated single-value types for the whole ecosystem — Design
 
-> Status: building 2026-12-10 · prefix ⚑VO1–VO27 · open 0 · next VO-P7
+> Status: done 2026-12-10 · prefix ⚑VO1–VO27 · open 0 · next none
 > Kind: infrastructure · Repos: YFex, YFex.Devices · Origin: 2026-12-09, data-schema ⚑DS35 chose a core marker IPrimitiveValue<TSelf, T> and a YFex generator in place of Vogen; the user asked what else the generator should offer
 
 ## Now
 
-- next: VO-P7 — string TryParse/Parse of a string-backed type over its hand-written span parse
 - todo: none; follow-ups ⚑VO17 (types move when touched), ⚑VO18 (Farma, when scheduled); ⚑VO13 built as [DS-P11](../data-schema/README.md)
 
 ## Goal
@@ -36,7 +35,7 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 | VO-P4 | committed 2026-12-09 | VO-P2, ⚑VO9, ⚑VO11, ⚑VO12, ⚑VO23 | `INewId<X>`, `ICanonicalValue<X>` and `IRawValue<X>` opt-ins, YFPV0005 | golden canonical bytes per backing type; raw round trip through `RawValue`; `New` with a fake `TimeProvider` |
 | VO-P5 | committed 2026-12-09 | VO-P2, ⚑VO20, ⚑VO21 | core `[PrimitiveFormat]` and `PrimitiveTextStyle`; the generator reads them for format, parse, string equality and JSON text | snapshot tests per style; prefix, hex digits and ignore-case round trip through format, parse and JSON; 0 B per format and parse |
 | VO-P6 | pushed 2026-12-10 | VO-P5, ⚑VO24, ⚑VO25, ⚑VO26 | UTF-8 parse over a hand-written UTF-16 parse, `TryParse` without a provider, YFPV0007; Devices drops its stopgaps of ⚑VO19 | snapshot and diagnostic tests; hand-written text round trips through UTF-8, also past the stack buffer; 0 B per parse; Devices tests and capture unchanged |
-| VO-P7 | committed 2026-12-10 | VO-P6, ⚑VO27 | string `TryParse`/`Parse` of a string-backed type over its hand-written span parse | snapshot and runtime tests: a string-backed type with its own span parse reads the same text through string, span, UTF-8 and JSON; a type without one unchanged |
+| VO-P7 | pushed 2026-12-10 | VO-P6, ⚑VO27 | string `TryParse`/`Parse` of a string-backed type over its hand-written span parse | snapshot and runtime tests: a string-backed type with its own span parse reads the same text through string, span, UTF-8 and JSON; a type without one unchanged |
 
 ## Ecosystem fit
 

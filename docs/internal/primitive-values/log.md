@@ -1,5 +1,9 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-10 · VO-P7 · pushed
+
+- Commits: YFex 537f8fe
+
 ## 2026-12-10 · docs · built
 
 - Built: Linux run of the primitive-value suites (VO-P1–VO-P7, data-schema DS-P11) on WSL yfex-linux: Ubuntu 26.04.1, OpenSSL 3.5.5, SDK 11.0.100 (installed side by side: the distro's 11.0.100-preview.4 cannot parse `closed record`); working trees as of 2026-12-10, with other sessions' uncommitted edits
