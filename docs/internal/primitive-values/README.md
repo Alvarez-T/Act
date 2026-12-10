@@ -5,7 +5,7 @@
 
 ## Now
 
-- todo: none; follow-ups ⚑VO13 (request [⚑DS50](../data-schema/decisions.md)), ⚑VO17 (types move when touched), ⚑VO18 (Farma, when scheduled)
+- todo: none; follow-ups ⚑VO17 (types move when touched), ⚑VO18 (Farma, when scheduled); ⚑VO13 built as [DS-P11](../data-schema/README.md)
 
 ## Goal
 
