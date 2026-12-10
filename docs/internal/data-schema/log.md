@@ -2,6 +2,22 @@
 
 Build records of pushed phases: [log-archive](log-archive.md).
 
+## 2026-12-10 · DS-P11 · committed
+
+- Commits: YFex.Data 16d9c95
+
+## 2026-12-10 · DS-P11 · built
+
+- Built: YFex.Data.EntityFramework PrimitiveValueConverters.cs: PrimitiveValueConverter<TSelf, T> (Value out, From in, MaxLength as column size, also for per-type HaveConversion), EmptyAsNullConverter<TSelf, T> and EmptyAsNullTextConverter<TSelf> for TSelf? value objects, PrimitiveValueConverter.For and HasEmptyValue, PrimitiveValueConverterSelector, PrimitiveValueConvention, UseYFexPrimitiveValues (options extension: selector replaced, convention plugin); 05 §8, 07 §2 and §3.11 written
+- Decisions: taken while building, for the user's OK: registration is an options extension that replaces IValueConverterSelector and adds a model-finalizing convention (EF's property discovery skips a struct type it has no mapping for, so a convention alone sees no property); ⚑DS49 read for EF: a non-nullable struct property is required in EF, so it is NOT NULL and an empty write throws InvalidOperationException naming Entity.Property, with YFex.Data's wording; keys and foreign keys refuse empty even as TSelf?; a stored 0 or empty string reads back empty without IsValid, as core's JSON converter
+- Gotchas: EF unwraps Nullable<T> before IValueConverterSelector.Select, so the selector cannot tell TSelf from TSelf?: the convention picks per property; EF refuses IsRequired(false) on a non-nullable struct and never reads NULL into one, even with convertsNulls; an expression tree cannot call a static abstract member, so the converter lambdas call static helpers
+- Tests: YFex.Data.EntityFramework.Tests 41/41 (EntityFrameworkPrimitiveValueTests 12: discovery, converters, nullability, sizes, SQL Server column types from the model, SQLite round trip and LINQ, value-object key and Find, empty TSelf? as NULL, empty required refused for Category, Sku and a key, a YFex.Data table read through TSelf?, per-type HaveConversion); Release build of data.slnx 0 errors, no new warnings (NU1507 and the Pkcs NU1902/NU1903 were there before)
+- Not verified: only SQLite live and SQL Server's model: the PostgreSQL and Oracle EF providers are not run; the AOT smoke does not include the EF bridge (not AOT safe, 09 §4.1), so it was not run; complex-type members are not visited by the convention; Linux not run
+
+## 2026-12-10 · docs · decided
+
+- Decisions: user decided ⚑DS50
+
 ## 2026-12-10 · DS-P10 · committed
 
 - Built: public guide: YFex.Data docs/SCHEMA.md §4 Value objects (rules, length, empty = NULL, ValueColumn<T>, Oracle caveat, YFSCH112)

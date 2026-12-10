@@ -118,3 +118,30 @@ The same export lets a test assert that an EF-owned table and a YFex module agre
   files;
 - E3 export of the existing test entities;
 - the startup catalog-vs-model check failing on a misspelt key column.
+
+## 8. E6: primitive values as EF properties (⚑DS50, DS-P11)
+
+Requested by [primitive values ⚑VO13](../primitive-values/decisions.md). An EF entity can declare its ids and codes as core
+primitive values (`IPrimitiveValue<TSelf, T>`), mapped to `T`'s column like YFex.Data's rule 1 (02 §7), with no per-type
+configuration and nothing generated for EF:
+
+```csharp
+options.UseSqlServer(connection).UseYFexPrimitiveValues();
+```
+
+- `UseYFexPrimitiveValues` adds an options extension that replaces EF's `IValueConverterSelector` with
+  `PrimitiveValueConverterSelector`, so property discovery treats every primitive value type like its backing type, and
+  adds `PrimitiveValueConvention`, a model-finalizing convention that runs before type mapping.
+- `PrimitiveValueConverter<TSelf, T>` stores `Value` and reads through `From` (so through `Normalize` and `IsValid`); the
+  type's public `const int MaxLength` sizes the column. Without the extension it is the per-type route:
+  `configurationBuilder.Properties<CustomerId>().HaveConversion<PrimitiveValueConverter<CustomerId, int>>()`.
+- An `IValueObject` type follows 02 §7.2 (⚑DS49). EF treats a non-nullable struct property as required and refuses a
+  nullable column for it, so a `TSelf` property, a key and a foreign key are NOT NULL, and writing the empty value throws
+  `InvalidOperationException` naming `Entity.Property`; a `TSelf?` property stores the empty value as NULL
+  (`EmptyAsNullConverter<TSelf, T>`, `EmptyAsNullTextConverter<TSelf>`) and reads NULL as `null`. An EF model over a table
+  YFex.Data writes declares its non-required value-object members `TSelf?`.
+- A stored empty value (`0`, `""`) reads back empty without `IsValid`, as core's JSON converter reads it; any other stored
+  value that fails `IsValid` throws on read.
+- A converter configured explicitly on a property is kept. Complex-type members are not visited by the convention: a
+  `TSelf?` member there refuses the empty value like a required one.
+- Not AOT safe, like the rest of the bridge (09 §4.1): the selector closes generic converters by reflection.

@@ -27,6 +27,7 @@ smoke green, own types on the public API, and benchmarks for any hot path touche
 | DS-P8 | YFex.Data (+ call sites) | Bulk-write ergonomics (10): `IBulkRow<TSelf>` in the base list of every `[DataTable]` row, `WriteAsync` overloads on `IBulkWriter` (span/array/memory/read-only list + `IAsyncEnumerable` + explicit-table escape hatch), concrete `List<T>` source; call sites and the two user guides updated |
 | DS-P9 | YFex.Data (+ `YFex.Data.Filtering`, EF bridge) | Filters request (⚑DS22, 12 §5.4; [11](11-filter-dialect.md)): `IFilterDialect` on the ANSI base and four engines (⚑DS23–⚑DS27), mapping metadata (folded copies with a binary collation, `Money` columns, date and time column types, typed column symbols), the `YFex.Data.Filtering` package and the EF pieces. Built by filters phase FL-P3 in the steps of [filters 07 §3](../filters/07-phases-and-acceptance.md); bitwise *and*, `WITH TIES`, relations and list storage with filters FL-P7 (⚑DS28) |
 | DS-P10 | YFex.Data (+ core marker `IPrimitiveValue<TSelf, T>`) | Value-object columns (⚑DS35, requested by [hierarchies ⚑HR44](../hierarchies/decisions.md)): primitive-backed and text-backed struct members in the `[DataTable]` schema and diagnostics, generated row readers, bulk mappers, parameter binding and scalar reads; `IValueObject` empty ↔ NULL. Built by the hierarchies session before hierarchies HR-P2 and before filters FL-P3 step 5 builds `Money` and date columns on the same files |
+| DS-P11 | YFex.Data (EF bridge) | Primitive values as EF properties (⚑DS50, requested by [primitive values ⚑VO13](../primitive-values/decisions.md); 05 §8): `PrimitiveValueConverter<TSelf, T>`, the empty-as-NULL converters, `PrimitiveValueConverterSelector`, `PrimitiveValueConvention` and `UseYFexPrimitiveValues`; `IValueObject` empty values as 02 §7.2 (⚑DS49) |
 
 Needs that are not ids: DS-P5 needs DS-P0 for the registry's module initializers; DS-P6 needs DS-P0 for the drivers;
 DS-P7 also needs DataMining's introspection (the `RelationalProviderBase` TODOs); DS-P10 also needs the new core marker
@@ -110,6 +111,13 @@ both change the same generator files.
 - Generator snapshot and diagnostics tests.
 - Round trip of `long`/`Guid`-backed ids and `HierarchyPath`/`TenancyPath`/`EmailAddress` text on four engines.
 - AOT smoke 0 IL warnings.
+
+### 3.11 DS-P11
+- Properties of primitive value types discovered with no configuration; converter, nullability and column size per
+  property; SQL Server column types from the model.
+- SQLite round trip through `SaveChanges` and LINQ queries, keys and `Find`; empty `TSelf?` stored as NULL and read as
+  `null`; empty required values refused naming the property; a table with YFex.Data's NULLs read through `TSelf?`.
+- Per-type `HaveConversion` with no extension.
 
 ## 4. Risks
 

@@ -393,7 +393,7 @@
       "name": "Data",
       "group": "data",
       "status": "building",
-      "progress": 82,
+      "progress": 83,
       "summary": "Database access: connections, dialects, query builder, generated row mapping, IBulkWriter, portable schema modules + migrator, row-level security, EF bridge; engines Sqlite/Postgres/SqlServer/Oracle.",
       "next": "DS-P9 — IFilterDialect on the ANSI base and four engines, mapping metadata, YFex.Data.Filtering, EF pieces; built by filters FL-P3",
       "docs": [
@@ -404,8 +404,7 @@
       "pending": [
         "⚑DS45 Take the hierarchies request",
         "⚑DS46 Take the geography request",
-        "⚑DS47 Take the change-feeds request",
-        "⚑DS50 Take the primitive-values EF request"
+        "⚑DS47 Take the change-feeds request"
       ]
     },
     {

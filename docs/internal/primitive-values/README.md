@@ -42,7 +42,7 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 |---|---|---|---|
 | YFex core | used | the marker, the JSON converter, `INewId`; `KeyId`, `InstallationId`, `Percentual` implement it; Vogen leaves | ⚑VO1, ⚑VO16 |
 | YFex.Unions (generator) | used | the model for the generator project, analyzer layout and tests; no shared code | ⚑VO1 |
-| YFex.Data | used; lacks a feature | reads the marker for columns (⚑DS35, DS-P10); EF converter and convention in `YFex.Data.EntityFramework` | ⚑VO13 |
+| YFex.Data | used | reads the marker for columns (⚑DS35, DS-P10); EF converter, selector and convention in `YFex.Data.EntityFramework` ([DS-P11](../data-schema/README.md), ⚑DS50) | ⚑VO13 |
 | YFex.Logging | used | its generator sees `ILogValue` from the marker and calls the typed writer | ⚑VO2 |
 | YFex.Privacy | used | `[Sensitive]` on the declaration; its generator sees `ISpanFormattable` from the marker | ⚑VO10 |
 | YFex.Validation | used | `[Required]` reads `IValueObject.IsEmpty`; its generic invalid text until ⚑VO14 | ⚑VO6, ⚑VO14 |
