@@ -1,11 +1,11 @@
 # Primitive values — generated single-value types for the whole ecosystem — Design
 
-> Status: building 2026-12-09 · prefix ⚑VO1–VO26 · open 3 · next user
+> Status: done 2026-12-10 · prefix ⚑VO1–VO26 · open 0 · next none
 > Kind: infrastructure · Repos: YFex, YFex.Devices · Origin: 2026-12-09, data-schema ⚑DS35 chose a core marker IPrimitiveValue<TSelf, T> and a YFex generator in place of Vogen; the user asked what else the generator should offer
 
 ## Now
 
-- waiting on user: ⚑VO24–VO26
+- todo: none; follow-ups ⚑VO13 (request [⚑DS50](../data-schema/decisions.md)), ⚑VO17 (types move when touched), ⚑VO18 (Farma, when scheduled)
 
 ## Goal
 
@@ -34,6 +34,7 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 | VO-P3 | committed 2026-12-09 | VO-P1, ⚑VO16 | `KeyId`, `InstallationId`, `Percentual` implement the marker; Vogen removed from `src/YFex/YFex.csproj` | their tests green; `Percentual` keeps its scale through `From`; core AOT smoke 0 IL warnings |
 | VO-P4 | committed 2026-12-09 | VO-P2, ⚑VO9, ⚑VO11, ⚑VO12, ⚑VO23 | `INewId<X>`, `ICanonicalValue<X>` and `IRawValue<X>` opt-ins, YFPV0005 | golden canonical bytes per backing type; raw round trip through `RawValue`; `New` with a fake `TimeProvider` |
 | VO-P5 | committed 2026-12-09 | VO-P2, ⚑VO20, ⚑VO21 | core `[PrimitiveFormat]` and `PrimitiveTextStyle`; the generator reads them for format, parse, string equality and JSON text | snapshot tests per style; prefix, hex digits and ignore-case round trip through format, parse and JSON; 0 B per format and parse |
+| VO-P6 | committed 2026-12-10 | VO-P5, ⚑VO24, ⚑VO25, ⚑VO26 | UTF-8 parse over a hand-written UTF-16 parse, `TryParse` without a provider, YFPV0007; Devices drops its stopgaps of ⚑VO19 | snapshot and diagnostic tests; hand-written text round trips through UTF-8, also past the stack buffer; 0 B per parse; Devices tests and capture unchanged |
 
 ## Ecosystem fit
 
@@ -63,4 +64,6 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 
 ## Requests
 
-None.
+| ⚑ | Owner | Owner ⚑ | Change | Breaking | Needed by |
+|---|---|---|---|---|---|
+| ⚑VO13 | YFex.Data | [⚑DS50](../data-schema/decisions.md) | a generic EF Core `PrimitiveValueConverter<TSelf, T>` and a model convention in `YFex.Data.EntityFramework` for every `IPrimitiveValue<TSelf, T>` property; nothing generated per type | no (additive) | — |

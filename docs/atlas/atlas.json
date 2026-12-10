@@ -404,7 +404,8 @@
       "pending": [
         "⚑DS45 Take the hierarchies request",
         "⚑DS46 Take the geography request",
-        "⚑DS47 Take the change-feeds request"
+        "⚑DS47 Take the change-feeds request",
+        "⚑DS50 Take the primitive-values EF request"
       ]
     },
     {

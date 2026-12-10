@@ -147,7 +147,10 @@ readonly partial struct CustomerId : IComparisonOperators<CustomerId, CustomerId
   `From`, `TryFrom`, equality, `ToString`, format and parse. Static members, constants, methods and XML docs are yours,
   as in unions ⚑UN1.
 - A member you write with the same signature replaces the generated one (`KeyId`'s `"S"` short format), so a type moves
-  onto the generator without losing behaviour (⚑VO3).
+  onto the generator without losing behaviour (⚑VO3). Your `TryParse(ReadOnlySpan<char>, IFormatProvider?, out X)` is
+  also what the generated UTF-8 parse calls: it transcodes on the stack, pooled past 256 characters (⚑VO24).
+- Parse comes with and without a provider: `TryParse(s, provider, out x)` of `ISpanParsable`, and `TryParse(s, out x)`
+  for `string?`, `ReadOnlySpan<char>` and, with `IUtf8SpanParsable<X>`, UTF-8, which pass a null provider (⚑VO25).
 - `MaxLength` (a `public const int` you declare on a string-backed type) is checked by `From` and read by YFex.Data for the
   column length (⚑DS35 rule 2).
 - String values compare ordinally; `ToString()` of an empty value is `""` (core `IValueObject`).
@@ -190,7 +193,7 @@ UsbVendorId.From(0x0403).ToString();   // "VID_0403"; Parse reads "vid_403", "04
 | `Style = Hex` | integers | upper-case digits; signed as two's complement | either case, optional `0x` |
 | `Digits` | integers | minimum digits, zero padded | any count |
 | `IgnoreCase` | string | — | — (equality, hash and order with `OrdinalIgnoreCase`; `Value` keeps its case) |
-| none | all but bool | the type's own text (its hand-written `TryFormat`, if any) | the type's own parse |
+| none | all but bool | the type's own text (its hand-written `TryFormat`, if any) | the type's own parse (UTF-8 too, ⚑VO24) |
 
 - Numbers, Guid and dates trim white space before the prefix; strings are left to `Normalize`. A non-empty `format`
   argument formats the value alone, without prefix or padding.
@@ -213,6 +216,8 @@ Prefix `YFPV` (the generator's own range, as `YFU` for unions; `YFV` is Validati
 - YFPV0006 error: a `[PrimitiveFormat]` option `T` cannot use (§5.1: `Hex` or `Digits` on a non-integer, `Digits` wider
   than `T`, `IgnoreCase` on a non-string, the attribute on bool, a prefix that is not printable ASCII or ends with a
   character the value's text starts with), or the attribute on a hand-written implementer.
+- YFPV0007 warning: a static `IsValid(T)` or `Normalize(T)` that does not implement the marker's member (private,
+  internal, another shape), so the generated code never calls it (⚑VO26).
 
 ## 7. What other generators see
 
