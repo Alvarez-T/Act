@@ -1,5 +1,10 @@
 # Primitive values — generated single-value types for the whole ecosystem — Log
 
+## 2026-12-10 · VO-P8 · pushed
+
+- Commits: YFex d89b4aa; YFex.Cryptography a29bc9f; YFex.Validation ae602e1; YFex.Rules 4a64544; YFex.Notifications a78dc32; YFex.Data a36f211; YFex.Authentication db9c295; YFex.Authorization 6f6da9a; YFex.EventSourcing e793251; YFex.Licensing 87792f0; YFex.Audit ab587c4; YFex.Installations 415cbf8 (installations/i5-i6a); YFex.Offline 0445c8e; YFex.UI a43dc94; YFex.Orchestration cd65094; YFex.Search c1cb3da; YFex.Capabilities 7f86e37; YFex.Backup 4665ddb; YFex.Jobs 9a9b04b; YFex.Messaging 30f0d67; YFex.Persistence ccef479; YFex.Time 8319da1
+- Next: the user answers ⚑VO28–VO31; the requests and leftovers of the VO-P8 committed entry
+
 ## 2026-12-10 · VO-P8 · committed
 
 - Built: the ⚑VO17 sweep in 12 parallel sessions, one per repository or small group; each type moved to `readonly partial struct X : IPrimitiveValue<X, T>`, implemented the marker by hand (⚑VO22) or stayed with a reason; `new X(v)` became `X.From(v)` at every caller found

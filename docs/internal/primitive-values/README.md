@@ -6,7 +6,7 @@
 ## Now
 
 - waiting on user: ⚑VO28–VO31
-- todo: push VO-P8 when the user asks; its leftovers in the log 2026-12-10 VO-P8; follow-up ⚑VO18 (Farma, when scheduled); ⚑VO13 built as [DS-P11](../data-schema/README.md)
+- todo: VO-P8 leftovers in the log 2026-12-10 VO-P8; follow-up ⚑VO18 (Farma, when scheduled); ⚑VO13 built as [DS-P11](../data-schema/README.md)
 
 ## Goal
 
@@ -37,7 +37,7 @@ converter plus System.Text.Json); database mapping (YFex.Data reads the marker).
 | VO-P5 | committed 2026-12-09 | VO-P2, ⚑VO20, ⚑VO21 | core `[PrimitiveFormat]` and `PrimitiveTextStyle`; the generator reads them for format, parse, string equality and JSON text | snapshot tests per style; prefix, hex digits and ignore-case round trip through format, parse and JSON; 0 B per format and parse |
 | VO-P6 | pushed 2026-12-10 | VO-P5, ⚑VO24, ⚑VO25, ⚑VO26 | UTF-8 parse over a hand-written UTF-16 parse, `TryParse` without a provider, YFPV0007; Devices drops its stopgaps of ⚑VO19 | snapshot and diagnostic tests; hand-written text round trips through UTF-8, also past the stack buffer; 0 B per parse; Devices tests and capture unchanged |
 | VO-P7 | pushed 2026-12-10 | VO-P6, ⚑VO27 | string `TryParse`/`Parse` of a string-backed type over its hand-written span parse | snapshot and runtime tests: a string-backed type with its own span parse reads the same text through string, span, UTF-8 and JSON; a type without one unchanged |
-| VO-P8 | committed 2026-12-10 | VO-P7, ⚑VO17 | the ⚑VO17 sweep: single-value types of core and 18 infrastructure repositories move to the generator or implement the marker by hand; callers switch to `From` | each repository builds and its tests pass; JSON text, canonical and stored bytes unchanged or pinned by golden tests; every type that stays has a stated reason |
+| VO-P8 | pushed 2026-12-10 | VO-P7, ⚑VO17 | the ⚑VO17 sweep: single-value types of core and 18 infrastructure repositories move to the generator or implement the marker by hand; callers switch to `From` | each repository builds and its tests pass; JSON text, canonical and stored bytes unchanged or pinned by golden tests; every type that stays has a stated reason |
 
 ## Ecosystem fit
 
