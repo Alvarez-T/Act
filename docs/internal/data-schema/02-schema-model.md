@@ -219,7 +219,9 @@ Two rules, chosen from the type when the code compiles:
 Structs of the `System` namespaces are never value objects (`TimeSpan`, `DateOnly`, `Half` are span-parsable too): they keep
 their own mapping or none, so ⚑DS40's `Date` and `Time` columns change no existing schema.
 
-An `IValueObject` type's empty value is NULL and NULL reads back empty. The `[DataTable]` schema, generated readers, bulk
+An `IValueObject` type's empty value is NULL and NULL reads back empty. A nullable `string?` member of a `[DataTable]` row
+stores `""` as NULL the same way, in the bulk mapper, `MergeAsync` and parameter objects, unless it has `[KeepEmptyText]`
+(⚑DS62); both give `SqlColumn.EmptyIsNull`, so a filter tests emptiness with `IS NULL` alone. A NOT NULL `string` keeps `''`. The `[DataTable]` schema, generated readers, bulk
 mappers, parameter binding and scalar reads all use the rule, with no reflection. Vogen is not used: core drops its
 reference and a YFex generator writes the members from the marker declaration (a core design of its own, like unions).
 `IAmount` types are two columns (⚑DS43); ranges and periods come later. Built as DS-P10 by the hierarchies session, before

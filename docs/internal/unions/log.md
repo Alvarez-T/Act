@@ -1,5 +1,9 @@
 # Unions — Log
 
+## 2026-12-10 · docs · decided
+
+- Decisions: user decided ⚑UN21
+
 ## 2026-12-09 · ⚑UN20 · committed
 
 - Built: `UnionModel.IsPublic` (public on every level, `Classifiers.IsVisibleEverywhere`); `UnionEmitter` writes the nested `JsonShapeClassifier` `public` for such a union, else `internal`, with `[EditorBrowsable(Never)]` either way; snapshot `ShapeClassifier` now public; test `Shape_classifier_is_public_only_when_the_union_is` (public, internal, public inside an internal class); 01 §6.1 and the yfex-csharp skill say so

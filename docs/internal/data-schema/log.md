@@ -2,9 +2,13 @@
 
 Build records of pushed phases: [log-archive](log-archive.md).
 
+## 2026-12-11 · docs · decided
+
+- Decisions: user decided ⚑DS63
+
 ## 2026-12-10 · docs · decided
 
-- Decisions: user decided ⚑DS51, ⚑DS45
+- Decisions: user decided ⚑DS51, ⚑DS45, ⚑DS52–DS56, ⚑DS57, ⚑DS59, ⚑DS60–DS62; deferred ⚑DS58
 
 ## 2026-12-10 · DS-P11 · pushed
 

@@ -36,7 +36,7 @@ public interface IFilter<TValue>
 ///     where TFilter : struct, IFilter&lt;TFilter, TValue&gt;
 ///     =&gt; !TFilter.TryIntersect(user, permission, out var both) || !both.AllowsNothing;
 /// </code></example>
-public interface IFilter<TSelf, TValue> : IFilter<TValue>, IValueObject, IEquatable<TSelf>,
+public interface IFilter<TSelf, TValue> : IFilter<TValue>, IFilterTermSource, IValueObject, IEquatable<TSelf>,
     ISpanFormattable, ISpanParsable<TSelf>, IUtf8SpanFormattable, IUtf8SpanParsable<TSelf>
     where TSelf : struct, IFilter<TSelf, TValue>
 {
@@ -64,9 +64,6 @@ public interface IFilter<TSelf, TValue> : IFilter<TValue>, IValueObject, IEquata
 
     /// <summary>Appends the canonical form to a stable hash: cache keys, saved-view equality, export audit (05 §2.4).</summary>
     void AppendTo(ref StableHash64 hash);
-
-    /// <summary>The untyped twin every projection reads: SQL, expressions, <c>FilterSpec</c> (05 §1).</summary>
-    FilterTerm ToTerm();
 
     /// <summary>
     /// Reads the compact text (⚑FL48) and says why it failed: <see cref="FilterProblem.Malformed"/> or the type's own

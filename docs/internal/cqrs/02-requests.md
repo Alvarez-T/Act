@@ -42,5 +42,5 @@ From [filters](../filters/README.md) ⚑FL36, ⚑FL43, ⚑FL52, 2026-12-02; ⚑F
    `Path` as a violation, never the message (filters ⚑FL85).
 
 Where each part is built ([filters 07 §4](../filters/07-phases-and-acceptance.md)): filters FL-P4 step 7 builds (6) and (4)
-with the LINQ and in-memory row sources, if ⚑FL129 is answered as proposed; FL-P5 builds (1); FL-P6 builds (2); FL-P7 builds
+with the LINQ and in-memory row sources, if ⚑FL129 is answered as proposed; FL-P5b builds (1); FL-P6 builds (2); FL-P7 builds
 (3), (5) and the raw-SQL row source. The Cqrs names and gaps of these parts are ⚑CQS rows here (filters ⚑FL130).

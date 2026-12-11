@@ -49,7 +49,7 @@ invariants of an aggregate (the domain model or handler); debounce and timing (Y
 | D-P5 | planned | [D-P4b](../rules/README.md) | Avalonia: constraint targets, `{y:Field}`, `YRuleBreakdown`, `YDecisionTableEditor`, approval flow (the `YValidation` part was built by forms ⚑FM33) | 13 §6 acceptance |
 | D-P6c | pushed 2026-12-09 | [D-P4b](../rules/README.md) | AI schema export of validatable types, situations, rule sets, rule specs | JSON Schema tests green |
 | D-P7 | planned | [FL-P1](../filters/README.md), ⚑D42 | filter-typed members validated by type, `filter.*` codes and built-in messages, verbs `MaxSpan`, `MaxCount`, `MinTextLength` and `Required` on filter members; built by filters FL-P4 step 6 ([filters 07 §4](../filters/07-phases-and-acceptance.md)) | generator and run-time tests per code and verb |
-| D-P8 | blocked 2026-12-09 by FL-P4 | D-P7, [FL-P4](../filters/README.md) | `JsonSchemaWriter` asks each filter type for its schema (⚑D42); built by filters FL-P5 | schemas of filter members validated against samples |
+| D-P8 | blocked 2026-12-09 by FL-P4 | D-P7, [FL-P4](../filters/README.md) | `JsonSchemaWriter` asks each filter type for its schema (⚑D42); built by filters FL-P5b | schemas of filter members validated against samples |
 
 ## Ecosystem fit
 

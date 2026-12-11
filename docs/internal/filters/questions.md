@@ -399,3 +399,58 @@ Answer: Both, with one rule: each word must be found in at least one searched fi
 Turned on: the first proposal (TextMatch.Contains over one field) did not match how the grid searches loaded rows; reading DataViewSource showed words across fields
 Outcome: ⚑FL152 changed before the answer: Words instead of Contains; ⚑FL156 added
 Tags: consistency, ux
+
+## FL-Q44 · 2026-12-10 · ⚑FL162
+
+Kind: question
+Asked: FL162: i dont get it
+Question: Which filter parameters does 'Why isn't this row shown?' list, and why does Search appear as Unknown?
+Answer: Only the parameters the user set, in declaration order; Search appears as Unknown when set, because the handler picks its columns and the record cannot check it (07 §5.2)
+Outcome: no change
+Tags: docs-gap, ux
+
+## FL-Q45 · 2026-12-10 · ⚑FL163
+
+Kind: observation
+Asked: FL163 if this going to be made in FL-P5 we can do it now without having to refactor later. Its preferable doing before rather than later refactor since those libraries are not being used yet and are under developement. Maybe readjust the phase. This orientation can be in the ecosystem level but when this happen instruct to ask me
+Question: Should work a later phase would rework be built now, while the libraries have no consumers?
+Answer: Yes: FL-P5 split, FL-P5a (FilterText and localized Explain) before FL-P4 step 6; the rule for every design is in 00-start-here §3, always asked as a ⚑ row
+Outcome: ⚑FL176 added, ⚑FL163 superseded; became rule in 00-start-here §3
+Tags: scope, process
+
+## FL-Q46 · 2026-12-10 · ⚑FL167
+
+Kind: question
+Asked: fl167 i dont understand, explain me more
+Question: Why does a Release build of filters.slnx test against a Debug core?
+Answer: MSBuild builds a project outside the solution in its default configuration, so the 0 B allocation test fails on an unoptimized core; one Directory.Build.props setting fixes it
+Outcome: no change
+Tags: docs-gap, verification
+
+## FL-Q47 · 2026-12-10 · ⚑FL168
+
+Kind: question
+Asked: FL168 I want you to explain when this might happen, which scenarios FilterSql.Condition may not be supperted. / but in the case of Sqlite that not accept time zones how we would handle it? it would just throw? I mean It could throw i just want to know if we can handle it later for specific use case for sqlite. The TryCondition is good, so we can log in the future
+Question: When is a filter not pushable, and can SQLite's missing time zones be handled later?
+Answer: Not pushable: time windows and folded text on SQLite (PostgreSQL without unaccent), a currency on a column without a unit column, lists past the parameter limit without a list parameter, a dialect without IFilterDialect; throw by default, TryCondition to log or filter in memory; SQLite later through .NET functions registered per connection
+Outcome: ⚑DS58 added (deferred)
+Tags: docs-gap, scope
+
+## FL-Q48 · 2026-12-10 · ⚑FL169
+
+Kind: question
+Asked: FL169 ok but what possibility to auto rename it without throwing it if duplicated?
+Question: Can a condition's parameter names be chosen automatically instead of throwing on a duplicate?
+Answer: Yes: the caller passes the query's QueryParameterBuilder and the condition takes the next free f<n>; renaming after the SQL text exists is unsafe (@f1 also matches @f10)
+Outcome: ⚑FL169 changed
+Tags: api-shape
+
+## FL-Q49 · 2026-12-10 · ⚑FL170
+
+Kind: question
+Asked: FL170 I need more examples of what its this Column of hand-written condition / one thing is the 'c' and 't' which turns out to the alias like t.total_unit, this can be option available but not required, I often like the alias as full name table so when no alias is provided it can use the full name of the table. I dont get in examples what is 'p' parameter.
+Question: What column does a hand-written condition take, and how is it qualified when no alias is given?
+Answer: The generated SqlColumn (type, folded copy, unit column); the alias is optional and without it names are qualified by the table (sales.total_net), which needs SqlColumn.Table from YFex.Data; p was the query's QueryParameterBuilder
+Turned on: the user wants the full table name, not bare names, when no alias is given
+Outcome: ⚑FL170 changed, ⚑FL177 added
+Tags: api-shape, docs-gap

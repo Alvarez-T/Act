@@ -75,8 +75,8 @@ Sale 4521 is not in this list because:
 ```
 
 - One `WhyItem` per parameter the user set, with one `WhyCondition` (⚑FL160, ⚑FL162). Every parameter is checked:
-  `WhyCheck.Passed` or `Failed`, `Unknown` for `Search` (⚑FL161). Texts: compact text and invariant values until FL-P5's
-  sentences (⚑FL163); records with context fields explain through `Resolved` (⚑FL164); generic callers use
+  `WhyCheck.Passed` or `Failed`, `Unknown` for `Search` (⚑FL161). Texts: compact text and invariant values, and FL-P5a's
+  sentences (⚑FL163, ⚑FL176); records with context fields explain through `Resolved` (⚑FL164); generic callers use
   `IRowExplainer<TRow>` (⚑FL165); explaining on the server comes with FL-P6 (⚑FL166).
 - access filters (04 §3) explain as "outside what you may see", never the rule's details.
 - Typical entry points: "I just saved this sale, where is it?" (a toast with *Why?* after a save that the current filter

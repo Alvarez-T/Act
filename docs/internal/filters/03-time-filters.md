@@ -176,7 +176,7 @@ the end, `""` no filter; `aging:90:1` is written `age>90`. **JSON** `{ "olderTha
 "edges": [0,30,60,90], "bands": [2,3] } }`, `"direction": "future"` inside (past never written), `"empty": true` beside;
 union shape keys `olderThan`, `aging`. **Spec** `Rule` with the text. **Hash** type tag 8, direction, flags, edges, band
 mask. SQL after resolution (date ranges). UI: band chips on the date editor. Band labels ("31–60 days", Reports' column
-headers) are sentences (FL-P5); a date's band, `GROUP BY CASE` and the `Buckets` query come with FL-P7 (⚑FL100).
+headers) are sentences (FL-P5a); a date's band, `GROUP BY CASE` and the `Buckets` query come with FL-P7 (⚑FL100).
 Business-day aging is a later added form (⚑FL113).
 
 ## 4. `TimeWindow` and `WeekdaySet` — when in the day and the week (⚑FL30, ⚑FL115–FL118)

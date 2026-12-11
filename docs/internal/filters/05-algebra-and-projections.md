@@ -100,10 +100,13 @@ var sql = SqlQueryBuilder.WithDialect(dialect, selectSales)
 // every filter of the record at once, when its row is a mapped [DataTable] row (field → column from the generator)
 var sql = SqlQueryBuilder.WithDialect(dialect, selectSales).Filter(q, calendar);
 
-// hand-written SQL: a condition with its parameters, placed wherever the query needs it
-SqlCondition total = FilterSql.Condition(q.Total, "t.total_net", dialect);
-var sql = SqlQueryBuilder.WithDialect(dialect, $"SELECT … FROM sales t JOIN … WHERE t.canceled = 0 AND {total.Text}")
-    .AddParameter(total.Parameters);
+// hand-written SQL: a condition placed wherever the query needs it; its values go into the query's parameters as the
+// next free f<n> (⚑FL169); the generated column brings its type, folded copy and unit column, qualified by its table or
+// by the alias given (⚑FL170)
+var parameters = new QueryParameterBuilder().Add("canceled", false);
+SqlCondition total = FilterSql.Condition(q.Total, SaleRow.Columns.Total, dialect, parameters, tableAlias: "t");
+// total.Text: t.total >= @f0 AND t.total_unit IS NULL
+var sql = $"SELECT … FROM sales t JOIN … WHERE t.canceled = @canceled AND {total.Text}";
 ```
 
 - `SqlFilterWriter` writes one `FilterTerm` kind at a time through `IQueryDialect`: `LIKE` escaping, folded text
@@ -114,8 +117,20 @@ var sql = SqlQueryBuilder.WithDialect(dialect, $"SELECT … FROM sales t JOIN �
   the bridge does not reference EF.
 - **Mapping metadata it needs**: `Money` as amount + currency columns, relations for `Related`, list storage for
   `SetMatch`, folded shadow columns. All already the YFex.Data mapping's job; requests in README#requests.
-- A filter the dialect cannot write (a time window on SQLite) is reported as not pushable by that query; the leftover rule
-  of §6 decides what happens.
+- A filter the dialect cannot write (a time window on SQLite) throws `FilterNotPushableException` with a
+  `FilterSqlReason`; `FilterSql.TryCondition` answers false with the reason and adds no parameter, and the leftover rule of
+  §6 decides what happens (⚑FL168). Built in FL-P3 step 6 (07 §3).
+- **The builder verb** (FL-P3 step 7, ⚑FL183): an `extension(SqlQueryBuilder builder)` block in the static class
+  `SqlQueryBuilderFilterExtensions` (namespace `YFex.Data.Filtering`), so YFex.Data stays free of filter types:
+  `Filter<TFilter>(in TFilter, SqlColumn, string? tableAlias = null) where TFilter : struct, IFilterTermSource`, and
+  `Filter(in X, SqlColumn, in CalendarNow, string? tableAlias = null)` for `X` = `DateFilter`, `InstantFilter`, `Period`,
+  `Aging`. Each returns the builder and writes through `FilterSql.Condition` with `builder.Dialect` and
+  `builder.ParametersBuilder` (names `f<n>`, ⚑FL169); no filter writes nothing, a filter nothing passes writes `1 = 0`, one
+  the dialect cannot write throws `FilterNotPushableException` (no `TryFilter`, ⚑FL179). The resolution's `ValidUntil` is
+  not returned: a caller that caches resolves first and passes the resolved filter (`ResolvedInstants`,
+  `ResolvedDays.Days`, `ResolvedPeriod.Days` or `.Instants`) to the plain overload. A `Period` filters by the column
+  (⚑FL180); day filters on a `DateTime` column compare whole days (⚑FL181); instant filters refuse a column that holds no
+  instants (⚑FL182).
 
 ### 3.3 Filters on the query result, not on the tables
 

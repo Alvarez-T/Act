@@ -28,7 +28,7 @@ namespace YFex.Filters;
 /// q.Attachment.Matches(hasValue: row.Pdf is not null);
 /// </code></example>
 [JsonConverter(typeof(EmptyMatchJsonConverter))]
-public readonly struct EmptyMatch : IValueObject, IEquatable<EmptyMatch>, ISpanFormattable, ISpanParsable<EmptyMatch>,
+public readonly struct EmptyMatch : IFilterTermSource, IValueObject, IEquatable<EmptyMatch>, ISpanFormattable, ISpanParsable<EmptyMatch>,
     IUtf8SpanFormattable, IUtf8SpanParsable<EmptyMatch>, ILogValue<EmptyMatch>
 {
     // What is rejected, so that default (0) rejects nothing.

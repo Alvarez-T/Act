@@ -1,12 +1,12 @@
 # Filter value types — typed query filters for the whole ecosystem — Design
 
-> Status: proposed 2026-12-02 · prefix ⚑FL1–FL175 · open 11 · next user
+> Status: proposed 2026-12-02 · prefix ⚑FL1–FL184 · open 2 · next user
 > Kind: infrastructure · Repos: YFex, YFex.Data, YFex.Localization, YFex.Expressions, YFex.Validation, YFex.Cqrs, YFex.Actors, YFex.Tenancy, YFex.UI · Origin: 2026-12-01, the user's boundary review asked for typed filter parameters named after result fields, the parameter's type carrying the operator
 
 ## Now
 
-- next: FL-P3 — SQL bridge, step 5 of 07 §3 committed, then step 6 (`SqlFilterWriter`; its names and gaps asked first); FL-P4 step 5 of 07 §4 committed, then step 6 (Validation, ⚑D42; its names and gaps asked first)
-- waiting on user: ⚑FL22, ⚑FL159, ⚑FL167–FL175
+- next: FL-P3 — SQL bridge, step 6 of 07 §3 built, not committed; step 7 next (⚑FL179–FL183, data-schema ⚑DS63 decided; ⚑FL181, ⚑FL182 also change step 6's writer); FL-P4 step 5 of 07 §4 committed; FL-P5a (⚑FL176) before FL-P4 step 6 (Validation, ⚑D42); names and gaps asked first
+- waiting on user: ⚑FL22, ⚑FL184
 - blocked: FL-P6 by ⚑AC19, ⚑AC20 (actors)
 
 ## Goal
@@ -50,10 +50,11 @@ Order, needs and full acceptance in 07 §1.
 | FL-P2 | built 2026-12-09 | FL-P1, ⚑FL99, ⚑FL100, ⚑FL101, ⚑FL102, ⚑FL103, [⚑T17](../time/decisions.md), [⚑T18](../time/decisions.md), [T-P6](../time/README.md) | contracts and unions, `RangeSet`, `Period`, `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | DST, zone, week-start, fiscal-year, month-to-date and `ValidUntil` tests |
 | FL-P3 | building 2026-12-10 | FL-P2, ⚑FL46, [⚑DS22](../data-schema/decisions.md) | `YFex.Data.Filtering` and the dialect additions (steps: 07 §3); in parallel with FL-P4 | no value in SQL text; per-engine results equal `Matches` over the same rows |
 | FL-P4 | building 2026-12-10 | FL-P1, [⚑D42](../validation/decisions.md), ⚑FL36, ⚑FL43, ⚑FL52, ⚑FL93 | filter records: generator, translator, Validation rules and cost guards (steps: 07 §4) | generator snapshot and diagnostics tests; translator round trip with leftovers reported |
-| FL-P5 | planned | FL-P4 | sentences, expressions, JSON Schema | texts in pt-BR and English, expression round trip, schema validated |
+| FL-P5a | planned | FL-P2, ⚑FL176 | `FilterText` chips and sentences; localized `Explain` on `IRowExplainer<TRow>` (before FL-P4 step 6) | texts and `Explain` in pt-BR and English |
+| FL-P5b | planned | FL-P4 | expressions, JSON Schema | expression round trip, schema validated |
 | FL-P6 | blocked 2026-12-09 by ⚑AC19 | FL-P4, [⚑AC19](../actors/README.md), [⚑AC20](../actors/README.md) | `ActorFilter`, `TenancyFilter`, access filters | "me" = effective actor; missing team source is a violation; intersection never widens; empty intersection makes no database call |
 | FL-P7 | planned | FL-P3 | `RangeSet`, `FlagsMatch`, `SetMatch`, `HierarchyFilter`, `Related`, `TopN`, facets and buckets | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
-| FL-P8 | planned | FL-P4, FL-P5, FL-P6 | UI editors, self-built form, grid migration | gallery pages, probes, StressKit, both languages |
+| FL-P8 | planned | FL-P4, FL-P5a, FL-P5b, FL-P6 | UI editors, self-built form, grid migration | gallery pages, probes, StressKit, both languages |
 | FL-P10 | planned | FL-P4 | `YFex.Filters` engine: `RowView`, State adapter, in-memory `IFilteredSource`, `FilterIndex` | views equal `Matches`; change-by-change equals full recompute; `DataViewSource` gallery unchanged |
 | FL-P9 | planned | — | `ChangedSince`, `Sample`, `GeoArea` | per feature |
 
@@ -137,3 +138,5 @@ Each owner's plan holds its request (the Change cell names where), except the la
 | ⚑FL127 | YFex.Unions | ⚑UN20 | a union's JSON classifier must be reachable from another assembly's source-generated JSON context: the generator writes the nested `JsonShapeClassifier` `public` (`[EditorBrowsable(Never)]`) when the union is public; today it is `internal`, and an app whose `JsonSerializerContext` lists a record with a core `DateFilter` or `InstantFilter` fails with SYSLIB1220 (checked: with `public` the Filters AOT smoke publishes with 0 warnings and reads both unions) | no | FL-P2 |
 | ⚑FL131 | YFex.Messaging | — | MemoryPack formatters for the core filter types and app filter unions in YFex.Messaging.Rpc, writing the compact text (⚑FL48), read with `TryParse`, a `FilterProblem` reported as a violation at the property; in [messaging-internals](../messaging-internals.md) | no | FL-P8 |
 | ⚑FL159 | YFex.Unions | ⚑UN21 | YFU0006 also names the case types of a generated union a JSON context reaches and does not list (⚑UN9 asks apps to list them; today a missing case fails at the first read) | no | — |
+| ⚑FL177 | YFex.Data | ⚑DS57 | `SqlColumn.Table`, set on generated `Columns.X` (⚑FL170) | no | FL-P3 |
+| ⚑FL178 | YFex.Data | ⚑DS59 | `[EmptyAsNull]` text members and `SqlColumn.EmptyIsNull` (⚑FL172) | no | FL-P3 |

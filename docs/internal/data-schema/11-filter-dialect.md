@@ -30,18 +30,26 @@ public interface IFilterDialect          // (sketch)
 {
     int MaxParameters { get; }           // per command: SQL Server 2 098, SQLite 32 766, PostgreSQL 65 535, Oracle 65 535
     int MaxInlineValues { get; }         // above it an IN list becomes one list parameter (§3)
-    string? InList(string column, string listParameter, ValueKind kind);          // null: no list parameter
-    object ListParameterValue(ReadOnlySpan<RawValue> values, ValueKind kind);     // the bound value (§3)
+    string? InList(string column, string listParameter, ValueKind kind, bool instants = false);   // null: no list parameter
+    object ListParameterValue(ReadOnlySpan<RawValue> values, ValueKind kind, bool instants = false); // the bound value (§3, ⚑DS53)
     string? LocalTimeOfDay(string instantColumn, string zoneParameter);           // comparable with TimeOfDayValue
     object TimeOfDayValue(TimeOnly time);
     string? LocalDayOfWeek(string instantColumn, string zoneParameter);           // 0 = Sunday, as DayOfWeek
     string? ZoneParameterValue(string ianaZoneId);                                // null: the engine does not know the zone
     string? FoldedFallback(string column);                                        // case- and accent-insensitive text (§5)
+    string? BinaryText(string expression);   // Exact and IgnoreCase folds; SQLite null (⚑DS55)
+    bool PrefixAsRange { get; }              // SQLite: starts-with as an indexed range (⚑DS55)
+    bool EmptyTextIsNull { get; }            // Oracle: empty text is `col IS NULL` alone (⚑DS56)
+    bool LikeBrackets { get; }               // SQL Server: `[` is escaped in LIKE too (⚑DS60)
+    bool DecimalsAsText { get; }             // SQLite: decimal ranges compare CAST(col AS REAL) (⚑DS61)
 }
 ```
 
-- `LIKE` needs no member: one rule works on every engine (filters 09 §2): escape `\`, `%`, `_`, `[` with `\` and write
-  `ESCAPE '\'`. The writer owns it.
+- `LIKE` escapes `\`, `%` and `_` with `\` and writes `ESCAPE '\'` on every engine (filters 09 §2); `[` only where
+  `LikeBrackets` (SQL Server): Oracle refuses an escape before any other character (ORA-01424, ⚑DS60). The writer owns it.
+- Values bind as the schema stores them, in each dialect's `BindParameter`, for every caller (⚑DS52): Oracle `Guid` as
+  `RAW(16)`, `bool` as 1/0, `double` as `BINARY_DOUBLE`, instants as UTC `TIMESTAMP WITH TIME ZONE` (⚑DS53); SQLite and
+  PostgreSQL bind instants in UTC, and SQLite's bulk writer writes them in UTC (⚑DS54).
 - `ValueKind` and `RawValue` are core types (YFex.Data already references core).
 - Bitwise *and* and `WITH TIES` are left to FL-P7 (⚑DS28, §6).
 

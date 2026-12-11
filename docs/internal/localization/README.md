@@ -362,7 +362,7 @@ announces all its properties after a switch (rare, but every binding re-reads); 
 
 | From | Request | Breaking | Blocks |
 |---|---|---|---|
-| Filter value types ([filters 05 §5.2](../filters/05-algebra-and-projections.md), ⚑FL49, 2026-12-02) | **`FilterText`**: chips and sentences for filter values ("Total ≥ R$ 100,00", "in the last 30 days", "sold by me"), a short and a long form, keys declared once, texts in this library's built-in language files, field labels from the row's display names | no (additive) | filters FL-P5 |
+| Filter value types ([filters 05 §5.2](../filters/05-algebra-and-projections.md), ⚑FL49, 2026-12-02) | **`FilterText`**: chips and sentences for filter values ("Total ≥ R$ 100,00", "in the last 30 days", "sold by me"), a short and a long form, keys declared once, texts in this library's built-in language files, field labels from the row's display names | no (additive) | filters FL-P5a |
 | Filter value types ([filters 02 §3](../filters/02-value-filters.md), ⚑FL18) | Move **`TextFolding`** to core (built 2026-12-07 with `TextMatcher`; Localization's span `TextMatch` became core `MatchRange`) (namespace `YFex.Text`) so core's `TextMatch` matches folded text with the same fold as Search and the UI; callers change a `using`; YFex.Search's `TextNormalization` reviewed for the same job | yes (namespace) | filters FL-P1 |
 
 ## 6. Phases

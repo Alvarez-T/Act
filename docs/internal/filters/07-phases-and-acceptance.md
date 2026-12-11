@@ -13,14 +13,15 @@ that change is a request in the owner's plan (README#requests) and the phase wai
 | **FL-P2** time | `IContextualFilter<…>`, `NoFilter`, `IFilterUnion<…>`, JSON shapes of the filter types (unions UN-P3, ⚑FL101); `RangeSet<T>` as a filter (⚑FL100), `Period` (+ `ResolvedPeriod`, `Shift`), `Aging`, `TimeWindow`, `WeekdaySet`, `DateFilter`, `InstantFilter` | core calendar types: [time T-P6](../time/README.md) (⚑FL103) | DST and zone tests (São Paulo, Lisbon, a zone with a 30-minute offset), week start Sunday/Monday, fiscal year April, month-to-date alignment, `ValidUntil` at midnight in the zone |
 | **FL-P3** SQL bridge | `YFex.Data.Filtering`: `SqlFilterWriter`, `SqlQueryBuilder.Filter`, IQueryable builder; dialect additions | Data requests (array `IN`, `LIKE` escape, folded columns, bitwise, local time, `WITH TIES`) | parameterization test (no value ever appears in SQL text), per-engine integration tests (PostgreSQL, SQL Server, SQLite, Oracle) comparing SQL results with `Matches` over the same rows |
 | **FL-P4** filter records | generator (home ⚑FL41): `Matches(in TRow)`, `Explain`, `AllowsNothing`, `Covers`, `Intersect`, hash, `FromViewSpec`/`ToViewSpec`, `FilterShape`, diagnostics; Validation rules and messages `filter.*`, cost-guard verbs | Validation and Cqrs requests | generator snapshot tests, diagnostics tests, translator round trip (`ToViewSpec(FromViewSpec(v)) == v` for supported filters, leftovers reported) |
-| **FL-P5** projections | `FilterText` sentences and chips (Localization), `FilterExpr` (Expressions), JSON Schema writers (Validation) | Localization, Expressions, Validation requests | texts in pt-BR and English via `yfex-texts`, expression round trip, schema validated with a model-written sample set |
+| **FL-P5a** texts (⚑FL176) | `FilterText` sentences and chips (Localization); `Explain(in TRow, IMessageCatalog, CultureInfo)` on core `IRowExplainer<TRow>` and the generated records, field labels from the row's display names | Localization request | texts and `Explain` reports in pt-BR and English via `yfex-texts` |
+| **FL-P5b** projections | `FilterExpr` (Expressions), JSON Schema writers (Validation) | Expressions, Validation requests | expression round trip, schema validated with a model-written sample set |
 | **FL-P6** context-relative | `ActorFilter` (YFex.Actors) + `IActorTeams`; `TenancyFilter` + Tenancy resolution; access filters in the Cqrs pipeline | Actors, Tenancy, Cqrs requests | impersonation test ("me" = effective actor), team source missing → violation, permission ∩ user filter never widens, empty intersection makes no database call |
 | **FL-P7** structure and shaping | `RangeSet<T>` buckets (the filter in FL-P2, ⚑FL100), `FlagsMatch<TEnum>`, `SetMatch<T>`, `HierarchyFilter<T>`, `Related<TFilter>`, `TopN`; facets and buckets over the filtered source (04 §10, 06 §1–2) | Data (relations, recursive), Cqrs (`IFilteredSource`) | facet counts equal per-value queries; `EXISTS` results equal in-memory `Matches` |
 | **FL-P8** UI | editors per type, self-built parameter form, grid moves from `ColumnFilter`/`DatePeriod` to filter values | data grid plan request (breaking `YFex.UI.Public`) | gallery pages, probes, StressKit, both languages |
 | **FL-P10** engine | `YFex.Filters`: `RowView` (filter, search, sort, group, facets, indexes, live changes), `YFex.Filters.State`, in-memory `IFilteredSource`, `FilterIndex` | FL-P4 records; State read-only list (request); UI `DataViewSource` adapter | view results equal `Matches` over the same rows; applying changes one by one equals a full recompute (property tests); index candidates always include every match; `DataViewSource` gallery pages unchanged |
 | **FL-P9** later | `ChangedSince`, `Sample`, `GeoArea` (+ `GeoPosition` in core), `TimeWindow` push-down on more engines | Devices / core move for `GeoPosition` | per feature |
 
-Order: P1 → P2 → P4 can start once P1 lands; P3 in parallel with P4; P5 and P6 after P4; P7 after P3; P8 after P4–P6; P10 after P4, before the
+Order: P1 → P2 → P4 can start once P1 lands; P3 in parallel with P4; P5a after P4's step 5 and before its step 6; P5b and P6 after P4; P7 after P3; P8 after P4–P6; P10 after P4, before the
 DataViewSource move in P8.
 Datasets (⚑DT14, built with Reports RP-P0) needs P1, P2, P4 and the `IFilteredSource` shape at least.
 
@@ -45,7 +46,7 @@ and the log-hash commit. No LINQ outside the IQueryable builder (⚑DS13).
 | 4 | YFex.Data | Oracle dialect answers (`JSON_TABLE`, `AT TIME ZONE`, `BINARY_AI`) | step 1 | SQL text; runs on Oracle (container through `linuxKit`) |
 | 5 | YFex.Data (+ generator) | mapping metadata: column collation, the folded copy `<column>_folded` (binary collation, written on insert and update), `Money` amount + currency columns, date and time column types, typed column symbols | [DS-P10](../data-schema/07-phases-and-acceptance.md) (value-object columns, same generator files); ⚑FL145, ⚑FL146 and data-schema ⚑DS39–DS44, ⚑DS51 | generator snapshot and diagnostics tests; schema DDL golden tests on four dialects; bulk and upsert write the folded copy |
 | 6 | YFex.Data.Filtering (new) | `SqlFilterWriter` over every term kind core has (`All`, `Nothing`, `Range`, `In`, `Text`, `AnyOf`, `Local`), `RawValue` → parameter values, `SqlCondition`, `FilterSql.Condition`, not-pushable report; `Money` partition condition | steps 1, 5; names and gaps of this step | unit tests per term kind; the parameterization test (no value in SQL text, crafted values: `'`, `%`, `_`, `\`, `[`, `--`) |
-| 7 | YFex.Data.Filtering | `SqlQueryBuilder.Filter` for one filter and a column, with `CalendarNow` for `DateFilter` and `InstantFilter` (the record-level form: ⚑FL128) | step 6; names of this step | SQL and parameters per filter type |
+| 7 | YFex.Data.Filtering | `SqlQueryBuilder.Filter` for one filter and a column, with `CalendarNow` for `DateFilter` and `InstantFilter` (the record-level form: ⚑FL128) | step 6; ⚑FL179–FL183, data-schema [⚑DS63](../data-schema/decisions.md) | SQL and parameters per filter type |
 | 8 | YFex.Data.Filtering | the IQueryable builder (`Where(filter, Expression<Func<TRow, T>>)` from the term, provider neutral); core `FilterEnumerable` stops throwing for `IQueryable` (05 §3.1) | step 6; names and AOT placement of this step | expression trees per term kind; LINQ to Objects equals `Matches` |
 | 9 | YFex.Data.EntityFramework | EF pieces: folded shadow property, `EF.Functions.Like` with the escape, collation fallbacks; isolated and annotated (⚑DS12) | step 8; names of this step | EF SQL per engine (09 §2 cases) |
 | 10 | YFex.Data | gates: per-engine integration tests (PostgreSQL, SQL Server, SQLite, Oracle) comparing SQL results with `Matches` over the same rows (09 §2's crafted names, money in two currencies, instants across DST in São Paulo and Lisbon); AOT smoke for `YFex.Data.Filtering` | steps 1–9 | 07 §1's FL-P3 acceptance and §2's gates |
@@ -78,7 +79,7 @@ build with 0 warnings, its tests, one commit per repository touched and the log-
 
 - **Cqrs parts** (⚑FL129). Of the six parts of the accepted request, FL-P4's own acceptance needs none, but Datasets DT-P1
   and FL-P10 need the `IFilteredSource` shape, and ⚑FL93 names FL-P4 for the boundary. Cqrs has no query catalog today
-  (only internal registration metadata), and the catalog's readers (the AI schema, the Datasets catalog) come with FL-P5
+  (only internal registration metadata), and the catalog's readers (the AI schema, the Datasets catalog) come with FL-P5b
   and DT-P5; access filters need Actors and Tenancy (FL-P6); cache keys and facets need the whole algebra and FL-P7's
   queries. The raw-SQL row source needs FL-P3's writer.
 - **Cqrs decisions** (⚑FL130). The names and gaps of the Cqrs parts are ⚑CQS rows in [cqrs decisions](../cqrs/decisions.md),
@@ -225,7 +226,7 @@ Names (new public API): core `FilterShape`, `FilterShapeField` (⚑FL149); gener
 Gaps:
 
 - **Shape** (⚑FL149). 04 §6 names `static FilterShape Shape` ("which parameter filters which field with which filter
-  type") without its members; its readers are the catalog (FL-P5), the self-built form (FL-P8) and the AI schema (FL-P5).
+  type") without its members; its readers are the catalog (FL-P5b), the self-built form (FL-P8) and the AI schema (FL-P5b).
 - **Building a record** (⚑FL150). Since step 3 every filter property has `init` (YFF0009), so `with` sets it; a static
   `FromViewSpec` also needs the record to build without arguments, which a query with a required non-filter parameter cannot.
 - **Leftovers** (⚑FL151). 05 §6.2 says what a caller does with a leftover, not which specs are leftovers. Each filter type
@@ -277,9 +278,12 @@ Gaps:
   checked" follows this row.
 - **Which parameters** (⚑FL162). An unrestricted parameter is not something the user set. `Search` is never in `Matches`
   (⚑FL136): the handler decides its columns (04 §6), so the record cannot tell whether a row matches it.
-- **Texts before FL-P5** (⚑FL163). Sentences, chips and field labels are FL-P5's `FilterText` in YFex.Localization
+- **Texts** (⚑FL163, ⚑FL176). Sentences, chips and field labels are FL-P5a's `FilterText` in YFex.Localization
   (05 §5.2). Each filter has an invariant compact text now (05 §5.1); row values are `Money`, dates, `string`, value
   objects, `T?` and presence (`EmptyMatch`), with no shared formatter.
+- **Localized texts now** (⚑FL176). Core's other "why" producers (`IWhySource`) already take `IMessageCatalog` and
+  `CultureInfo`; left to the end of FL-P4, that form would be a new `IRowExplainer<TRow>` member its implementers and
+  callers pick up later. Nothing calls it yet, so FL-P5a builds it before FL-P4 step 6 (00-start-here §3).
 - **Resolved fields** (⚑FL164). `Resolved` holds the resolved filters only, so it cannot show the rule ("this-month");
   `ResolvedDays` and `ResolvedPeriod` print through their `RangeSet`/`ValueRange` members, `ResolvedInstants` has no text.
   The record itself is not an `IRowFilter` (step 2), so a record-level `Explain` would need the `CalendarNow` again.

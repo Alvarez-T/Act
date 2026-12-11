@@ -13,7 +13,7 @@ namespace YFex.Filters;
 /// sales.Where(s =&gt; at.Matches(s.At));                       // "this month", "22:00..06:00", "weekend" alike
 /// if (time.GetUtcNow() &gt;= at.ValidUntil) at = …;           // today rolled over: resolve again
 /// </code></example>
-public readonly record struct ResolvedInstants : IFilter<DateTimeOffset>
+public readonly record struct ResolvedInstants : IFilter<DateTimeOffset>, IFilterTermSource
 {
     private const byte InstantsKind = 0;
     private const byte TimeOfDayKind = 1;
