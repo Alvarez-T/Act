@@ -1,5 +1,14 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Log
 
+## 2026-12-11 · HR-P5 · building
+
+- Decisions: user OK 2026-12-11 for the HR-P5 build details: TreeRequest.StartAt (point read of the child's order and key, then a keyset page; TreePageCache keys it), with Before and TreePage.Previous (⚑HR63); ObservableTree<TKey, TRow> in src/YFex/Collections (namespace YFex.Primitives.Collections) over an ITreeSource, or a children delegate without reveal and search; rows TreeRow<TKey, TRow> (Row, Node, IsExpanded, IsLoading, Kind Node, LoadMore, LoadEarlier); non-generic IObservableTree for the grid; one range event per expand or collapse; collapse cancels the node's request and keeps its children; expand to level d one MaxDepth request; restoring a saved expansion one request per expanded node, parents first, at most 4 at a time (04 §2 rule 3 corrected); reveal, search with the earlier expansion back when cleared; ITreeChangeSink applied on the creating SynchronizationContext; Added placed at Position when the list was loaded from its first child, otherwise counted; Updated reread through PathToAsync; a checked unloaded branch stored as its key, TreeCheck overload by key; YTreeDataGrid derived from YDataGrid (Light and Drawn), columns bound against TRow, first column chevron, indent and count, load-more rows by LoadMoreTrigger, Left/Right keys, column sort off (⚑HR57), search box to SearchAsync; gallery pages category tree, chart of accounts, org chart; probes tree-grid and tree-paging; StressKit 1 000 000 nodes; YFex.UI built in a worktree; user decided ⚑HR60–HR63
+- Next: step 1: StartAt, Before, Previous and Moved.NewPosition in core, Data and the cache
+
+## 2026-12-11 · docs · decided
+
+- Decisions: user decided ⚑HR60–HR63
+
 ## 2026-12-11 · HR-P4 · pushed
 
 - Built: HR-P4 code pushed to origin/main: core c70ff12, YFex.Data 36a08c9, YFex.Cqrs 63d5398; design, decisions and log in YFex (this entry's commit)
