@@ -1,11 +1,12 @@
 # YFex.Data — portable schema model, DDL dialects and migrations — Design
 
-> Status: building 2026-10-23 · prefix ⚑DS1–DS51 · open 2 · next DS-P9
+> Status: building 2026-10-23 · prefix ⚑DS1–DS56 · open 7 · next DS-P9
 > Kind: infrastructure library · Repos: YFex.Data, YFex.Offline, YFex.Authentication, YFex.Rules · Origin: 2026-10-22, the user asked to review the EF integration and the schema creation path
 
 ## Now
 
 - next: DS-P9 — filter dialect and mapping metadata, built by filters FL-P3 (steps 1–5 committed)
+- waiting on user: ⚑DS52–DS56
 - incoming: ⚑DS45 ← ⚑HR37, ⚑DS46 ← ⚑GEO40, ⚑DS47 ← ⚑CF11, ⚑DS50 ← ⚑VO13
 - todo: ecosystem fit for the libraries not named yet
 

@@ -403,7 +403,12 @@
       ],
       "pending": [
         "⚑DS46 Take the geography request",
-        "⚑DS47 Take the change-feeds request"
+        "⚑DS47 Take the change-feeds request",
+        "⚑DS52 Filter values as parameters (FL-P3 step 6)",
+        "⚑DS53 Oracle instant columns (FL-P3 step 6, ⚑DS34)",
+        "⚑DS54 SQLite instant columns (FL-P3 step 6, ⚑DS34)",
+        "⚑DS55 Text members for the Exact and IgnoreCase folds and SQLite …",
+        "⚑DS56 Empty text on Oracle (FL-P3 step 6)"
       ]
     },
     {
