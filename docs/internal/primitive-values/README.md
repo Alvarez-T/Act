@@ -1,11 +1,11 @@
 # Primitive values — generated single-value types for the whole ecosystem — Design
 
-> Status: done 2026-12-10 · prefix ⚑VO1–VO31 · open 4 · next none
+> Status: done 2026-12-10 · prefix ⚑VO1–VO32 · open 5 · next none
 > Kind: infrastructure · Repos: YFex, YFex.Devices · Origin: 2026-12-09, data-schema ⚑DS35 chose a core marker IPrimitiveValue<TSelf, T> and a YFex generator in place of Vogen; the user asked what else the generator should offer
 
 ## Now
 
-- waiting on user: ⚑VO28–VO31
+- waiting on user: ⚑VO28–VO32
 - todo: VO-P8 leftovers in the log 2026-12-10 VO-P8; follow-up ⚑VO18 (Farma, when scheduled); ⚑VO13 built as [DS-P11](../data-schema/README.md)
 
 ## Goal
