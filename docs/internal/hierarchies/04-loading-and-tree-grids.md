@@ -23,14 +23,20 @@ public interface ITreeSource<TKey, TRow> where TKey : struct, IEquatable<TKey>  
 
 public readonly record struct TreeNodeInfo<TKey>(TKey Key, TKey? Parent, int Depth, int ChildCount);   // ChildCount −1 = unknown, > 0 or unknown = expandable
 public readonly record struct TreeItem<TKey, TRow>(TreeNodeInfo<TKey> Node, TRow Row);
-public sealed record TreeRequest<TKey>(TKey? Parent, ViewSpec View, int Limit, string? After = null, int MaxDepth = 1);
+public sealed record TreeRequest<TKey>(TKey? Parent, ViewSpec View, int Limit, string? After = null, int MaxDepth = 1,
+    TKey? StartAt = null, string? Before = null);                      // ⚑HR59, ⚑HR63; EnsureValid(): one starting point
 public sealed record TreePage<TKey, TRow>(IReadOnlyList<TreeItem<TKey, TRow>> Items, string? Next, int? TotalCount,
-    IReadOnlyDictionary<TKey, string>? NextOf = null);                 // ⚑HR54: cursors of deeper parents cut at Limit
+    IReadOnlyDictionary<TKey, string>? NextOf = null,                  // ⚑HR54: cursors of deeper parents cut at Limit
+    string? Previous = null);                                          // ⚑HR63: reads the rows before the first one
 ```
 
 - `After`/`Next` is an opaque **keyset cursor** (the last row's sort values and key, encoded by the source), not an offset:
   a child list of 50 000 nodes pages in constant time and stays stable while rows are added above.
 - `TotalCount` comes from the parent's `child_count` (02 §1), so the "312 more" row costs no `COUNT(*)`.
+- `StartAt` opens a page at a child (reveal): the Data source reads the child's order and key (one point read), then the
+  page, the list's size and whether a row comes before it in one round trip; a child of another parent gives the first page.
+  `Previous` is null when the page starts at the list's first row; `Before` reads the page that ends just before a cursor,
+  backwards on the same keyset index, one level only.
 - `MaxDepth > 1` returns several levels in one call (expand all to depth *d*), in depth-first order, each parent's children
   limited by `Limit`: the Data source reads one statement per level below the first, ranking each parent's children
   (`ROW_NUMBER() OVER (PARTITION BY parent …)`); a parent cut at the limit gets its cursor in `NextOf` (⚑HR54).
@@ -57,15 +63,15 @@ Rules:
 
 1. Never ask for children of a node whose `ChildCount` is 0.
 2. One request per expanded node at a time; collapsing a node cancels its pending request.
-3. Expanding many nodes at once (restoring a saved expansion, "expand to level 2") is **one** `MaxDepth` request, not one
-   per node.
+3. "Expand to level 2" is **one** `MaxDepth` request, not one per node. Restoring a saved expansion (keys at any depth) is
+   one request per expanded node whose children are not loaded, parents first, at most four at a time.
 4. A node's children are kept when it collapses (expansion is cheap to undo) until the cache evicts them (§5).
 
 ## 3. Reveal, deep links and search in context
 
 | Need | Calls | Cost |
 |---|---|---|
-| open the grid at node *n* (deep link, "go to account 1.01.02.007") | `PathToAsync(n)`: the path parsed into keys, one `IN` query; then the first page of each ancestor's children that contains the next ancestor (a keyset page starting at it) | depth + 1 queries, all seeks |
+| open the grid at node *n* (deep link, "go to account 1.01.02.007") | `PathToAsync(n)`: the path parsed into keys, one `IN` query; then, for each level not already showing the next ancestor, a page starting at it (`StartAt`, ⚑HR59), with a "⋯ earlier" row above when rows come before it (`Before`, ⚑HR63) | depth + 1 queries, all seeks (Data: two round trips per level) |
 | breadcrumb | `PathToAsync(n)` | one query |
 | search "água" in a 200 000-node catalogue | `SearchAsync`: matching rows (search index or `TextMatch`) + their ancestors from their paths (one `IN` over the union of ancestor keys) | two queries; the grid shows matches expanded in context, other branches hidden |
 | filter "only nodes with sales this month" | the same as search, filtered rows + ancestors | two queries |
@@ -73,18 +79,28 @@ Rules:
 ## 4. Flattening and virtualization (⚑HR24)
 
 A tree grid draws a flat list: the visible rows in depth-first order. `ObservableTree<TKey, TRow>` (core
-`YFex.Collections`, next to the existing `ObservablePagedCollection<T>`) is that list:
+`src/YFex/Collections`, namespace `YFex.Primitives.Collections`, next to `ObservablePagedCollection<T>`) is that list, built
+from an `ITreeSource` (or, without reveal and search in context, from a children delegate such as a Cqrs query):
 
 - holds expanded keys, loaded children per node (pages and cursor), and the flat visible list as one array segment per
   expanded node; expanding inserts the children's segment after the node (one `CollectionChanged` with a range),
   collapsing removes it (one range event);
-- rows carry `Depth` (indent), `ChildCount` (chevron) and `IsLoadMore` (the "⋯ 212 more" row);
+- rows are `TreeRow<TKey, TRow>`, one object per loaded key (a reload or a change refreshes its `Row` and `Node` in place),
+  with `Depth` (indent), `ChildCount` (chevron, count), `IsExpanded`, `IsLoading` and `Kind`: `Node`, `LoadMore` ("⋯ 212
+  more", `Remaining`) or `LoadEarlier` ("⋯ earlier" above a level opened at a node); controls see them through the non-generic
+  `IObservableTree` and `ITreeRow`;
 - selection and expansion are kept **by key** (the grid rule of [data-and-logic 11](../../../../YFex.UI/docs/plans/data-and-logic/11-grid-loading-and-performance.md)), so a reload or a live update keeps
-  them;
-- works with every `RenderMode` of the grid (`Light`, `Drawn`), because the grid sees a flat list of rows of fixed height;
-- `YTreeView` uses the same collection for long child lists (its missing "incremental loading of very long child lists"),
-  and `TreeCheck` (UI core) keeps its cascade rule over it, reading unloaded branches through `ChildCount` and the
-  source (a check on an unloaded branch is stored as "whole branch", not as every key).
+  them: `SelectedKeys` keeps keys that are not loaded, and the controls select again the rows whose keys are selected
+  (⚑HR61);
+- a view with search text shows the matches with their ancestors (`SearchAsync`), clearing it brings the earlier expansion
+  back; filters alone apply per level;
+- `YTreeDataGrid` (YFex.UI, a `YDataGrid`) works with `Light` and `Drawn`, because the grid sees a flat list of rows of fixed
+  height: its columns read `TreeRow.Row`, the first column shows the indent, expander and child count, load rows draw as one
+  line and load when they scroll into view or are clicked, Right/Left open, close and move; the grid's bodies ask it through
+  internal hooks (`YDataGrid.Tree.cs`), so they hold no tree code;
+- `YTreeView` shows an `ObservableTree` flat (⚑HR62): every visible row is a top-level `YTreeViewItem` indented by its depth
+  in a virtualizing panel; `TreeCheck`'s cascade reads the loaded children, and a checked row stands for its whole branch:
+  children loaded or shown later come checked.
 
 The view model writes one line, like `ObservablePagedCollection` (07 §2).
 
@@ -111,16 +127,17 @@ Live updates are opt-in; nothing listens or publishes unless asked:
 | handing it to an `ITreeChangeSink` (a `TreePageCache`, a bridge) | off | `table.Changes = sink`: called after the write's transaction commits, never on rollback (⚑HR56) |
 | publishing it as a YFex.Messaging event (or an EventSourcing projection) | off | the hierarchy's registration, per table (`.PublishChanges()`, sketch) |
 | a plain read (`Tree` queries, `ITreeSource`, a report) | never live | — |
-| `ObservableTree` in a view model | loads on demand, not live | connecting it to the change stream (`.Live(changes)`, sketch) |
+| `ObservableTree` in a view model | loads on demand, not live | it is an `ITreeChangeSink`: `table.Changes = tree` (or a Messaging bridge calling `ApplyAsync`); changes from another thread are applied on the thread that created it |
 | whole-tree cache (§5) | checks the tree's version when read | the change stream, when published, evicts it sooner |
 
 When connected, `ObservableTree` applies a change only to the loaded part:
 
 | Change | Loaded part affected | Effect |
 |---|---|---|
-| `Added` under an expanded, loaded parent | the parent's segment | row inserted in sort position (or appended to "more") |
+| `Added` under an expanded, loaded parent | the parent's segment | the row (read with `PathToAsync`) inserted at `Position` when the level was loaded from its first child, at the end when loaded to its last; otherwise only the counts change |
 | `Added` under a collapsed or unloaded parent | the parent's row | its `ChildCount` + 1 (chevron appears) |
-| `Moved` | old and new parents | removed from one segment, inserted or counted in the other; the moved node's expanded subtree moves with it |
+| `Moved` | old and new parents | removed from one segment, placed in the other by `NewPosition` (⚑HR60) or counted; the moved node's loaded subtree moves with it, one level deeper or shallower |
+| `Updated` | the row | read again with `PathToAsync`, redrawn in place (a `Replace` of the same object) |
 | `Removed` | the parent | row and its subtree segment removed |
 
 No change ever reloads the whole tree.

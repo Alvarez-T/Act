@@ -1,11 +1,11 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Design
 
-> Status: approved 2026-12-09 · prefix ⚑HR1–HR63 · open 0 · next HR-P6
+> Status: approved 2026-12-09 · prefix ⚑HR1–HR63 · open 0 · next HR-P7
 > Kind: infrastructure (core contracts + packages in owner libraries) · Repos: YFex, YFex.Data, YFex.Persistence, YFex.EventSourcing, YFex.UI · Origin: 2026-12-05, the user (filters ⚑FL37) asked for one pattern to store, index, load on demand and query hierarchical data across relational, NoSQL and event sourcing
 
 ## Now
 
-- next: HR-P6 — Persistence key-value tree layout
+- next: HR-P7 — event-sourced structure, or HR-P8 — duplications D1–D3; HR-P6 after YFex.Persistence ⚑HR38
 
 ## Goal
 
@@ -45,7 +45,7 @@ Contents and acceptance in 08 §2.
 | HR-P2 | pushed 2026-12-10 | HR-P1, ⚑HR6, ⚑HR10, ⚑HR12, ⚑HR13, ⚑HR15, ⚑HR16, ⚑HR17, ⚑HR41, ⚑HR44, ⚑HR45, ⚑HR46, ⚑HR47, ⚑HR48, ⚑HR49, ⚑HR50, [⚑DS35](../data-schema/decisions.md), [DS-P10](../data-schema/README.md) | `YFex.Data.Hierarchies`: attributes, generator, indexes, path storage contract with the text storage (02 §8), `Tree` queries, writes, moves, `Verify` | per-engine results equal `HierarchyIndex`; `Verify` clean after moves; concurrent moves without deadlock |
 | HR-P3 | committed 2026-12-10 | HR-P2, ⚑HR9, ⚑HR14 | recursive CTE in `IQueryDialect`; closure table option | adjacency results equal path results; data cycles end at the depth guard on four engines |
 | HR-P4 | pushed 2026-12-11 | HR-P2, ⚑HR23, ⚑HR25, ⚑HR26, ⚑HR27 | `ITreeSource` for Data, memory and Cqrs; keyset cursors, reveal, search in context, caches, `TreeChange` publishing | 04 §7 budgets on the 1 M-node tree; a change evicts only affected parents |
-| HR-P5 | building 2026-12-11 | HR-P4, ⚑HR24, ⚑HR59, ⚑HR60, ⚑HR61, ⚑HR62, ⚑HR63 | `ObservableTree` (core); `YTreeDataGrid` and `YTreeView` paging (YFex.UI) | gallery pages, probes, StressKit 1 M nodes; selection and expansion survive reload and live changes |
+| HR-P5 | built 2026-12-11 | HR-P4, ⚑HR24, ⚑HR59, ⚑HR60, ⚑HR61, ⚑HR62, ⚑HR63 | `ObservableTree` (core); `YTreeDataGrid` and `YTreeView` paging (YFex.UI) | gallery pages, probes, StressKit 1 M nodes; selection and expansion survive reload and live changes |
 | HR-P6 | planned | HR-P1, ⚑HR19 | Persistence key-value tree layout | HR-P2 result tests on memory and file stores |
 | HR-P7 | planned | HR-P2, ⚑HR20, ⚑HR21 | event-sourced structure: `HierarchyIndex` fold state and snapshot, `IHierarchyWriter.ApplyAsync`, rebuild | org chart sample; replay of 100 000 events equals the live read model |
 | HR-P8 | planned | HR-P1, ⚑HR29, ⚑HR30, ⚑HR31 | duplications D1–D3 in Rules, Offline, AgentTelemetry, Jobs, Logging | owners' tests green; AgentTelemetry test with `_` in a folder name |

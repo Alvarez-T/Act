@@ -126,12 +126,16 @@ public closed record TreeChange<TKey>(TKey Node) where TKey : struct, IEquatable
     public sealed record Added(TKey Node, TKey? Parent, int Position) : TreeChange<TKey>(Node);
     public sealed record Updated(TKey Node) : TreeChange<TKey>(Node);
     public sealed record Removed(TKey Node, TKey? Parent) : TreeChange<TKey>(Node);
-    public sealed record Moved(TKey Node, TKey? OldParent, TKey? NewParent, string OldPath, string NewPath) : TreeChange<TKey>(Node);
+    public sealed record Moved(TKey Node, TKey? OldParent, TKey? NewParent, string OldPath, string NewPath,
+        int NewPosition = -1) : TreeChange<TKey>(Node);                        // ⚑HR60
 }
 ```
 
+- `Position` and `NewPosition` are the place among the parent's children the writer was asked for; −1 when none was given or
+  the table has no order column (key order places the node), so `ObservableTree` appends it only to a level loaded to its end.
+
 - `TreeChange` is what a write *did* (Data writer, Persistence layout, an in-memory index): sources, caches and
-  `ObservableTree` consume it.
+  `ObservableTree` (an `ITreeChangeSink`, 04 §6) consume it.
 - `ITreeChangeSink<TKey>` (`ApplyAsync(change, ct)`) receives a committed change: `TreePageCache` evicts with it, a
   Messaging bridge publishes it; YFex.Data calls it after commit (⚑HR56).
 - `IHierarchyEvent<TKey>` (03 §2.1) is what an app's domain event *says*: projections turn it into writes, which produce
