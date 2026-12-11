@@ -180,8 +180,7 @@ unbounded growth and hard to read.
 | `child_count` = real count | library writes; `Tree.Verify()` |
 | one root per scope (when the app wants it) | the app's rule (YFex.Rules or a unique filtered index) |
 
-`Tree.Verify(repair: false)` checks the invariants level by level (a recursive walk from the roots comparing the stored
-path with the computed one) and reports the first *n* bad rows; with `repair: true` it rewrites them. It runs after a
+`VerifyAsync(repair: false)` reads the tree columns of every row as stored values (a path that no longer parses is a problem to report), walks the tree from the roots in memory comparing each stored path, depth and child count with the computed ones, and reports the first *n* bad rows; with `repair: true` it rewrites them. It runs after a
 bulk import, after a restore, or on a schedule through a YFex.Jobs job; a bulk import (`IBulkRow`) writes parents and
 fills paths afterwards with one `Verify(repair: true)`. Triggers are not used (⚑HR13): four engines, hidden logic.
 
@@ -214,15 +213,17 @@ column goes through one contract in `YFex.Data.Hierarchies`, built in HR-P2 with
 implementation:
 
 ```csharp
-// (sketch) one implementation per storage; picked per engine by the dialect registration, overridable per table
+// built (HR-P2 step 1): members write condition text into the caller's SQL and add values to its parameters (⚑HR48)
 public interface IHierarchyPathStorage
 {
     bool CanStore(Type keyType);                                         // e.g. hierarchyid: integer keys only
-    ColumnSpec PathColumn(int maxBytes);                                 // type, collation, index kind (§2)
-    object ToDb(string pathText);  string FromDb(object value);          // value conversion; text binds as AnsiString (§2)
-    SqlCondition Descendants(SqlColumn path, string pathText, bool includeSelf, int? maxDepth);  // §3, §3.1
-    SqlCondition Ancestors(SqlColumn path, string pathText);             // §3 Q4
-    SqlFragment MoveRewrite(SqlColumn path, string oldPrefix, string newPrefix);                // §4.2
+    ColumnType PathColumn(int maxLength);                                // text: OrdinalString(n, ascii: true) (§2, ⚑HR49)
+    void Descendants(StringBuilder sql, QueryParameterBuilder parameters, string pathColumn, string pathText,
+        bool includeSelf, string? depthColumn = null, int? maxDepth = null, char separator = '/');    // §3, §3.1
+    void Ancestors(StringBuilder sql, QueryParameterBuilder parameters, string pathColumn, string pathText,
+        char separator = '/');                                           // §3 Q4: path IN (its prefixes)
+    void MoveRewrite(StringBuilder sql, QueryParameterBuilder parameters, string pathColumn,
+        string oldPrefix, string newPrefix);                             // §4.2: the engine's concatenation and substring
 }
 ```
 

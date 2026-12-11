@@ -9,7 +9,8 @@ The user's first guess was YFex.Data. The pieces split by who must name them:
 | `IHierarchyKey<T>`, `HierarchyPath<TKey>`, `HierarchyRange`, `HierarchyIndex<TKey>`, `IHierarchySource<T>`, `ITreeSource<TKey, TRow>`, `TreeNodeInfo`, `TreeRequest`/`TreePage`, `TreeChange<TKey>`, `IHierarchyEvent<TKey>`, `IHierarchyWriter<TKey>` | Filters (core), Data, Persistence, EventSourcing, UI, Tenancy, Rules, Cqrs | **core**, namespace `YFex.Hierarchies` |
 | `ObservableTree<TKey, TRow>` (flattened visible rows) | UI controls, view models | **core** `YFex.Collections`, next to `ObservablePagedCollection<T>` (⚑HR24) |
 | mapping attributes, generator output, DDL indexes, queries, writes, moves, verify, recursive CTE, closure table | Data only | **`YFex.Data.Hierarchies`** package in the YFex.Data repository (attributes beside `[DataTable]`) |
-| dialect members (`BuildRecursiveCte`, substring/concat for moves) | Data only | `IQueryDialect` (YFex.Data) |
+| dialect member `BuildRecursiveCte` | Data only | `IQueryDialect` (YFex.Data) |
+| path SQL per engine (conditions, move rewrite with its concatenation and substring) | Data only | `IHierarchyPathStorage` in `YFex.Data.Hierarchies` (02 §8) |
 | key-value tree layout | Persistence only | YFex.Persistence, once ordered scan and batch write exist (⚑HR19) |
 | structure aggregate pattern | apps | apps, with `HierarchyIndex` (core); EventSourcing ships no tree package (⚑HR21) |
 | `YTreeDataGrid`, `YTreeView` paging | UI | YFex.UI |
