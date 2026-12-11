@@ -1,12 +1,11 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Design
 
-> Status: approved 2026-12-09 · prefix ⚑HR1–HR58 · open 2 · next HR-P3
+> Status: approved 2026-12-09 · prefix ⚑HR1–HR59 · open 0 · next HR-P7
 > Kind: infrastructure (core contracts + packages in owner libraries) · Repos: YFex, YFex.Data, YFex.Persistence, YFex.EventSourcing, YFex.UI · Origin: 2026-12-05, the user (filters ⚑FL37) asked for one pattern to store, index, load on demand and query hierarchical data across relational, NoSQL and event sourcing
 
 ## Now
 
-- next: HR-P3 — recursive CTE and closure table, then HR-P4 — `ITreeSource`
-- waiting on user: ⚑HR56, ⚑HR58
+- next: HR-P7 — event-sourced structure, or HR-P8 — duplications D1–D3; HR-P6 after YFex.Persistence ⚑HR38
 - blocked: HR-P5 by ⚑DG132 (data-and-logic)
 
 ## Goal
@@ -46,8 +45,8 @@ Contents and acceptance in 08 §2.
 | HR-P1 | pushed 2026-12-09 | HR-P0, ⚑HR1, ⚑HR2, ⚑HR3, ⚑HR4, ⚑HR5, ⚑HR7, ⚑HR8 | core `YFex.Hierarchies`: `IHierarchyKey`, `HierarchyPath`, `HierarchyRange`, `HierarchyIndex`, sources, `TreeChange`; `TenancyPath` implements the key | `IsWithin` and range tests, `HierarchyIndex` tests and 1 M-node build, AOT smoke, 0 B ancestor walk |
 | HR-P2 | pushed 2026-12-10 | HR-P1, ⚑HR6, ⚑HR10, ⚑HR12, ⚑HR13, ⚑HR15, ⚑HR16, ⚑HR17, ⚑HR41, ⚑HR44, ⚑HR45, ⚑HR46, ⚑HR47, ⚑HR48, ⚑HR49, ⚑HR50, [⚑DS35](../data-schema/decisions.md), [DS-P10](../data-schema/README.md) | `YFex.Data.Hierarchies`: attributes, generator, indexes, path storage contract with the text storage (02 §8), `Tree` queries, writes, moves, `Verify` | per-engine results equal `HierarchyIndex`; `Verify` clean after moves; concurrent moves without deadlock |
 | HR-P3 | committed 2026-12-10 | HR-P2, ⚑HR9, ⚑HR14 | recursive CTE in `IQueryDialect`; closure table option | adjacency results equal path results; data cycles end at the depth guard on four engines |
-| HR-P4 | planned | HR-P2, ⚑HR23, ⚑HR25, ⚑HR26, ⚑HR27 | `ITreeSource` for Data, memory and Cqrs; keyset cursors, reveal, search in context, caches, `TreeChange` publishing | 04 §7 budgets on the 1 M-node tree; a change evicts only affected parents |
-| HR-P5 | blocked 2026-12-05 by ⚑DG132 | HR-P4, ⚑HR24 | `ObservableTree` (core); `YTreeDataGrid` and `YTreeView` paging (YFex.UI) | gallery pages, probes, StressKit 1 M nodes; selection and expansion survive reload and live changes |
+| HR-P4 | pushed 2026-12-11 | HR-P2, ⚑HR23, ⚑HR25, ⚑HR26, ⚑HR27 | `ITreeSource` for Data, memory and Cqrs; keyset cursors, reveal, search in context, caches, `TreeChange` publishing | 04 §7 budgets on the 1 M-node tree; a change evicts only affected parents |
+| HR-P5 | blocked 2026-12-05 by ⚑DG132 | HR-P4, ⚑HR24, ⚑HR59 | `ObservableTree` (core); `YTreeDataGrid` and `YTreeView` paging (YFex.UI) | gallery pages, probes, StressKit 1 M nodes; selection and expansion survive reload and live changes |
 | HR-P6 | planned | HR-P1, ⚑HR19 | Persistence key-value tree layout | HR-P2 result tests on memory and file stores |
 | HR-P7 | planned | HR-P2, ⚑HR20, ⚑HR21 | event-sourced structure: `HierarchyIndex` fold state and snapshot, `IHierarchyWriter.ApplyAsync`, rebuild | org chart sample; replay of 100 000 events equals the live read model |
 | HR-P8 | planned | HR-P1, ⚑HR29, ⚑HR30, ⚑HR31 | duplications D1–D3 in Rules, Offline, AgentTelemetry, Jobs, Logging | owners' tests green; AgentTelemetry test with `_` in a folder name |
@@ -106,6 +105,7 @@ Contents and acceptance in 08 §2.
 | ⚑HR37 | YFex.Data | [⚑DS45](../data-schema/decisions.md) | package `YFex.Data.Hierarchies` (attributes, generator output, indexes, `Tree` queries, writes, moves, `Verify`); `IQueryDialect.BuildRecursiveCte` with depth guard and cycle clause; substring/concat members for moves; the ordinal range as the descendant predicate of `YFex.Data.Filtering`; MongoDB path range; in [data-schema 12](../data-schema/12-overview.md) §5.1, ⚑DS45 | no (additive) | HR-P2, HR-P3 |
 | ⚑HR44 | YFex.Data | [⚑DS35](../data-schema/decisions.md) | value-object columns: `[DataTable]`, row readers, bulk mappers and parameters map a struct value type (core `HierarchyPath<TKey>`, `TenancyPath`, app ids such as `CategoryId`, codes such as `AccountCode`) as one column | no (additive) | HR-P2 |
 | ⚑HR45, ⚑HR47, ⚑HR48 | YFex.Data | [⚑DS36–DS38](../data-schema/decisions.md) | ordinal text facet `ColumnType.OrdinalText` in the schema model (⚑HR45); the hierarchy generator inside YFex.Data.Generator with two hooks (⚑HR47); path storage conditions as text + parameters until `SqlCondition` exists (⚑HR48); decided by the user with these rows | no (additive) | HR-P2 |
+| ⚑HR58 | YFex.Messaging | — | an `ITreeChangeSink<TKey>` beside the query cache that drops the entries of Cqrs tree queries tagged by a changed parent (`TreeCacheTag.Of(parent)` through `QueryCacheKey.EntityTag` and `ICache.RemoveByTagAsync`); not yet in the YFex.Messaging README, which has no requests section | no (new type) | HR-P5 |
 | ⚑HR38 | YFex.Persistence | — | `IKeyValueStore`: ordered `ScanAsync(prefix, startAfter, limit)` with values, atomic batch write, batch get; in the [YFex.Persistence README](../../../../YFex.Persistence/README.md) requests section | no (new members; providers implement them) | HR-P6 |
 | ⚑HR39 | YFex.EventSourcing | — | guidance and a sample for the structure aggregate (`HierarchyIndex` fold state, MemoryPack snapshot); projections calling `IHierarchyWriter`; generator recognizes events implementing `IHierarchyEvent`; in [event-sourcing 02](../event-sourcing/02-projections-sync-marten.md) | no | HR-P7 |
 | ⚑HR29, ⚑HR30, ⚑HR31, ⚑HR34 | YFex.Rules, YFex.Tenancy, YFex.Offline, YFex.Jobs, YFex.Logging, YFex.AgentTelemetry, YFex.Cqrs, YFex.Messaging | — | `RuleTierPath : IHierarchyKey` (⚑HR29); `ScopeIdentity` bound to `TenancyPath`'s rule and the registry as a `[Hierarchy]` table (⚑HR29, ⚑HR34); Offline's private `IsWithin` removed (⚑HR29); `SelfAndAncestors` in Jobs and Logging resolvers (⚑HR30); AgentTelemetry range predicate (⚑HR31); Cqrs tree queries and Messaging `TreeChange` events need no new feature; listed here only: these owners get the request when the ⚑ is accepted | no | HR-P8 |

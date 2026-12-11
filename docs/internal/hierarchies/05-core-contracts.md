@@ -132,6 +132,8 @@ public closed record TreeChange<TKey>(TKey Node) where TKey : struct, IEquatable
 
 - `TreeChange` is what a write *did* (Data writer, Persistence layout, an in-memory index): sources, caches and
   `ObservableTree` consume it.
+- `ITreeChangeSink<TKey>` (`ApplyAsync(change, ct)`) receives a committed change: `TreePageCache` evicts with it, a
+  Messaging bridge publishes it; YFex.Data calls it after commit (⚑HR56).
 - `IHierarchyEvent<TKey>` (03 §2.1) is what an app's domain event *says*: projections turn it into writes, which produce
   `TreeChange`.
 - `IHierarchyWriter<TKey>` (03 §3) is the one write contract: `AddAsync`, `MoveAsync`, `RemoveAsync`, `ReorderAsync`,

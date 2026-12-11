@@ -1,5 +1,36 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Log
 
+## 2026-12-11 · HR-P4 · pushed
+
+- Built: HR-P4 code pushed to origin/main: core c70ff12, YFex.Data 36a08c9, YFex.Cqrs 63d5398; design, decisions and log in YFex (this entry's commit)
+- Commits: YFex c70ff12, YFex.Data 36a08c9, YFex.Cqrs 63d5398
+- Next: HR-P5 waits on data-and-logic ⚑DG132 (YTreeDataGrid, YTreeView paging); build TreeRequest.StartAt (⚑HR59) with ObservableTree; HR-P6 waits on YFex.Persistence ⚑HR38
+
+## 2026-12-11 · docs · decided
+
+- Decisions: user decided ⚑HR59
+
+## 2026-12-10 · HR-P4 · built
+
+- Built: core (worktree .claude/worktrees/hr-p3/YFex at 02eb99d): TreePage.NextOf, ITreeChangeSink<TKey>, HierarchyIndexTreeSource<TKey, TRow>, TreePageCache<TKey, TRow> + TreePageCacheOptions, tests TreeSourceTests, AOT smoke section; YFex.Data (worktree .claude/worktrees/hr-p3/YFex.Data at 7fab31e): YFexConnection.AfterCommitAsync (internal), HierarchyTable.Changes delivered after commit, HierarchyTreeSource<TRow, TKey> via AsTreeSource(TreeViewCondition?) (ITreeSource + IHierarchySource), TreeViewCondition, tests TreeSourceTests and the gated TreeBudgetTests (YFEX_TEST_TREE_BUDGET=1), AOT smoke section; YFex.Cqrs (worktree .claude/worktrees/hr-p3/YFex.Cqrs at e196939): TreeQuerySource<TKey, TRow> + TreeQuerySource.Create, TreeCacheTag, tests TreeQuerySourceTests (in YFex.Cqrs.SourceGenerator.Test, the only test project referencing YFex.Cqrs); design 04 §1, §5, §6 and 05 §5 updated to the built shapes; all uncommitted
+- Deviations: the budget test gathers statistics after the bulk load: without them Oracle scanned the whole table for the roots page (21.8 ms, over the 20 ms budget)
+- Gotchas: a freshly bulk-loaded Oracle table without statistics plans parent_id IS NULL ORDER BY … FETCH FIRST as a full scan, while the count beside it uses the children index; with DBMS_STATS it is an index range scan
+- Tests: 04 §7 budget on 1 050 001 nodes (HR-P0 tree + a 50 000-child root), medians: first screen SQLite 1.49, PostgreSQL 1.02, SQL Server 1.00, Oracle 2.33 ms; expand 5 000-child node 0.89–2.14 ms, next page 1.02–1.50; 50 000-child node first page 0.99–2.11, page after child 49 000 1.03–3.42; reveal at depth 11 in 13 source calls 8.8–17.4 ms; keys below a 100 000-node subtree 41.5–70.6 ms (one range scan); move of 10 000 nodes PostgreSQL 89, SQL Server 411, Oracle 215, SQLite 788 ms; bulk load and statistics 9–184 s; a TreeChange evicts only the touched parents (core and Data tests); YFex.Data.Hierarchies.Tests 86/86 on SQLite, PostgreSQL 17.12, SQL Server 2022 CU27-GDR, Oracle 23.26.4 Free; YFex.Data.Tests 471/471 on the same engines; YFex.Tests 1702/1702 Release; YFex.Cqrs.SourceGenerator.Test 29/29 (1 skipped, existing); data.slnx and cqrs.slnx Release 0 errors, no new warnings; AOT smoke win-x64: YFex.Hierarchies.AotSmoke 0 warnings, YFex.Data.AotSmoke only the documented ODP.NET and MemoryPack warnings, both run ok
+- Not verified: the YFex.Messaging sink dropping tagged Cqrs pages (request ⚑HR58); reveal opening each ancestor's page at the next ancestor (⚑HR59, measured with first pages); a TreeViewCondition with row security; linux-x64; budgets on slower hardware (one laptop, engines in WSL2 containers)
+- Next: user review of HR-P4 and ⚑HR59 (needed by HR-P5); commit per repository on the user's OK
+
+## 2026-12-10 · HR-P4 · building
+
+- Built: step 3 (not committed, worktree .claude/worktrees/hr-p3/YFex.Cqrs at e196939): YFex.Cqrs TreeQuerySource<TKey, TRow> (ITreeSource over IDispatcher, built with TreeQuerySource.Create from the app's children, path-to and optional search queries; a failed query throws ErrorResultException) and TreeCacheTag.Of(parent) for TaggedBy (⚑HR58); step 2 (not committed, worktree .claude/worktrees/hr-p3/YFex.Data): YFexConnection.AfterCommitAsync (internal; runs after the outermost scoped transaction commits, dropped on rollback); HierarchyTable.Changes (ITreeChangeSink) fed every write's TreeChange after commit (⚑HR56); HierarchyTreeSource<TRow, TKey> from table.AsTreeSource(TreeViewCondition?) implementing ITreeSource and IHierarchySource: keyset pages on (order, key) with the list's size in the same round trip, deeper levels one ranked statement per level with NextOf, PathToAsync, SearchAsync (matches, then the missing ancestors), BelowAsync, PathOfAsync, ChildrenKeysAsync; TreeViewCondition delegate; step 1 (not committed, worktree .claude/worktrees/hr-p3/YFex at 02eb99d): core TreePage.NextOf (⚑HR54), ITreeChangeSink<TKey> (⚑HR56), HierarchyIndexTreeSource<TKey, TRow> (sibling-order pages with position+key cursors, MaxDepth with NextOf, PathToAsync, SearchAsync with ancestors, matcher for search and filters, sort refused, ⚑HR57), TreePageCache<TKey, TRow> + TreePageCacheOptions (⚑HR55: pages per scope, parent, view, cursor; evicts the changed parents' pages, pages listing them, the moved or removed node's subtree pages, paths through it, all searches)
+- Decisions: user OK 2026-12-10 for the HR-P4 build details (core, Data, Cqrs names and behaviour as listed in the plan put to the user); user decided ⚑HR54–HR58; the request of ⚑HR58 to YFex.Messaging is in README Requests
+- Deviations: MaxDepth > 1 reads one statement per level below the first (each parent's children ranked with ROW_NUMBER and cut at the limit), not one path-range statement (04 §1): a range to depth d under a wide parent reads every sibling's subtree
+- Tests: core, YFex.Data.Hierarchies and YFex.Cqrs Release builds 0 errors, no new warnings (no tests yet: step 4)
+- Next: step 4: tests on four engines, the 1 000 000-node budget run, AOT smoke
+
+## 2026-12-10 · docs · decided
+
+- Decisions: user decided ⚑HR56, ⚑HR58
+
 ## 2026-12-10 · HR-P3 · committed
 
 - Built: HR-P3 code committed in YFex.Data 7fab31e; design, decisions and log in YFex (this entry's commit)

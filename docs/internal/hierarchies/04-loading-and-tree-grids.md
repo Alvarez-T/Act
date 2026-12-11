@@ -24,19 +24,23 @@ public interface ITreeSource<TKey, TRow> where TKey : struct, IEquatable<TKey>  
 public readonly record struct TreeNodeInfo<TKey>(TKey Key, TKey? Parent, int Depth, int ChildCount);   // ChildCount −1 = unknown, > 0 or unknown = expandable
 public readonly record struct TreeItem<TKey, TRow>(TreeNodeInfo<TKey> Node, TRow Row);
 public sealed record TreeRequest<TKey>(TKey? Parent, ViewSpec View, int Limit, string? After = null, int MaxDepth = 1);
-public sealed record TreePage<TKey, TRow>(IReadOnlyList<TreeItem<TKey, TRow>> Items, string? Next, int? TotalCount);
+public sealed record TreePage<TKey, TRow>(IReadOnlyList<TreeItem<TKey, TRow>> Items, string? Next, int? TotalCount,
+    IReadOnlyDictionary<TKey, string>? NextOf = null);                 // ⚑HR54: cursors of deeper parents cut at Limit
 ```
 
 - `After`/`Next` is an opaque **keyset cursor** (the last row's sort values and key, encoded by the source), not an offset:
   a child list of 50 000 nodes pages in constant time and stays stable while rows are added above.
 - `TotalCount` comes from the parent's `child_count` (02 §1), so the "312 more" row costs no `COUNT(*)`.
-- `MaxDepth > 1` returns several levels in one call (expand all to depth *d*): one path-range query with `depth <= d`,
-  returned in depth-first order, each level limited by `Limit`.
+- `MaxDepth > 1` returns several levels in one call (expand all to depth *d*), in depth-first order, each parent's children
+  limited by `Limit`: the Data source reads one statement per level below the first, ranking each parent's children
+  (`ROW_NUMBER() OVER (PARTITION BY parent …)`); a parent cut at the limit gets its cursor in `NextOf` (⚑HR54).
 - `ViewSpec` (core, exists) carries sort, filters and search; filters on a tree apply per level ("hide inactive
-  categories") unless the request asks for `SearchAsync`.
+  categories") unless the request asks for `SearchAsync`. Sources page in sibling order; search and filters go through a
+  matcher the app gives (a row predicate in memory, a `TreeViewCondition` in SQL), and a sort is refused (⚑HR57).
 
-Sources ship for: a `YFex.Data.Hierarchies` table (generated from the mapping), a Cqrs query pair (⚑HR27), an in-memory
-`HierarchyIndex` (small trees), and Persistence's key-value layout (HR-P6).
+Sources ship for: a `YFex.Data.Hierarchies` table (`CategoryRow.Tree.For(connection).AsTreeSource(condition)`, also an
+`IHierarchySource`), the app's Cqrs queries (`TreeQuerySource.Create(dispatcher, …)`, ⚑HR27), an in-memory
+`HierarchyIndex` (`HierarchyIndexTreeSource`, small trees), and Persistence's key-value layout (HR-P6).
 
 ## 2. On demand, per level
 
@@ -88,11 +92,11 @@ The view model writes one line, like `ObservablePagedCollection` (07 §2).
 
 | Tree size | Strategy |
 |---|---|
-| ≤ 10 000 nodes (configurable), changes rarely (categories, menus, chart of accounts, org units) | load whole once as a `HierarchyIndex<TKey>` (05 §3), cache it (Persistence cache or Cqrs query cache) with a version; every `ChildrenAsync` is answered in memory; `TreeChange` events or the version invalidate it |
-| larger or busy | page cache per `(parent, view, cursor)` with a short lifetime; a `TreeChange` evicts the pages of the affected parents only |
+| ≤ 10 000 nodes (configurable), changes rarely (categories, menus, chart of accounts, org units) | load whole once as a `HierarchyIndex<TKey>` (05 §3) and answer through `HierarchyIndexTreeSource`; the app keeps it (a singleton, Persistence cache) and rebuilds it on a `TreeChange` (⚑HR55) |
+| larger or busy | core `TreePageCache<TKey, TRow>` in front of the source: pages per `(scope, parent, view, cursor, limit, depth)`, bounded, with a lifetime; it is an `ITreeChangeSink`, and a change evicts the pages of the parents it names, the pages listing them (their child count changed), a moved or removed node's subtree pages, paths through it and every search (⚑HR55); the Cqrs query cache tags children queries by parent (`TreeCacheTag`) and its owner, YFex.Messaging, drops them (request ⚑HR58) |
 | offline sites | the whole-tree value in the key-value store (03 §1), synced with the structure events |
 
-Caches are keyed by tenant scope; the version is the tree's last event position or a row-version column of the table.
+Caches are keyed by the scope the app gives (a tenant); without a change stream an entry lives until its lifetime ends.
 
 ## 6. Live updates (⚑HR25)
 
@@ -104,6 +108,7 @@ Live updates are opt-in; nothing listens or publishes unless asked:
 | Piece | Default | Turned on by |
 |---|---|---|
 | `TreeChange` returned by a write | always (a value; costs nothing when ignored) | — |
+| handing it to an `ITreeChangeSink` (a `TreePageCache`, a bridge) | off | `table.Changes = sink`: called after the write's transaction commits, never on rollback (⚑HR56) |
 | publishing it as a YFex.Messaging event (or an EventSourcing projection) | off | the hierarchy's registration, per table (`.PublishChanges()`, sketch) |
 | a plain read (`Tree` queries, `ITreeSource`, a report) | never live | — |
 | `ObservableTree` in a view model | loads on demand, not live | connecting it to the change stream (`.Live(changes)`, sketch) |
