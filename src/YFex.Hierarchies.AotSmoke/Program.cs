@@ -113,6 +113,21 @@ Run("million", () =>
     Check(allocated == 0 && levels > 0, $"walks allocated {allocated} B");
 });
 
+Run("tree source and page cache", () =>
+{
+    var index = new HierarchyIndex<long>();
+    index.Add(1, null);
+    for (long child = 10; child < 15; child++) index.Add(child, 1);
+    var source = new HierarchyIndexTreeSource<long, string>(index, key => "row " + key);
+    var cache = new TreePageCache<long, string>(source, TimeProvider.System);
+    var request = new TreeRequest<long>(1, YFex.Primitives.Collections.ViewSpec.Default, 2);
+    var first = cache.ChildrenAsync(request, default).AsTask().GetAwaiter().GetResult();
+    var second = cache.ChildrenAsync(request with { After = first.Next }, default).AsTask().GetAwaiter().GetResult();
+    cache.ApplyAsync(new TreeChange<long>.Added(15, 1, -1), default).AsTask().GetAwaiter().GetResult();
+    Check(first.Items.Count == 2 && first.TotalCount == 5 && second.Items[0].Node.Key == 12 && cache.Count == 0,
+        $"pages {first.Items.Count}+{second.Items.Count}, cache {cache.Count} after a change");
+});
+
 if (failures.Count > 0)
 {
     foreach (var failure in failures) Console.Error.WriteLine("FAIL " + failure);

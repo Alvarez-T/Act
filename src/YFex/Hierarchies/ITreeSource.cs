@@ -61,4 +61,13 @@ public sealed record TreeRequest<TKey>(TKey? Parent, ViewSpec View, int Limit, s
 /// page. Not an offset: a list of 50 000 children pages in constant time and stays stable while rows are added above.
 /// </param>
 /// <param name="TotalCount">All rows of the list (the parent's child count); null when the source does not know.</param>
-public sealed record TreePage<TKey, TRow>(IReadOnlyList<TreeItem<TKey, TRow>> Items, string? Next, int? TotalCount) where TKey : struct, IEquatable<TKey>;
+/// <param name="NextOf">
+/// For a page of several levels (<see cref="TreeRequest{TKey}.MaxDepth"/> &gt; 1): the cursor that continues each deeper parent
+/// whose children were cut at the limit, by that parent's key (⚑HR54); null for a page of one level or when nothing was cut.
+/// </param>
+/// <example><code>
+/// if (page.NextOf?.TryGetValue(juices, out var more) == true)
+///     next = await source.ChildrenAsync(request with { Parent = juices, After = more, MaxDepth = 1 }, ct);
+/// </code></example>
+public sealed record TreePage<TKey, TRow>(IReadOnlyList<TreeItem<TKey, TRow>> Items, string? Next, int? TotalCount,
+    IReadOnlyDictionary<TKey, string>? NextOf = null) where TKey : struct, IEquatable<TKey>;
