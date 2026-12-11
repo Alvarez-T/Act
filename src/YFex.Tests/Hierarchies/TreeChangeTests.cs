@@ -27,8 +27,10 @@ public sealed class TreeChangeTests
     [Fact]
     public void Json_names_the_case()
     {
-        TreeChange<long> moved = new TreeChange<long>.Moved(5, 1, 3, "1/5", "3/5");
-        JsonSerializer.Serialize(moved).Should().Be("""{"$type":"Moved","OldParent":1,"NewParent":3,"OldPath":"1/5","NewPath":"3/5","Node":5}""");
+        TreeChange<long> moved = new TreeChange<long>.Moved(5, 1, 3, "1/5", "3/5", 2);
+        JsonSerializer.Serialize(moved).Should().Be("""{"$type":"Moved","OldParent":1,"NewParent":3,"OldPath":"1/5","NewPath":"3/5","NewPosition":2,"Node":5}""");
+        JsonSerializer.Deserialize<TreeChange<long>>("""{"$type":"Moved","OldParent":1,"NewParent":3,"OldPath":"1/5","NewPath":"3/5","Node":5}""")
+            .Should().Be(new TreeChange<long>.Moved(5, 1, 3, "1/5", "3/5"), "a change written before NewPosition reads as −1");
     }
 
     [Fact]

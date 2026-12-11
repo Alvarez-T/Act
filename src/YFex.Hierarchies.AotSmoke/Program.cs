@@ -126,6 +126,28 @@ Run("tree source and page cache", () =>
     cache.ApplyAsync(new TreeChange<long>.Added(15, 1, -1), default).AsTask().GetAwaiter().GetResult();
     Check(first.Items.Count == 2 && first.TotalCount == 5 && second.Items[0].Node.Key == 12 && cache.Count == 0,
         $"pages {first.Items.Count}+{second.Items.Count}, cache {cache.Count} after a change");
+
+    var around = source.ChildrenAsync(request with { StartAt = 13 }, default).AsTask().GetAwaiter().GetResult();
+    var above = source.ChildrenAsync(new TreeRequest<long>(1, YFex.Primitives.Collections.ViewSpec.Default, 2, Before: around.Previous), default)
+        .AsTask().GetAwaiter().GetResult();
+    Check(around.Items[0].Node.Key == 13 && above.Items.Count == 2 && above.Items[0].Node.Key == 11, "start at and before");
+});
+
+Run("observable tree", () =>
+{
+    var index = new HierarchyIndex<long>();
+    index.Add(1, null);
+    for (long child = 10; child < 15; child++) index.Add(child, 1);
+    var tree = new YFex.Primitives.Collections.ObservableTree<long, string>(new HierarchyIndexTreeSource<long, string>(index, key => "row " + key), pageSize: 3);
+    var changes = 0;
+    tree.CollectionChanged += (_, _) => changes++;
+    tree.LoadAsync().GetAwaiter().GetResult();
+    tree.ExpandAsync(tree[0]).GetAwaiter().GetResult();
+    var more = tree[^1];
+    tree.LoadMoreAsync(more).GetAwaiter().GetResult();
+    var revealed = tree.RevealAsync(14).GetAwaiter().GetResult();
+    Check(tree.Count == 6 && revealed?.Key == 14 && changes >= 3 && more.Kind == YFex.Primitives.Collections.TreeRowKind.LoadMore,
+        $"tree rows {tree.Count}, changes {changes}");
 });
 
 if (failures.Count > 0)

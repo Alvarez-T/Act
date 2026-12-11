@@ -20,7 +20,10 @@ namespace YFex.Hierarchies;
 [JsonPolymorphic(InferClosedTypePolymorphism = true)]
 public closed record TreeChange<TKey>(TKey Node) where TKey : struct, IEquatable<TKey>
 {
-    /// <summary>A node was added under <paramref name="Parent"/> (null: top level) at <paramref name="Position"/> among its siblings.</summary>
+    /// <summary>
+    /// A node was added under <paramref name="Parent"/> (null: top level) at <paramref name="Position"/> among its siblings; −1 when the
+    /// writer did not place it (after the last sibling, or where the tree's own order puts it).
+    /// </summary>
     public sealed record Added(TKey Node, TKey? Parent, int Position) : TreeChange<TKey>(Node);
 
     /// <summary>A node's row changed; its place in the tree did not.</summary>
@@ -29,6 +32,10 @@ public closed record TreeChange<TKey>(TKey Node) where TKey : struct, IEquatable
     /// <summary>A node was removed from under <paramref name="Parent"/> (null: top level).</summary>
     public sealed record Removed(TKey Node, TKey? Parent) : TreeChange<TKey>(Node);
 
-    /// <summary>A node and its subtree moved; every path that started with <paramref name="OldPath"/> now starts with <paramref name="NewPath"/>.</summary>
-    public sealed record Moved(TKey Node, TKey? OldParent, TKey? NewParent, string OldPath, string NewPath) : TreeChange<TKey>(Node);
+    /// <summary>
+    /// A node and its subtree moved; every path that started with <paramref name="OldPath"/> now starts with <paramref name="NewPath"/>.
+    /// <paramref name="NewPosition"/> is its place among <paramref name="NewParent"/>'s children (⚑HR60), −1 as for
+    /// <see cref="Added.Position"/>.
+    /// </summary>
+    public sealed record Moved(TKey Node, TKey? OldParent, TKey? NewParent, string OldPath, string NewPath, int NewPosition = -1) : TreeChange<TKey>(Node);
 }

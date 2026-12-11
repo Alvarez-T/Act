@@ -58,6 +58,58 @@ public sealed class TreeSourceTests
     }
 
     [Fact]
+    public async Task A_page_starts_at_a_child_and_reads_back_to_the_first()
+    {
+        var source = Source(Sample());
+        var around = await source.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, StartAt: 16), default);
+        around.Items.Select(i => i.Node.Key).Should().Equal(16, 17, 18);
+        around.TotalCount.Should().Be(10);
+        around.Next.Should().NotBeNull();
+        around.Previous.Should().NotBeNull();
+
+        var walked = new List<long>();
+        var before = around.Previous;
+        while (before is not null)
+        {
+            var page = await source.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 4, Before: before), default);
+            walked.InsertRange(0, page.Items.Select(i => i.Node.Key));
+            before = page.Previous;
+        }
+        walked.Should().Equal(10, 11, 12, 13, 14, 15);
+
+        (await source.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, StartAt: 10), default)).Previous.Should().BeNull();
+        (await source.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3), default)).Previous.Should().BeNull();
+        (await source.ChildrenAsync(Request(1, 3, around.Next), default)).Previous.Should().NotBeNull();
+        (await source.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, StartAt: 21), default))
+            .Items.Select(i => i.Node.Key).Should().Equal(10, 11, 12);            // not a child of 1: the first page
+    }
+
+    [Fact]
+    public async Task Reading_back_skips_rows_the_view_hides()
+    {
+        var source = Source(Sample());
+        var odd = ViewSpec.Default with { Search = "odd" };
+        var around = await source.ChildrenAsync(new TreeRequest<long>(1, odd, 2, StartAt: 17), default);
+        around.Items.Select(i => i.Node.Key).Should().Equal(17, 19);
+        var above = await source.ChildrenAsync(new TreeRequest<long>(1, odd, 2, Before: around.Previous), default);
+        above.Items.Select(i => i.Node.Key).Should().Equal(13, 15);
+        var top = await source.ChildrenAsync(new TreeRequest<long>(1, odd, 2, Before: above.Previous), default);
+        top.Items.Select(i => i.Node.Key).Should().Equal(11);
+        top.Previous.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Requests_with_two_starting_points_are_refused()
+    {
+        var source = Source(Sample());
+        var page = await source.ChildrenAsync(Request(1, 3), default);
+        var both = () => source.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, page.Next, StartAt: 12), default).AsTask();
+        await both.Should().ThrowAsync<ArgumentException>();
+        var deep = () => source.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, MaxDepth: 2, Before: page.Next), default).AsTask();
+        await deep.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
     public async Task A_cursor_stays_in_place_when_siblings_are_added_above()
     {
         var index = Sample();
@@ -152,6 +204,22 @@ public sealed class TreeSourceTests
         await Load();
         inner.Requests.Should().BeEquivalentTo(["children top", "children 1", "children 2", "children 20", "path 21"]);
         inner.Requests.Should().NotContain("children 10");
+    }
+
+    [Fact]
+    public async Task The_cache_keeps_pages_started_at_a_child_apart()
+    {
+        var inner = new Counting(Source(Sample()));
+        var cache = new TreePageCache<long, string>(inner, TimeProvider.System);
+        var first = await cache.ChildrenAsync(Request(1, 3), default);
+        var around = await cache.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, StartAt: 16), default);
+        var above = await cache.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, Before: around.Previous), default);
+        inner.Calls.Should().Be(3);
+        around.Items[0].Node.Key.Should().Be(16);
+        above.Items.Select(i => i.Node.Key).Should().Equal(13, 14, 15);
+        first.Items[0].Node.Key.Should().Be(10);
+        await cache.ChildrenAsync(new TreeRequest<long>(1, ViewSpec.Default, 3, StartAt: 16), default);
+        inner.Calls.Should().Be(3);
     }
 
     [Fact]

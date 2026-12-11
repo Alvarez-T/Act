@@ -67,7 +67,8 @@ public sealed class TreePageCache<TKey, TRow> : ITreeSource<TKey, TRow>, ITreeCh
     public async ValueTask<TreePage<TKey, TRow>> ChildrenAsync(TreeRequest<TKey> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var key = new EntryKey(EntryKind.Children, _scope?.Invoke(), Parent(request.Parent), ViewText(request.View), request.After, request.Limit, request.MaxDepth);
+        var key = new EntryKey(EntryKind.Children, _scope?.Invoke(), Parent(request.Parent), ViewText(request.View), request.After, request.Limit, request.MaxDepth,
+            request.Before, Parent(request.StartAt));
         if (TryGet(key, out var cached)) return (TreePage<TKey, TRow>)cached;
         var page = await _inner.ChildrenAsync(request, cancellationToken).ConfigureAwait(false);
         Store(key, page, page.Items);
@@ -76,7 +77,7 @@ public sealed class TreePageCache<TKey, TRow> : ITreeSource<TKey, TRow>, ITreeCh
 
     public async ValueTask<IReadOnlyList<TreeItem<TKey, TRow>>> PathToAsync(TKey node, CancellationToken cancellationToken)
     {
-        var key = new EntryKey(EntryKind.PathTo, _scope?.Invoke(), Parent(node), "", null, 0, 0);
+        var key = new EntryKey(EntryKind.PathTo, _scope?.Invoke(), Parent(node), "", null, 0, 0, null, default);
         if (TryGet(key, out var cached)) return (IReadOnlyList<TreeItem<TKey, TRow>>)cached;
         var path = await _inner.PathToAsync(node, cancellationToken).ConfigureAwait(false);
         Store(key, path, path);
@@ -86,7 +87,7 @@ public sealed class TreePageCache<TKey, TRow> : ITreeSource<TKey, TRow>, ITreeCh
     public async ValueTask<TreePage<TKey, TRow>> SearchAsync(TreeRequest<TKey> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var key = new EntryKey(EntryKind.Search, _scope?.Invoke(), Parent(request.Parent), ViewText(request.View), request.After, request.Limit, 0);
+        var key = new EntryKey(EntryKind.Search, _scope?.Invoke(), Parent(request.Parent), ViewText(request.View), request.After, request.Limit, 0, null, default);
         if (TryGet(key, out var cached)) return (TreePage<TKey, TRow>)cached;
         var page = await _inner.SearchAsync(request, cancellationToken).ConfigureAwait(false);
         Store(key, page, page.Items);
@@ -243,7 +244,8 @@ public sealed class TreePageCache<TKey, TRow> : ITreeSource<TKey, TRow>, ITreeCh
     /// <summary>A parent, or the top level, as a dictionary key (a null <c>TKey?</c> cannot be one).</summary>
     private readonly record struct ParentKey(bool IsTop, TKey Key);
 
-    private readonly record struct EntryKey(EntryKind Kind, string? Scope, ParentKey Parent, string View, string? After, int Limit, int MaxDepth);
+    private readonly record struct EntryKey(EntryKind Kind, string? Scope, ParentKey Parent, string View, string? After, int Limit, int MaxDepth,
+        string? Before, ParentKey StartAt);
 
     private sealed record Entry(object Value, HashSet<TKey> Keys, DateTimeOffset Expires)
     {

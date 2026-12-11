@@ -42,17 +42,24 @@ public sealed class HierarchyIndexTreeSource<TKey, TRow> : ITreeSource<TKey, TRo
     public ValueTask<TreePage<TKey, TRow>> ChildrenAsync(TreeRequest<TKey> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Limit);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.MaxDepth);
+        request.EnsureValid();
         var filtered = IsFiltered(request.View);
         if (request.Parent is { } parent && !_index.Contains(parent))
             return new(new TreePage<TKey, TRow>([], null, 0));
 
+        int? total = filtered ? CountMatching(request.Parent, request.View) : _index.ChildCount(request.Parent);
+        if (request.Before is { } before) return new(Backward(request, before, filtered, total));
+
         var items = new List<TreeItem<TKey, TRow>>();
         Dictionary<TKey, string>? nextOf = null;
-        var next = AddLevel(items, request.Parent, request.After, request, filtered, 1, ref nextOf);
-        int? total = filtered ? CountMatching(request.Parent, request.View) : _index.ChildCount(request.Parent);
-        return new(new TreePage<TKey, TRow>(items, next, total, nextOf));
+        var start = request.After is { } after ? StartAfter(request.Parent, after)
+            : request.StartAt is { } at && PositionOf(request.Parent, at) is var position and >= 0 ? position
+            : 0;
+        var next = AddLevel(items, request.Parent, start, request, filtered, 1, ref nextOf);
+        var previous = items.Count > 0 && AnyBefore(request.Parent, start, request.View, filtered)
+            ? Cursor(start, items[0].Node.Key)
+            : null;
+        return new(new TreePage<TKey, TRow>(items, next, total, nextOf, previous));
     }
 
     public ValueTask<IReadOnlyList<TreeItem<TKey, TRow>>> PathToAsync(TKey node, CancellationToken cancellationToken)
@@ -107,32 +114,12 @@ public sealed class HierarchyIndexTreeSource<TKey, TRow> : ITreeSource<TKey, TRo
     }
 
     /// <summary>
-    /// Adds one level of <paramref name="parent"/>'s children after <paramref name="after"/>, and below each the deeper levels up
-    /// to the request's depth; returns the cursor of the level when it was cut at the limit.
+    /// Adds one level of <paramref name="parent"/>'s children from sibling position <paramref name="start"/>, and below each the
+    /// deeper levels up to the request's depth; returns the cursor of the level when it was cut at the limit.
     /// </summary>
-    private string? AddLevel(List<TreeItem<TKey, TRow>> items, TKey? parent, string? after, TreeRequest<TKey> request, bool filtered,
+    private string? AddLevel(List<TreeItem<TKey, TRow>> items, TKey? parent, int start, TreeRequest<TKey> request, bool filtered,
         int level, ref Dictionary<TKey, string>? nextOf)
     {
-        var position = -1;
-        TKey? afterKey = null;
-        if (after is not null) (position, afterKey) = ParseCursor(after);
-
-        // Find where the cursor's row stands now; it may have moved since the page was read: then continue from its old position.
-        var start = position + 1;
-        if (afterKey is { } known)
-        {
-            var at = 0;
-            foreach (var key in _index.ChildrenOf(parent))
-            {
-                if (key.Equals(known))
-                {
-                    start = at + 1;
-                    break;
-                }
-                at++;
-            }
-        }
-
         var taken = 0;
         var index = 0;
         TKey last = default;
@@ -146,11 +133,55 @@ public sealed class HierarchyIndexTreeSource<TKey, TRow> : ITreeSource<TKey, TRo
             taken++;
             if (level < request.MaxDepth && _index.ChildCount(key) > 0)
             {
-                var deeper = AddLevel(items, key, null, request, filtered, level + 1, ref nextOf);
+                var deeper = AddLevel(items, key, 0, request, filtered, level + 1, ref nextOf);
                 if (deeper is not null) (nextOf ??= [])[key] = deeper;
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// The rows just before the cursor's row, at most the limit, in sibling order (⚑HR63); <see cref="TreePage{TKey, TRow}.Previous"/>
+    /// when more come before them, <see cref="TreePage{TKey, TRow}.Next"/> the cursor of the last one.
+    /// </summary>
+    private TreePage<TKey, TRow> Backward(TreeRequest<TKey> request, string before, bool filtered, int? total)
+    {
+        var end = StartAfter(request.Parent, before) - 1;          // the cursor's row: the page ends just before it
+        var children = new List<TKey>();
+        foreach (var key in _index.ChildrenOf(request.Parent)) children.Add(key);
+        var picked = new List<int>();
+        for (var i = Math.Min(end, children.Count) - 1; i >= 0 && picked.Count <= request.Limit; i--)
+            if (!filtered || _matches!(_row(children[i]), request.View)) picked.Add(i);
+
+        var more = picked.Count > request.Limit;
+        if (more) picked.RemoveAt(picked.Count - 1);
+        picked.Reverse();
+        var items = new List<TreeItem<TKey, TRow>>(picked.Count);
+        foreach (var i in picked) items.Add(Item(children[i]));
+        if (items.Count == 0) return new TreePage<TKey, TRow>(items, null, total);
+        return new TreePage<TKey, TRow>(items, Cursor(picked[^1], children[picked[^1]]), total, null,
+            more ? Cursor(picked[0], children[picked[0]]) : null);
+    }
+
+    /// <summary>The sibling position right after the cursor's row; its old position + 1 when the row moved away since.</summary>
+    private int StartAfter(TKey? parent, string cursor)
+    {
+        var (position, key) = ParseCursor(cursor);
+        return PositionOf(parent, key) is var now and >= 0 ? now + 1 : position + 1;
+    }
+
+    /// <summary>True when a child before sibling position <paramref name="start"/> passes the view.</summary>
+    private bool AnyBefore(TKey? parent, int start, ViewSpec view, bool filtered)
+    {
+        if (start == 0) return false;
+        if (!filtered) return true;
+        var index = 0;
+        foreach (var key in _index.ChildrenOf(parent))
+        {
+            if (index++ >= start) break;
+            if (_matches!(_row(key), view)) return true;
+        }
+        return false;
     }
 
     private bool IsFiltered(ViewSpec view)
