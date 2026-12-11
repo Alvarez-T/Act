@@ -1,5 +1,28 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Log
 
+## 2026-12-10 · HR-P3 · committed
+
+- Built: HR-P3 code committed in YFex.Data 7fab31e; design, decisions and log in YFex (this entry's commit)
+- Commits: YFex.Data 7fab31e
+
+## 2026-12-10 · docs · decided
+
+- Decisions: user decided ⚑HR54, ⚑HR55, ⚑HR57
+
+## 2026-12-10 · HR-P3 · built
+
+- Built: YFex.Data: RecursiveCte record and IQueryDialect.BuildRecursiveCte (default body: the standard WITH RECURSIVE), SqlDialect virtual + StartRecursiveCte, overrides for PostgreSQL (CYCLE … USING), Oracle (CYCLE … TO 'Y'), SQL Server (no RECURSIVE, OPTION (MAXRECURSION n+1)); YFex.Data.Hierarchies: HierarchyTable answers Descendants, Subtree, Ancestors, Level (also without a depth column), Below, moves (cycle and depth checks, depth column rewritten by key lists) and subtree removal for tables without a path, through the closure when present or the recursive CTE (HierarchyTable.Adjacency.cs); closure table kept by insert, add, move, remove and checked and repaired by VerifyAsync (HierarchyTable.Closure.cs); generator: [Hierarchy(Closure = true)] emits Tree.ClosureSchema (<table>_closure, pk, descendant index, two foreign keys) and passes it to Tree.For; tests AdjacencyTests, RecursiveCteTests, rows HrNodeRow, HrUnitRow, HrLinkRow; AOT smoke tree section without a path; design 02 §6, §7 rewritten to the built shape; all uncommitted, in the worktree .claude/worktrees/hr-p3/YFex.Data (detached at a36f211)
+- Decisions: user OK 2026-12-10 for the build details: BuildRecursiveCte(RecursiveCte cte, string body) returning the whole statement, RecursiveCte(Name, Columns, Anchor, Step, KeyColumn, DepthColumn, MaxDepth = 32, StepCondition) with the dialect writing the guard name.depth < MaxDepth; a default interface body so outside implementations keep compiling; the body is a SELECT, rows of a cycle may repeat and are read through IN; adjacency rows depth-first in sibling order sorted in memory; moves check cycles upward from the new parent and the subtree's height, depth rewritten by key lists of at most 1 000; subtree removal by levels, deepest first; closure names pk_/ix_/fk_<table>_closure…, writes keep it, path tables keep using the path, Verify compares pairs and repair rewrites a node's; user decided ⚑HR51, ⚑HR52 and changed ⚑HR53 (nest where allowed, expand on SQL Server); SQL Server's no-nesting is read from the dialect's ProviderId as TextHierarchyPathStorage does (no new public member)
+- Deviations: work moved to a worktree: the shared YFex.Data checkout did not compile while another session changed IFilterDialect and the engine dialects (same files as BuildRecursiveCte); my edits were taken back out of the shared checkout
+- Gotchas: Oracle accepts the recursive WITH nested in an IN subquery; SQL Server needs matching anchor and step column types (both int levels); Oracle caps IN lists at 1 000 expressions, hence the key-list size
+- Tests: YFex.Data.Hierarchies.Tests 70/70 (16 new engine tests on SQLite, PostgreSQL 17.12, SQL Server 2022 CU27-GDR, Oracle 23.26.4 Free; 4 new unit tests); YFex.Data.Tests 471/471 on the same engines; data.slnx Release 0 errors, no CS or IL warning; AOT smoke win-x64: only the documented ODP.NET warnings, 26 checks ok including the tree without a path
+- Not verified: the recursive CTE's and the closure's cost on the 1 000 000-node tree (01 §2 estimates); row security inside the recursive CTE on SQL Server and Oracle spellings (WITH without RECURSIVE); a closure on a code-as-key table; linux-x64
+- Next: user review of HR-P3; then HR-P4 build details and ⚑HR54–HR58
+
+## 2026-12-10 · docs · decided
+
+- Decisions: user decided ⚑HR51, ⚑HR52; changed ⚑HR53 (nest the CTE in the caller's IN subquery where the engine allows it (PostgreSQL…)
+
 ## 2026-12-10 · HR-P2 · pushed
 
 - Built: HR-P2 code YFex.Data 8cc13e2 (with FL-P3 step 5 1702c13) and core + docs YFex 78ae44d pushed to origin/main

@@ -186,24 +186,38 @@ fills paths afterwards with one `Verify(repair: true)`. Triggers are not used (�
 
 ## 6. Recursive CTE per dialect (⚑HR14)
 
-For adjacency-only tables and the verifier. `IQueryDialect` gains `BuildRecursiveCte(name, columns, anchor, step)`:
+For adjacency-only tables (⚑HR52: `VerifyAsync` stays in memory). `IQueryDialect.BuildRecursiveCte(RecursiveCte cte, string body)`
+returns the whole statement; `RecursiveCte(Name, Columns, Anchor, Step, KeyColumn, DepthColumn, MaxDepth = 32, StepCondition)`
+names the parts, and the dialect writes the guard `name.depth < MaxDepth` as the step's `WHERE`, so a cycle in the data ends.
+The interface's default body is the standard form, so an implementation outside `SqlDialect` keeps compiling.
 
 | Engine | Spelling |
 |---|---|
-| PostgreSQL, SQLite | `WITH RECURSIVE t(id, depth) AS (anchor UNION ALL step) …`; PostgreSQL 14+ `CYCLE id SET is_cycle USING route` |
-| SQL Server | `WITH t(id, depth) AS (…)` (no `RECURSIVE`), `OPTION (MAXRECURSION n)` at the end of the outer statement |
-| Oracle | `WITH t(id, depth) AS (…)` (column list required), `CYCLE id SET is_cycle TO 'Y' DEFAULT 'N'` |
+| SQLite | `WITH RECURSIVE t(id, depth) AS (anchor UNION ALL step WHERE … t.depth < 32) body`; the guard only |
+| PostgreSQL | the same, then `CYCLE id SET t_cycle USING t_route` (14+) |
+| SQL Server | `WITH t(id, depth) AS (…) body OPTION (MAXRECURSION 33)` (no `RECURSIVE`, no cycle clause) |
+| Oracle | `WITH t(id, depth) AS (…) CYCLE id SET t_cycle TO 'Y' DEFAULT 'N' body` (column list required) |
 
-Every generated recursion carries `depth < @maxDepth` in the step (default 32, `HierarchyPath`'s limit) so a corrupt
-cycle ends. YFex.Data's row-security rewriter already walks `WITH RECURSIVE` bodies (`RowSecurityRewriter.cs:133`), so
-row security keeps applying inside the recursion.
+The body is a `SELECT`: Oracle allows no `WITH` before `UPDATE` or `DELETE`, and SQL Server's statement ends with its
+option. Rows of a cycle may come more than once (until the guard on SQLite and SQL Server, once more flagged on PostgreSQL
+and Oracle), so `HierarchyTable` always reads the expression through `key IN (…)` and returns rows depth-first in sibling
+order, sorted in memory. Without a path, a move reads the subtree's keys once (cycle check upward from the new parent,
+height for the depth limit) and rewrites a depth column by key lists of at most 1 000 (Oracle's `IN` limit); a subtree
+delete removes the rows level by level, the deepest first. `BelowAsync` nests the statement in the caller's `IN` on
+PostgreSQL, SQLite and Oracle; SQL Server allows no `WITH` in a subquery, so there the subtree's keys are read first and
+listed (⚑HR53). YFex.Data's row-security rewriter already walks `WITH RECURSIVE` bodies (`RowSecurityRewriter.cs:133`).
 
-## 7. Closure table (⚑HR9)
+## 7. Closure table (⚑HR9, ⚑HR51)
 
-`category_closure(ancestor_id, descendant_id, depth)`, one row per pair including `(n, n, 0)`. Maintained by the same
-write methods: insert adds `depth(n)+1` rows; a move deletes the pairs that link the subtree to its old ancestors and
-inserts the cross product with the new ones (two statements). Offered for DAGs (several parents: the parent column becomes
-a link table) and for SQL that joins every ancestor; never the default.
+`[Hierarchy(Closure = true)]` adds `Tree.ClosureSchema`: `<table>_closure(ancestor, descendant, depth)`, one row per pair
+including `(n, n, 0)`, primary key `pk_<table>_closure (ancestor, depth, descendant)`, index
+`ix_<table>_closure_descendant (descendant, depth)`, foreign keys `fk_<table>_closure_ancestor` and `_descendant` to the
+key; the app installs it with the table. The same writes keep it: insert adds the parent's pairs one level deeper and
+`(n, n, 0)` (one `INSERT … SELECT`); a move deletes the pairs that link the subtree to its old ancestors and inserts the
+cross product with the new ones (two statements); a removal deletes the pairs first. A table without a path answers every
+question through it, `Below` included as a semi-join on every engine; a table with a path keeps using the path. `Verify`
+compares each row's pairs with its chain of ancestors and repair rewrites them. Single parent only: a DAG link table and its
+writes wait until an app needs one (⚑HR51); never the default.
 
 ## 8. Native types (⚑HR10)
 
