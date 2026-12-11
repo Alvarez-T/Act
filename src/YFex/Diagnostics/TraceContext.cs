@@ -64,7 +64,7 @@ public readonly record struct TraceContext(TraceId TraceId, OperationId Operatio
         if (!Hex.TryRead(text.Slice(53, 2), true, out ulong flags)) return false;
         if ((high | low) == 0 || span == 0) return false;
 
-        context = new TraceContext(new TraceId(high, low), default, new OperationId(span), (TraceFlags)((byte)flags & (byte)TraceFlags.Sampled));
+        context = new TraceContext(new TraceId(high, low), default, OperationId.From(span), (TraceFlags)((byte)flags & (byte)TraceFlags.Sampled));
         return true;
     }
 

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace YFex.Diagnostics;
 
@@ -123,19 +124,21 @@ public readonly struct TraceId : IEquatable<TraceId>, ISpanFormattable
 /// <summary>
 /// 8-byte W3C span id: one operation inside a trace. <c>default</c> is the empty (invalid) id, which also means
 /// "no parent" in <see cref="TraceContext.ParentOperationId"/>.
+/// <para>
+/// A primitive value (⚑VO17): <see cref="IPrimitiveValue{TSelf, T}.Value"/> is the 8 bytes as a big-endian number, <c>From(ulong)</c>
+/// wraps any number (0 is the empty id). <see cref="PrimitiveFormatAttribute"/> without options makes the 16 lower-case hex
+/// characters its JSON string; parse reads them in either case, and all zeros as the empty id (<see cref="TryParseHex"/> refuses them).
+/// </para>
 /// </summary>
-public readonly struct OperationId : IEquatable<OperationId>, ISpanFormattable
+[PrimitiveFormat]
+[JsonConverter(typeof(PrimitiveValueJsonConverter<OperationId, ulong>))]
+public readonly partial struct OperationId : IPrimitiveValue<OperationId, ulong>, IValueObject
 {
     /// <summary>Number of hex characters of the text form.</summary>
     public const int HexLength = 16;
 
-    public OperationId(ulong value) => Value = value;
-
-    /// <summary>The 8 bytes as a big-endian number.</summary>
-    public ulong Value { get; }
-
-    /// <summary>True for the all-zero id.</summary>
-    public bool IsEmpty => Value == 0;
+    /// <summary>Logs the 16 hex characters, as before the move (⚑VO17).</summary>
+    static void ILogValue<OperationId>.Write(in OperationId value, ref LogWriter writer, ushort field) => writer.WriteSpanFormattable(field, in value);
 
     /// <summary>A new random, non-empty id from a per-thread generator.</summary>
     public static OperationId NewRandom()
@@ -182,13 +185,10 @@ public readonly struct OperationId : IEquatable<OperationId>, ISpanFormattable
         return FromBytes(bytes);
     }
 
-    public bool Equals(OperationId other) => Value == other.Value;
-    public override bool Equals(object? obj) => obj is OperationId other && Equals(other);
-    public override int GetHashCode() => Value.GetHashCode();
-    public static bool operator ==(OperationId left, OperationId right) => left.Value == right.Value;
-    public static bool operator !=(OperationId left, OperationId right) => left.Value != right.Value;
+    // Equality, From(ulong), Parse and the other TryParse overloads are generated.
 
-    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+    /// <summary>Writes the 16 lower-case hex characters, also for the empty id; <paramref name="format"/> is not used.</summary>
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
     {
         charsWritten = FormatHex(destination);
         return charsWritten != 0;
@@ -198,6 +198,15 @@ public readonly struct OperationId : IEquatable<OperationId>, ISpanFormattable
 
     /// <summary>Allocates; for tests and diagnostics.</summary>
     public override string ToString() => string.Create(HexLength, this, static (span, id) => id.FormatHex(span));
+
+    /// <summary>Reads exactly 16 hex characters (either case); all zeros is the empty id.</summary>
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out OperationId result)
+    {
+        result = default;
+        if (s.Length != HexLength || !Hex.TryRead(s, false, out ulong value)) return false;
+        result = new OperationId(value);
+        return true;
+    }
 }
 
 /// <summary>Lower-case hex helpers for ids (W3C requires lower case on the wire).</summary>

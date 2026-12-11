@@ -98,6 +98,16 @@ Check(Ticket.Parse("#ab") == Ticket.Parse("#ab".AsSpan()) && Ticket.Parse("#ab")
     && !Ticket.TryParse("ab", out _) && System.Text.Json.JsonSerializer.Deserialize("\"#ab\"", SmokeJson.Default.Ticket).Value == "AB",
     "string text over a hand-written span parse (VO27)");
 
+// ⚑VO17 sweep: core single-value types moved onto the marker, through a source-generated JSON context and the marker's From.
+var core = new CoreEnvelope(YFex.Networking.MacAddress.From(0x001A_2B3C_4D5EUL), OperationId.From(0x11AB), Currency.USD, Quantity.From(2.5m),
+    BundleKind.From("rules.data"), Length.FromMetres(1.5m), Temperature.From(300m), default);
+string coreJson = System.Text.Json.JsonSerializer.Serialize(core, SmokeJson.Default.CoreEnvelope);
+Check(coreJson == "{\"Mac\":\"00:1A:2B:3C:4D:5E\",\"Operation\":\"00000000000011ab\",\"Currency\":\"USD\",\"Quantity\":2.5,"
+    + "\"Kind\":\"rules.data\",\"Length\":1.5,\"Temperature\":300,\"Brl\":\"BRL\"}", "core JSON wrote " + coreJson);
+Check(System.Text.Json.JsonSerializer.Deserialize(coreJson, SmokeJson.Default.CoreEnvelope) == core, "core JSON read back");
+Check(Generic.ReadBack<Currency, string>("usd") == "USD" && Generic.ReadBack<YFex.Networking.MacAddress, ulong>(5UL) == 5UL
+    && Generic.ReadBack<BundleKind, string>("k") == "k", "core types through the marker");
+
 if (failures.Count == 0)
 {
     Console.WriteLine("ok");
@@ -205,11 +215,15 @@ namespace YFex.Values.AotSmoke
         public override DateTimeOffset GetUtcNow() => now;
     }
 
+    internal sealed record CoreEnvelope(YFex.Networking.MacAddress Mac, OperationId Operation, Currency Currency, Quantity Quantity, BundleKind Kind,
+        Length Length, Temperature Temperature, Currency Brl);
+
     internal sealed record Envelope(CustomerId Customer, Sku Sku, OrderId Order, Weight Weight, Day Day, Dictionary<CustomerId, int> Counts);
 
     [JsonSerializable(typeof(Envelope))]
     [JsonSerializable(typeof(DeviceEnvelope))]
     [JsonSerializable(typeof(Ticket))]
+    [JsonSerializable(typeof(CoreEnvelope))]
     internal sealed partial class SmokeJson : JsonSerializerContext;
 
     internal static class Generic

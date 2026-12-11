@@ -9,26 +9,33 @@ namespace YFex;
 /// <summary>Display and entry units for an absolute temperature.</summary>
 public enum TemperatureUnit : byte { Celsius, Fahrenheit, Kelvin }
 
-/// <summary>An absolute temperature stored in kelvins. Absolute temperatures intentionally have no addition operator.</summary>
+/// <summary>
+/// An absolute temperature stored in kelvins (<see cref="IPrimitiveValue{TSelf, T}.Value"/>, 6 decimal places). Absolute temperatures
+/// intentionally have no addition operator. <c>From(decimal)</c> takes kelvins; below absolute zero is refused.
+/// </summary>
 [TypeConverter(typeof(TemperatureTypeConverter))]
 [JsonConverter(typeof(TemperatureJsonConverter))]
-public readonly record struct Temperature : IComparable<Temperature>, IFormattable, IParsable<Temperature>, ISpanParsable<Temperature>
+public readonly partial struct Temperature : IPrimitiveValue<Temperature, decimal>, IComparable<Temperature>
 {
-    public decimal Kelvin { get; }
+    /// <summary>Rounds to 6 places, away from zero.</summary>
+    static decimal IPrimitiveValue<Temperature, decimal>.Normalize(decimal value) => Math.Round(value, 6, MidpointRounding.AwayFromZero);
 
-    private Temperature(decimal kelvin) => Kelvin = kelvin;
+    /// <summary>Absolute zero or above.</summary>
+    static bool IPrimitiveValue<Temperature, decimal>.IsValid(decimal value) => value >= 0m;
 
+    /// <summary>Logs the text of the Celsius format, as before the move (⚑VO17): <c>21.5°C</c>.</summary>
+    static void global::YFex.Diagnostics.ILogValue<Temperature>.Write(in Temperature value, ref global::YFex.Diagnostics.LogWriter writer, ushort field)
+        => writer.WriteSpanFormattable(field, in value);
+
+    /// <summary>The value in kelvins.</summary>
+    public decimal Kelvin => Value;
+
+    /// <exception cref="ArgumentOutOfRangeException">The value is below absolute zero.</exception>
     public static Temperature From(decimal value, TemperatureUnit unit)
     {
-        var kelvin = unit switch
-        {
-            TemperatureUnit.Celsius => value + 273.15m,
-            TemperatureUnit.Fahrenheit => (value + 459.67m) * 5m / 9m,
-            TemperatureUnit.Kelvin => value,
-            _ => throw new ArgumentOutOfRangeException(nameof(unit)),
-        };
+        var kelvin = ToKelvin(value, unit);
         if (kelvin < 0m) throw new ArgumentOutOfRangeException(nameof(value), "Below absolute zero.");
-        return new Temperature(Math.Round(kelvin, 6, MidpointRounding.AwayFromZero));
+        return From(kelvin);
     }
 
     public decimal To(TemperatureUnit unit) => unit switch
@@ -39,30 +46,50 @@ public readonly record struct Temperature : IComparable<Temperature>, IFormattab
         _ => throw new ArgumentOutOfRangeException(nameof(unit)),
     };
 
-    public int CompareTo(Temperature other) => Kelvin.CompareTo(other.Kelvin);
     public override string ToString() => ToString("C", CultureInfo.CurrentCulture);
 
     public string ToString(string? format, IFormatProvider? provider)
     {
         var unit = UnitFor(format);
-        var suffix = unit switch { TemperatureUnit.Fahrenheit => "°F", TemperatureUnit.Kelvin => " K", _ => "°C" };
-        return To(unit).ToString("0.##", provider) + suffix;
+        return To(unit).ToString("0.##", provider) + Suffix(unit);
     }
 
-    private static TemperatureUnit UnitFor(string? format) => format?.ToUpperInvariant() switch
+    /// <summary>The text of <see cref="ToString(string?, IFormatProvider?)"/> without allocating.</summary>
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
     {
-        "F" or "°F" => TemperatureUnit.Fahrenheit,
-        "K" => TemperatureUnit.Kelvin,
-        _ => TemperatureUnit.Celsius,
+        var unit = UnitFor(format);
+        string suffix = Suffix(unit);
+        if (To(unit).TryFormat(destination, out int number, "0.##", provider) && destination.Length >= number + suffix.Length)
+        {
+            suffix.CopyTo(destination[number..]);
+            charsWritten = number + suffix.Length;
+            return true;
+        }
+        charsWritten = 0;
+        return false;
+    }
+
+    private static string Suffix(TemperatureUnit unit) => unit switch { TemperatureUnit.Fahrenheit => "°F", TemperatureUnit.Kelvin => " K", _ => "°C" };
+
+    private static TemperatureUnit UnitFor(ReadOnlySpan<char> format)
+    {
+        if (format.Equals("F", StringComparison.OrdinalIgnoreCase) || format.Equals("°F", StringComparison.OrdinalIgnoreCase)) return TemperatureUnit.Fahrenheit;
+        if (format.Equals("K", StringComparison.OrdinalIgnoreCase)) return TemperatureUnit.Kelvin;
+        return TemperatureUnit.Celsius;
+    }
+
+    private static decimal ToKelvin(decimal value, TemperatureUnit unit) => unit switch
+    {
+        TemperatureUnit.Celsius => value + 273.15m,
+        TemperatureUnit.Fahrenheit => (value + 459.67m) * 5m / 9m,
+        TemperatureUnit.Kelvin => value,
+        _ => throw new ArgumentOutOfRangeException(nameof(unit)),
     };
 
-    public static Temperature Parse(string s, IFormatProvider? provider) => Parse(s.AsSpan(), provider);
-    public static Temperature Parse(ReadOnlySpan<char> s, IFormatProvider? provider) =>
-        TryParse(s, provider, out var result) ? result : throw new FormatException("Invalid temperature.");
+    // Parse(string), Parse(span) and the TryParse overloads without a provider or over a string are generated and call this one.
 
-    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Temperature result) =>
-        TryParse(s.AsSpan(), provider, out result);
-
+    /// <summary>Reads a number with an optional unit (<c>°C</c>, <c>C</c>, <c>°F</c>, <c>F</c>, <c>K</c>; Celsius without one) in
+    /// <paramref name="provider"/>, the current culture when null; below absolute zero is refused.</summary>
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Temperature result)
     {
         s = s.Trim();
@@ -75,15 +102,8 @@ public readonly record struct Temperature : IComparable<Temperature>, IFormattab
 
         result = default;
         if (!decimal.TryParse(s, NumberStyles.Number, provider ?? CultureInfo.CurrentCulture, out var value)) return false;
-        var kelvin = unit switch
-        {
-            TemperatureUnit.Celsius => value + 273.15m,
-            TemperatureUnit.Fahrenheit => (value + 459.67m) * 5m / 9m,
-            _ => value,
-        };
-        if (kelvin < 0m) return false;
-        result = new Temperature(Math.Round(kelvin, 6, MidpointRounding.AwayFromZero));
-        return true;
+        var kelvin = ToKelvin(value, unit);
+        return kelvin >= 0m && TryFrom(kelvin, out result);
     }
 }
 

@@ -44,7 +44,7 @@ public class RawValueTests
         RawValue.From(guid).TryGet(out Guid g).Should().BeTrue(); g.Should().Be(guid);
         RawValue.From("abc").TryGet(out string? s).Should().BeTrue(); s.Should().Be("abc");
         RawValue.From(new Money(1000m)).TryGet(out Money m).Should().BeTrue(); m.Should().Be(new Money(1000m));
-        RawValue.From(new Quantity(2.5m)).TryGet(out Quantity q).Should().BeTrue(); q.Value.Should().Be(2.5m);
+        RawValue.From(Quantity.From(2.5m)).TryGet(out Quantity q).Should().BeTrue(); q.Value.Should().Be(2.5m);
         RawValue.From(Mass.FromGrams(500m)).TryGet(out Mass ma).Should().BeTrue(); ma.Grams.Should().Be(500m);
         RawValue.From(Length.FromMetres(3m)).TryGet(out Length le).Should().BeTrue(); le.Metres.Should().Be(3m);
 

@@ -8,7 +8,7 @@ namespace YFex.Tests.Networking;
 
 public sealed class MacAddressTests
 {
-    private static readonly MacAddress Sample = new(0x001A_2B3C_4D5EUL);
+    private static readonly MacAddress Sample = MacAddress.From(0x001A_2B3C_4D5EUL);
 
     [Theory]
     [InlineData("00:1A:2B:3C:4D:5E")]
@@ -103,7 +103,9 @@ public sealed class MacAddressTests
     [Fact]
     public void Value_is_48_bits_with_ordering_and_equality()
     {
-        FluentActions.Invoking(() => new MacAddress(1UL << 48)).Should().Throw<ArgumentOutOfRangeException>();
+        FluentActions.Invoking(() => MacAddress.From(1UL << 48)).Should().Throw<ArgumentException>();
+        MacAddress.TryFrom(1UL << 48, out _).Should().BeFalse();
+        FluentActions.Invoking(() => (MacAddress)(1UL << 48)).Should().Throw<ArgumentException>();
         ((ulong)Sample).Should().Be(0x001A_2B3C_4D5EUL);
         ((MacAddress)0x001A_2B3C_4D5EUL).Should().Be(Sample);
         (Sample < MacAddress.Broadcast).Should().BeTrue();

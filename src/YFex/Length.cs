@@ -46,20 +46,16 @@ public enum LengthUnit
 /// </summary>
 [TypeConverter(typeof(LengthTypeConverter))]
 [JsonConverter(typeof(LengthJsonConverter))]
-public readonly record struct Length :
+public readonly partial struct Length :
+    IPrimitiveValue<Length, decimal>,
     IComparable<Length>,
     IComparable,
-    IFormattable,
-    IParsable<Length>,
     IAdditionOperators<Length, Length, Length>,
     ISubtractionOperators<Length, Length, Length>,
     IMultiplyOperators<Length, decimal, Length>,
     IDivisionOperators<Length, decimal, Length>,
-    IComparisonOperators<Length, Length, bool>,
     IMinMaxValue<Length>,
-    IAdditiveIdentity<Length, Length>,
-    IAmount<Length>,
-    global::YFex.Diagnostics.ILogValue<Length>
+    IAmount<Length>
 {
     /// <summary>Logs as its raw value: no boxing and no formatting on the caller (YFex.Diagnostics).</summary>
     static void global::YFex.Diagnostics.ILogValue<Length>.Write(in Length value, ref global::YFex.Diagnostics.LogWriter writer, ushort field)
@@ -67,6 +63,9 @@ public readonly record struct Length :
 
     /// <summary>Canonical scale (metres, 4 decimal places → 0.1&#160;mm resolution).</summary>
     public const int Scale = 4;
+
+    /// <summary>Rounds to <see cref="Scale"/> places, away from zero: every factory and operator goes through it.</summary>
+    static decimal IPrimitiveValue<Length, decimal>.Normalize(decimal value) => Math.Round(value, Scale, MidpointRounding.AwayFromZero);
 
     // metres per unit (exact by definition for imperial units).
     private const decimal MPerMillimetre = 0.001m;
@@ -78,26 +77,22 @@ public readonly record struct Length :
     private const decimal MPerYard = 0.9144m;
     private const decimal MPerMile = 1609.344m;
 
-    private readonly decimal _metres;
-    private Length(decimal metres, bool _) => _metres = metres; // raw, no rounding (for bounds)
-    private Length(decimal metres) => _metres = Math.Round(metres, Scale, MidpointRounding.AwayFromZero);
+    /// <summary>The canonical value in metres (<see cref="IPrimitiveValue{TSelf, T}.Value"/>).</summary>
+    public decimal Metres => Value;
 
-    /// <summary>The canonical value in metres.</summary>
-    public decimal Metres => _metres;
-
-    public bool IsZero => _metres == 0m;
-    public bool IsPositive => _metres > 0m;
-    public bool IsNegative => _metres < 0m;
-    public Length Abs() => new(Math.Abs(_metres));
+    public bool IsZero => Value == 0m;
+    public bool IsPositive => Value > 0m;
+    public bool IsNegative => Value < 0m;
+    public Length Abs() => From(Math.Abs(Value));
 
     // ── Unit-typed accessors ─────────────────────────────────────────────────
-    public decimal InMillimetres => _metres / MPerMillimetre;
-    public decimal InCentimetres => _metres / MPerCentimetre;
-    public decimal InKilometres => _metres / MPerKilometre;
-    public decimal InInches => _metres / MPerInch;
-    public decimal InFeet => _metres / MPerFoot;
-    public decimal InYards => _metres / MPerYard;
-    public decimal InMiles => _metres / MPerMile;
+    public decimal InMillimetres => Value / MPerMillimetre;
+    public decimal InCentimetres => Value / MPerCentimetre;
+    public decimal InKilometres => Value / MPerKilometre;
+    public decimal InInches => Value / MPerInch;
+    public decimal InFeet => Value / MPerFoot;
+    public decimal InYards => Value / MPerYard;
+    public decimal InMiles => Value / MPerMile;
 
     private static decimal MetresPer(LengthUnit unit) => unit switch
     {
@@ -113,63 +108,46 @@ public readonly record struct Length :
     };
 
     /// <summary>The value expressed in <paramref name="unit"/>.</summary>
-    public decimal To(LengthUnit unit) => _metres / MetresPer(unit);
+    public decimal To(LengthUnit unit) => Value / MetresPer(unit);
 
     // ── Factories ────────────────────────────────────────────────────────────
-    public static Length FromMetres(decimal value) => new(value);
-    public static Length Millimetres(decimal value) => new(value * MPerMillimetre);
-    public static Length Centimetres(decimal value) => new(value * MPerCentimetre);
-    public static Length Kilometres(decimal value) => new(value * MPerKilometre);
-    public static Length Inches(decimal value) => new(value * MPerInch);
-    public static Length Feet(decimal value) => new(value * MPerFoot);
-    public static Length Yards(decimal value) => new(value * MPerYard);
-    public static Length Miles(decimal value) => new(value * MPerMile);
+    public static Length FromMetres(decimal value) => From(value);
+    public static Length Millimetres(decimal value) => From(value * MPerMillimetre);
+    public static Length Centimetres(decimal value) => From(value * MPerCentimetre);
+    public static Length Kilometres(decimal value) => From(value * MPerKilometre);
+    public static Length Inches(decimal value) => From(value * MPerInch);
+    public static Length Feet(decimal value) => From(value * MPerFoot);
+    public static Length Yards(decimal value) => From(value * MPerYard);
+    public static Length Miles(decimal value) => From(value * MPerMile);
 
     /// <summary>Creates a length from a value in an arbitrary <paramref name="unit"/>.</summary>
-    public static Length From(decimal value, LengthUnit unit) => new(value * MetresPer(unit));
+    public static Length From(decimal value, LengthUnit unit) => From(value * MetresPer(unit));
 
     // ── Well-known values ────────────────────────────────────────────────────
     public static readonly Length Zero = default;
-    public static Length MinValue => new(decimal.MinValue, false);
-    public static Length MaxValue => new(decimal.MaxValue, false);
+    public static Length MinValue => new(decimal.MinValue);   // the generated constructor: raw, no rounding
+    public static Length MaxValue => new(decimal.MaxValue);
     static Length IMinMaxValue<Length>.MinValue => MinValue;
     static Length IMinMaxValue<Length>.MaxValue => MaxValue;
-    static Length IAdditiveIdentity<Length, Length>.AdditiveIdentity => Zero;
 
-    /// <summary>Raw type <c>"length"</c> (decimal storage, metres).</summary>
+    /// <summary>Raw type <c>"length"</c> (decimal storage, metres); <c>ToRaw</c> and <c>TryFromRaw</c> are generated.</summary>
     public static RawType RawType { get; } = RawType.Define<Length>("length", ValueKind.Decimal);
 
-    public RawValue ToRaw() => RawValue.Typed(RawType, _metres);
-
-    /// <summary>Reads Length (plain numbers are metres).</summary>
-    public static bool TryFromRaw(in RawValue raw, out Length value)
-    {
-        bool ok = raw.TryRead(RawType, out decimal d);
-        value = ok ? FromMetres(d) : default;
-        return ok;
-    }
-
     // ── Operators ────────────────────────────────────────────────────────────
-    public static Length operator +(Length a, Length b) => new(a._metres + b._metres);
-    public static Length operator -(Length a, Length b) => new(a._metres - b._metres);
-    public static Length operator -(Length a) => new(-a._metres);
-    public static Length operator *(Length a, decimal factor) => new(a._metres * factor);
-    public static Length operator *(decimal factor, Length a) => new(a._metres * factor);
-    public static Length operator /(Length a, decimal divisor) => new(a._metres / divisor);
+    public static Length operator +(Length a, Length b) => From(a.Value + b.Value);
+    public static Length operator -(Length a, Length b) => From(a.Value - b.Value);
+    public static Length operator -(Length a) => From(-a.Value);
+    public static Length operator *(Length a, decimal factor) => From(a.Value * factor);
+    public static Length operator *(decimal factor, Length a) => From(a.Value * factor);
+    public static Length operator /(Length a, decimal divisor) => From(a.Value / divisor);
     /// <summary>The dimensionless ratio between two lengths.</summary>
-    public static decimal operator /(Length a, Length b) => a._metres / b._metres;
-
-    public static bool operator <(Length a, Length b) => a._metres < b._metres;
-    public static bool operator >(Length a, Length b) => a._metres > b._metres;
-    public static bool operator <=(Length a, Length b) => a._metres <= b._metres;
-    public static bool operator >=(Length a, Length b) => a._metres >= b._metres;
+    public static decimal operator /(Length a, Length b) => a.Value / b.Value;
 
     /// <summary>Implicit from a metre <see cref="decimal"/> (canonical unit).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator Length(decimal metres) => new(metres);
-    public static explicit operator decimal(Length l) => l._metres;
+    public static implicit operator Length(decimal metres) => From(metres);
+    public static explicit operator decimal(Length l) => l.Value;
 
-    public int CompareTo(Length other) => _metres.CompareTo(other._metres);
     public int CompareTo(object? obj) => obj is Length l ? CompareTo(l) : 1;
 
     // ── Formatting ───────────────────────────────────────────────────────────
@@ -186,14 +164,32 @@ public readonly record struct Length :
     {
         provider ??= CultureInfo.CurrentCulture;
         if (string.IsNullOrEmpty(format))
-            return _metres.ToString("0.####", provider) + " m";
+            return Value.ToString("0.####", provider) + " m";
 
         var unit = ParseUnit(format);
         return To(unit).ToString("0.####", provider) + " " + Suffix(unit);
     }
 
+    /// <summary>The text of <see cref="ToString(string?, IFormatProvider?)"/> without allocating; the current culture when <paramref name="provider"/> is null.</summary>
+    /// <exception cref="FormatException"><paramref name="format"/> is not a unit token.</exception>
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
+    {
+        var unit = format.IsEmpty ? LengthUnit.Metre : ParseUnit(format);
+        string suffix = Suffix(unit);
+        if (To(unit).TryFormat(destination, out int number, "0.####", provider ?? CultureInfo.CurrentCulture)
+            && destination.Length >= number + 1 + suffix.Length)
+        {
+            destination[number] = ' ';
+            suffix.CopyTo(destination[(number + 1)..]);
+            charsWritten = number + 1 + suffix.Length;
+            return true;
+        }
+        charsWritten = 0;
+        return false;
+    }
+
     /// <summary>Invariant metres, trimmed — the wire form (e.g. "1.5").</summary>
-    public string ToXmlString() => _metres.ToString("0.####", CultureInfo.InvariantCulture);
+    public string ToXmlString() => Value.ToString("0.####", CultureInfo.InvariantCulture);
 
     private static string Suffix(LengthUnit unit) => unit switch
     {
@@ -224,19 +220,17 @@ public readonly record struct Length :
     // ── Parsing ──────────────────────────────────────────────────────────────
     // Accepts a bare number (metres) or "<number> <unit>", e.g. "1.5 m", "12in".
 
+    // Parse(string), Parse(span) and the TryParse overloads without a provider or over a string are generated and call this one.
+
     public static bool IsValid([NotNullWhen(true)] string? s) => TryParse(s, out _);
 
-    public static Length Parse(string s) => Parse(s, null);
-    public static Length Parse(string s, IFormatProvider? provider)
-        => TryParse(s, provider, out var l) ? l : throw new FormatException($"\"{s}\" is not a valid length.");
-
-    public static bool TryParse([NotNullWhen(true)] string? s, out Length result) => TryParse(s, null, out result);
-    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Length result)
+    /// <summary>Reads a bare number (metres) or a number and a unit token; the current culture when <paramref name="provider"/> is null, then the invariant one.</summary>
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Length result)
     {
         result = default;
-        if (string.IsNullOrWhiteSpace(s)) return false;
+        var span = s.Trim();
+        if (span.IsEmpty) return false;
 
-        var span = s.AsSpan().Trim();
         // Split the trailing unit letters (if any) from the leading number.
         int split = span.Length;
         while (split > 0 && (char.IsLetter(span[split - 1]) || span[split - 1] == ' ')) split--;
@@ -258,8 +252,6 @@ public readonly record struct Length :
         result = From(value, unit);
         return true;
     }
-
-    // record struct supplies value Equals/GetHashCode over _metres.
 }
 
 /// <summary>XAML/<see cref="TypeConverter"/> support for <see cref="Length"/> ↔ string.</summary>

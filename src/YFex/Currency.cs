@@ -1,15 +1,18 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace YFex;
 
 /// <summary>An ISO 4217 alphabetic currency code. The open set permits future codes without an enum release.</summary>
+/// <remarks>
+/// A primitive value written by hand (⚑VO17, ⚑VO22): <see langword="default"/> is BRL, not an empty value, so its
+/// <see cref="Value"/> is <c>"BRL"</c>, which the generator cannot express (generated string values read <c>""</c> at default).
+/// </remarks>
 [TypeConverter(typeof(CurrencyTypeConverter))]
-[JsonConverter(typeof(CurrencyJsonConverter))]
-public readonly record struct Currency : IParsable<Currency>, ISpanParsable<Currency>
+[JsonConverter(typeof(PrimitiveValueJsonConverter<Currency, string>))]
+public readonly record struct Currency : IPrimitiveValue<Currency, string>
 {
     private readonly string? _code;
 
@@ -17,6 +20,9 @@ public readonly record struct Currency : IParsable<Currency>, ISpanParsable<Curr
 
     /// <summary>The code; the default value represents BRL for existing fiscal callers.</summary>
     public string Code => _code ?? "BRL";
+
+    /// <summary>The code (<see cref="Code"/>): <c>"BRL"</c> for <see langword="default"/>.</summary>
+    public string Value => Code;
 
     public static Currency BRL => default;
     public static Currency USD => new("USD");
@@ -35,6 +41,22 @@ public readonly record struct Currency : IParsable<Currency>, ISpanParsable<Curr
     {
         "BRL" => "R$", "USD" => "$", "EUR" => "€", "GBP" => "£", "JPY" => "¥", _ => Code,
     };
+
+    /// <summary>Trimmed and upper-cased (ASCII letters).</summary>
+    static string IPrimitiveValue<Currency, string>.Normalize(string value) => value.Trim().ToUpperInvariant();
+
+    /// <summary>Three ASCII letters.</summary>
+    static bool IPrimitiveValue<Currency, string>.IsValid(string value) =>
+        value.Length == 3 && char.IsAsciiLetter(value[0]) && char.IsAsciiLetter(value[1]) && char.IsAsciiLetter(value[2]);
+
+    /// <summary>Reads a code through <see cref="TryParse(ReadOnlySpan{char}, IFormatProvider?, out Currency)"/>: trimmed, either case.</summary>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is not three ASCII letters.</exception>
+    public static Currency From(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return TryParse(value.AsSpan(), null, out var currency)
+            ? currency : throw new ArgumentException("The value is not a valid Currency.", nameof(value));
+    }
 
     public static Currency Parse(string s, IFormatProvider? provider = null) =>
         TryParse(s, provider, out var currency) ? currency : throw new FormatException("A currency code must contain three ASCII letters.");
@@ -56,12 +78,22 @@ public readonly record struct Currency : IParsable<Currency>, ISpanParsable<Curr
 
         Span<char> code = stackalloc char[3];
         for (var i = 0; i < 3; i++) code[i] = char.ToUpperInvariant(s[i]);
-        var normalized = new string(code);
-        result = normalized == "BRL" ? default : new Currency(normalized);
+        result = code.SequenceEqual("BRL") ? default : new Currency(new string(code));
         return true;
     }
 
     public override string ToString() => Code;
+
+    /// <summary>The code; <paramref name="format"/> and <paramref name="formatProvider"/> are not used.</summary>
+    public string ToString(string? format, IFormatProvider? formatProvider) => Code;
+
+    /// <summary>Writes the code without allocating.</summary>
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
+    {
+        string code = Code;
+        charsWritten = code.TryCopyTo(destination) ? code.Length : 0;
+        return charsWritten != 0;
+    }
 }
 
 public sealed class CurrencyTypeConverter : TypeConverter
@@ -78,19 +110,4 @@ public sealed class CurrencyTypeConverter : TypeConverter
     public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType) =>
         destinationType == typeof(string) && value is Currency currency
             ? currency.Code : base.ConvertTo(context, culture, value, destinationType);
-}
-
-public sealed class CurrencyJsonConverter : JsonConverter<Currency>
-{
-    public override Currency Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        reader.TokenType == JsonTokenType.String && Currency.TryParse(reader.GetString(), null, out var currency)
-            ? currency : throw new JsonException("Invalid currency code.");
-
-    public override void Write(Utf8JsonWriter writer, Currency value, JsonSerializerOptions options) => writer.WriteStringValue(value.Code);
-
-    public override Currency ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        Currency.Parse(reader.GetString() ?? string.Empty);
-
-    public override void WriteAsPropertyName(Utf8JsonWriter writer, Currency value, JsonSerializerOptions options) =>
-        writer.WritePropertyName(value.Code);
 }

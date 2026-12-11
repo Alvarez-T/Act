@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace YFex;
 
@@ -15,92 +16,68 @@ namespace YFex;
 /// q.ToXmlString();          // "3.5" (invariant, trimmed)
 /// </code>
 /// </summary>
-public readonly record struct Quantity :
+[JsonConverter(typeof(PrimitiveValueJsonConverter<Quantity, decimal>))]
+public readonly partial struct Quantity :
+    IPrimitiveValue<Quantity, decimal>,
     IComparable<Quantity>,
     IComparable,
-    IFormattable,
-    ISpanFormattable,
-    IParsable<Quantity>,
-    ISpanParsable<Quantity>,
     IAdditionOperators<Quantity, Quantity, Quantity>,
     ISubtractionOperators<Quantity, Quantity, Quantity>,
     IMultiplyOperators<Quantity, decimal, Quantity>,
-    IComparisonOperators<Quantity, Quantity, bool>,
     IMinMaxValue<Quantity>,
-    IAdditiveIdentity<Quantity, Quantity>,
-    IAmount<Quantity>,
-    global::YFex.Diagnostics.ILogValue<Quantity>
+    IAmount<Quantity>
 {
     /// <summary>Logs as its raw value: no boxing and no formatting on the caller (YFex.Diagnostics).</summary>
     static void global::YFex.Diagnostics.ILogValue<Quantity>.Write(in Quantity value, ref global::YFex.Diagnostics.LogWriter writer, ushort field)
         => writer.WriteRawValue(field, in value);
 
     public const int Scale = 4;
-    private readonly decimal _value;
-    private Quantity(decimal v, bool _) => _value = v;
-    public Quantity(decimal value) => _value = Math.Round(value, Scale, MidpointRounding.AwayFromZero);
 
-    public decimal Value => _value;
-    public bool IsZero => _value == 0m;
-    public bool IsPositive => _value > 0m;
+    /// <summary>Rounds to <see cref="Scale"/> places, away from zero: <c>From</c>, the operators and parse go through it.</summary>
+    static decimal IPrimitiveValue<Quantity, decimal>.Normalize(decimal value) => Math.Round(value, Scale, MidpointRounding.AwayFromZero);
+
+    public bool IsZero => Value == 0m;
+    public bool IsPositive => Value > 0m;
 
     public static readonly Quantity Zero = default;
-    public static Quantity MinValue => new(decimal.MinValue, false);
-    public static Quantity MaxValue => new(decimal.MaxValue, false);
+    public static Quantity MinValue => new(decimal.MinValue);   // the generated constructor: raw, no rounding
+    public static Quantity MaxValue => new(decimal.MaxValue);
     static Quantity IMinMaxValue<Quantity>.MinValue => MinValue;
     static Quantity IMinMaxValue<Quantity>.MaxValue => MaxValue;
-    static Quantity IAdditiveIdentity<Quantity, Quantity>.AdditiveIdentity => Zero;
 
-    /// <summary>Raw type <c>"quantity"</c> (decimal storage).</summary>
+    /// <summary>Raw type <c>"quantity"</c> (decimal storage); <c>ToRaw</c> and <c>TryFromRaw</c> are generated.</summary>
     public static RawType RawType { get; } = RawType.Define<Quantity>("quantity", ValueKind.Decimal, RawType.SpanFormatter<Quantity>());
 
-    public RawValue ToRaw() => RawValue.Typed(RawType, _value);
-
-    /// <summary>Reads Quantity, or a plain number.</summary>
-    public static bool TryFromRaw(in RawValue raw, out Quantity value)
-    {
-        bool ok = raw.TryRead(RawType, out decimal d);
-        value = ok ? new Quantity(d) : default;
-        return ok;
-    }
-
-    public static Quantity operator +(Quantity a, Quantity b) => new(a._value + b._value);
-    public static Quantity operator -(Quantity a, Quantity b) => new(a._value - b._value);
-    public static Quantity operator *(Quantity a, decimal factor) => new(a._value * factor);
-    public static bool operator <(Quantity a, Quantity b) => a._value < b._value;
-    public static bool operator >(Quantity a, Quantity b) => a._value > b._value;
-    public static bool operator <=(Quantity a, Quantity b) => a._value <= b._value;
-    public static bool operator >=(Quantity a, Quantity b) => a._value >= b._value;
+    public static Quantity operator +(Quantity a, Quantity b) => From(a.Value + b.Value);
+    public static Quantity operator -(Quantity a, Quantity b) => From(a.Value - b.Value);
+    public static Quantity operator *(Quantity a, decimal factor) => From(a.Value * factor);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator Quantity(decimal value) => new(value);
-    public static explicit operator decimal(Quantity q) => q._value;
+    public static implicit operator Quantity(decimal value) => From(value);
+    public static explicit operator decimal(Quantity q) => q.Value;
 
-    public int CompareTo(Quantity other) => _value.CompareTo(other._value);
     public int CompareTo(object? obj) => obj is Quantity q ? CompareTo(q) : 1;
 
     public override string ToString() => ToString(null, CultureInfo.CurrentCulture);
     public string ToString(string? format, IFormatProvider? provider)
-        => _value.ToString(format ?? "0.####", provider ?? CultureInfo.CurrentCulture);
+        => Value.ToString(format ?? "0.####", provider ?? CultureInfo.CurrentCulture);
     public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
-        => _value.TryFormat(destination, out charsWritten, format.IsEmpty ? "0.####" : format, provider);
+        => Value.TryFormat(destination, out charsWritten, format.IsEmpty ? "0.####" : format, provider);
 
     /// <summary>Invariant, trimmed to significant decimals — the DF-e wire form.</summary>
-    public string ToXmlString() => _value.ToString("0.####", CultureInfo.InvariantCulture);
+    public string ToXmlString() => Value.ToString("0.####", CultureInfo.InvariantCulture);
+
+    // Parse(string), Parse(span) and the TryParse overloads without a provider or over a string are generated and call this one.
 
     public static bool IsValid([NotNullWhen(true)] string? s) => TryParse(s, out _);
-    public static Quantity Parse(string s) => Parse(s.AsSpan(), null);
-    public static Quantity Parse(string s, IFormatProvider? provider) => Parse(s.AsSpan(), provider);
-    public static Quantity Parse(ReadOnlySpan<char> s, IFormatProvider? provider = null)
-        => TryParse(s, provider, out var q) ? q : throw new FormatException($"\"{s}\" is not a valid quantity.");
-    public static bool TryParse([NotNullWhen(true)] string? s, out Quantity result) => TryParse(s.AsSpan(), null, out result);
-    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Quantity result) => TryParse(s.AsSpan(), provider, out result);
+
+    /// <summary>Reads a number in <paramref name="provider"/> (the current culture when null), then in the invariant culture.</summary>
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Quantity result)
     {
         if (decimal.TryParse(s, NumberStyles.Number, provider ?? CultureInfo.CurrentCulture, out var d) ||
             decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out d))
         {
-            result = new Quantity(d);
+            result = From(d);
             return true;
         }
         result = default;

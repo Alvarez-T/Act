@@ -1,8 +1,5 @@
 using System.Buffers.Binary;
-using System.Diagnostics.CodeAnalysis;
 using System.Net.NetworkInformation;
-using System.Numerics;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using YFex.Privacy;
 
@@ -19,18 +16,19 @@ namespace YFex.Networking;
 /// Personal data (LGPD: a MAC can identify a person's device): masks and logs show only the vendor prefix, <c>00:1A:2B:**:**:**</c>.
 /// <see cref="IClassifiedData{TSelf}"/> is written by hand here because YFex core does not run the Privacy generator (⚑N16).
 /// </para>
+/// <para>
+/// A primitive value (⚑VO17): <see cref="IPrimitiveValue{TSelf, T}.Value"/> is the number, <c>From</c> refuses more than 48 bits;
+/// <see cref="PrimitiveFormatAttribute"/> without options makes the colon text its JSON (a string, also as a dictionary key).
+/// </para>
 /// </summary>
 [Sensitive(DataSensitivity.Personal, Category = "identification", Mask = MaskPattern)]
-[JsonConverter(typeof(MacAddressJsonConverter))]
-public readonly struct MacAddress :
-    IEquatable<MacAddress>,
+[PrimitiveFormat]
+[JsonConverter(typeof(PrimitiveValueJsonConverter<MacAddress, ulong>))]
+public readonly partial struct MacAddress :
+    IPrimitiveValue<MacAddress, ulong>,
     IComparable<MacAddress>,
-    ISpanFormattable,
     IUtf8SpanFormattable,
-    ISpanParsable<MacAddress>,
     IUtf8SpanParsable<MacAddress>,
-    IEqualityOperators<MacAddress, MacAddress, bool>,
-    IComparisonOperators<MacAddress, MacAddress, bool>,
     IClassifiedData<MacAddress>
 {
     /// <summary>Size of the address in bytes.</summary>
@@ -43,20 +41,8 @@ public readonly struct MacAddress :
     private const ulong AllBits = 0xFFFF_FFFF_FFFFUL;
     private const ulong MulticastBit = 1UL << 40;
     private const ulong LocallyAdministeredBit = 1UL << 41;
-    private const int MaxParseLength = 64;
-
-    private readonly ulong _value;
-
-    /// <summary>Creates from the low 48 bits of <paramref name="value"/>.</summary>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> uses more than 48 bits.</exception>
-    public MacAddress(ulong value)
-    {
-        if (value > AllBits) throw new ArgumentOutOfRangeException(nameof(value), value, "A MAC address has 48 bits.");
-        _value = value;
-    }
-
-    /// <summary>The address as a number (first byte in bits 47–40).</summary>
-    public ulong Value => _value;
+    /// <summary>The low 48 bits only (the first byte in bits 47–40): <c>From</c>, <c>TryFrom</c> and the explicit cast check it.</summary>
+    static bool IPrimitiveValue<MacAddress, ulong>.IsValid(ulong value) => value <= AllBits;
 
     /// <summary><c>FF:FF:FF:FF:FF:FF</c>.</summary>
     public static MacAddress Broadcast => new(AllBits);
@@ -121,22 +107,10 @@ public readonly struct MacAddress :
         return new PhysicalAddress(bytes);
     }
 
-    // ── equality and order ───────────────────────────────────────────────────────────────────────────────────────────────
-
-    public bool Equals(MacAddress other) => _value == other._value;
-    public override bool Equals([NotNullWhen(true)] object? obj) => obj is MacAddress other && Equals(other);
-    public override int GetHashCode() => _value.GetHashCode();
-    public int CompareTo(MacAddress other) => _value.CompareTo(other._value);
-
-    public static bool operator ==(MacAddress left, MacAddress right) => left._value == right._value;
-    public static bool operator !=(MacAddress left, MacAddress right) => left._value != right._value;
-    public static bool operator <(MacAddress left, MacAddress right) => left._value < right._value;
-    public static bool operator <=(MacAddress left, MacAddress right) => left._value <= right._value;
-    public static bool operator >(MacAddress left, MacAddress right) => left._value > right._value;
-    public static bool operator >=(MacAddress left, MacAddress right) => left._value >= right._value;
+    // ── casts (equality and order are generated) ─────────────────────────────────────────────────────────────────────────
 
     public static explicit operator ulong(MacAddress value) => value._value;
-    public static explicit operator MacAddress(ulong value) => new(value);
+    public static explicit operator MacAddress(ulong value) => From(value);
 
     // ── formatting ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -193,7 +167,10 @@ public readonly struct MacAddress :
 
     // ── parsing ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    public static bool TryParse(ReadOnlySpan<char> s, out MacAddress result)
+    // Parse, the UTF-8 parse and the TryParse overloads without a provider or over a string are generated and call this one.
+
+    /// <summary>Reads the colon or dash pairs, 12 contiguous hex digits or the Cisco form, in either case; <paramref name="provider"/> is not used.</summary>
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out MacAddress result)
     {
         result = default;
         s = s.Trim();
@@ -228,37 +205,6 @@ public readonly struct MacAddress :
         return true;
     }
 
-    public static bool TryParse(ReadOnlySpan<byte> utf8Text, out MacAddress result)
-    {
-        result = default;
-        if (utf8Text.Length > MaxParseLength) return false;
-        Span<char> chars = stackalloc char[utf8Text.Length];
-        for (int i = 0; i < utf8Text.Length; i++)
-        {
-            byte b = utf8Text[i];
-            if (b > 0x7F) return false;
-            chars[i] = (char)b;
-        }
-        return TryParse(chars, out result);
-    }
-
-    public static bool TryParse([NotNullWhen(true)] string? s, out MacAddress result) => TryParse(s.AsSpan(), out result);
-    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out MacAddress result) => TryParse(s, out result);
-    public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, out MacAddress result) => TryParse(utf8Text, out result);
-    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out MacAddress result) => TryParse(s.AsSpan(), out result);
-
-    public static MacAddress Parse(ReadOnlySpan<char> s, IFormatProvider? provider = null)
-        => TryParse(s, out MacAddress result) ? result : throw InvalidText(s.ToString());
-
-    public static MacAddress Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider = null)
-        => TryParse(utf8Text, out MacAddress result) ? result : throw InvalidText(System.Text.Encoding.UTF8.GetString(utf8Text));
-
-    public static MacAddress Parse(string s, IFormatProvider? provider = null)
-    {
-        ArgumentNullException.ThrowIfNull(s);
-        return TryParse(s.AsSpan(), out MacAddress result) ? result : throw InvalidText(s);
-    }
-
     // ── privacy (hand-written IClassifiedData, ⚑N16) ─────────────────────────────────────────────────────────────────────
 
     /// <summary>Personal data, category <c>identification</c>.</summary>
@@ -276,10 +222,8 @@ public readonly struct MacAddress :
 
     // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    private MacAddress(ulong value, bool _) => _value = value;
-
     /// <summary>For values already known to fit 48 bits (parsed or read from 6 bytes): skips the range check.</summary>
-    private static MacAddress FromValidated(ulong value) => new(value, false);
+    private static MacAddress FromValidated(ulong value) => new(value);
 
     private static ulong ReadValue(ReadOnlySpan<byte> sixBytes)
     {
@@ -325,42 +269,5 @@ public readonly struct MacAddress :
             value = (value << 4) | (uint)nibble;
         }
         return true;
-    }
-
-    private static FormatException InvalidText(string? text) => new($"'{text}' is not a valid MAC address.");
-}
-
-/// <summary>JSON: the <c>"C"</c> text as a string (also as a dictionary key). AOT-safe; declared on <see cref="MacAddress"/>.</summary>
-public sealed class MacAddressJsonConverter : JsonConverter<MacAddress>
-{
-    public override MacAddress Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType != JsonTokenType.String) throw new JsonException("Expected a JSON string for MacAddress.");
-        return ReadText(ref reader);
-    }
-
-    public override MacAddress ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        => ReadText(ref reader);
-
-    public override void Write(Utf8JsonWriter writer, MacAddress value, JsonSerializerOptions options)
-    {
-        Span<byte> buffer = stackalloc byte[MacAddress.MaxFormattedLength];
-        value.TryFormat(buffer, out int written);
-        writer.WriteStringValue(buffer[..written]);
-    }
-
-    public override void WriteAsPropertyName(Utf8JsonWriter writer, MacAddress value, JsonSerializerOptions options)
-    {
-        Span<byte> buffer = stackalloc byte[MacAddress.MaxFormattedLength];
-        value.TryFormat(buffer, out int written);
-        writer.WritePropertyName(buffer[..written]);
-    }
-
-    private static MacAddress ReadText(ref Utf8JsonReader reader)
-    {
-        if (!reader.HasValueSequence && !reader.ValueIsEscaped && MacAddress.TryParse(reader.ValueSpan, out MacAddress fast)) return fast;
-        return MacAddress.TryParse(reader.GetString(), out MacAddress result)
-            ? result
-            : throw new JsonException("Invalid MAC address.");
     }
 }

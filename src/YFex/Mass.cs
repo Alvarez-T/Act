@@ -44,20 +44,16 @@ public enum MassUnit
 /// </summary>
 [TypeConverter(typeof(MassTypeConverter))]
 [JsonConverter(typeof(MassJsonConverter))]
-public readonly record struct Mass :
+public readonly partial struct Mass :
+    IPrimitiveValue<Mass, decimal>,
     IComparable<Mass>,
     IComparable,
-    IFormattable,
-    IParsable<Mass>,
     IAdditionOperators<Mass, Mass, Mass>,
     ISubtractionOperators<Mass, Mass, Mass>,
     IMultiplyOperators<Mass, decimal, Mass>,
     IDivisionOperators<Mass, decimal, Mass>,
-    IComparisonOperators<Mass, Mass, bool>,
     IMinMaxValue<Mass>,
-    IAdditiveIdentity<Mass, Mass>,
-    IAmount<Mass>,
-    global::YFex.Diagnostics.ILogValue<Mass>
+    IAmount<Mass>
 {
     /// <summary>Logs as its raw value: no boxing and no formatting on the caller (YFex.Diagnostics).</summary>
     static void global::YFex.Diagnostics.ILogValue<Mass>.Write(in Mass value, ref global::YFex.Diagnostics.LogWriter writer, ushort field)
@@ -65,6 +61,9 @@ public readonly record struct Mass :
 
     /// <summary>Canonical scale (grams, 4 decimal places → 0.1&#160;mg resolution).</summary>
     public const int Scale = 4;
+
+    /// <summary>Rounds to <see cref="Scale"/> places, away from zero: every factory and operator goes through it.</summary>
+    static decimal IPrimitiveValue<Mass, decimal>.Normalize(decimal value) => Math.Round(value, Scale, MidpointRounding.AwayFromZero);
 
     // grams per unit (exact by definition for avoirdupois imperial units).
     private const decimal GPerMilligram = 0.001m;
@@ -75,25 +74,21 @@ public readonly record struct Mass :
     private const decimal GPerPound = 453.59237m;
     private const decimal GPerStone = 6350.29318m;
 
-    private readonly decimal _grams;
-    private Mass(decimal grams, bool _) => _grams = grams; // raw, no rounding (for bounds)
-    private Mass(decimal grams) => _grams = Math.Round(grams, Scale, MidpointRounding.AwayFromZero);
+    /// <summary>The canonical value in grams (<see cref="IPrimitiveValue{TSelf, T}.Value"/>).</summary>
+    public decimal Grams => Value;
 
-    /// <summary>The canonical value in grams.</summary>
-    public decimal Grams => _grams;
-
-    public bool IsZero => _grams == 0m;
-    public bool IsPositive => _grams > 0m;
-    public bool IsNegative => _grams < 0m;
-    public Mass Abs() => new(Math.Abs(_grams));
+    public bool IsZero => Value == 0m;
+    public bool IsPositive => Value > 0m;
+    public bool IsNegative => Value < 0m;
+    public Mass Abs() => From(Math.Abs(Value));
 
     // ── Unit-typed accessors ─────────────────────────────────────────────────
-    public decimal InMilligrams => _grams / GPerMilligram;
-    public decimal InKilograms => _grams / GPerKilogram;
-    public decimal InTonnes => _grams / GPerTonne;
-    public decimal InOunces => _grams / GPerOunce;
-    public decimal InPounds => _grams / GPerPound;
-    public decimal InStones => _grams / GPerStone;
+    public decimal InMilligrams => Value / GPerMilligram;
+    public decimal InKilograms => Value / GPerKilogram;
+    public decimal InTonnes => Value / GPerTonne;
+    public decimal InOunces => Value / GPerOunce;
+    public decimal InPounds => Value / GPerPound;
+    public decimal InStones => Value / GPerStone;
 
     private static decimal GramsPer(MassUnit unit) => unit switch
     {
@@ -108,62 +103,45 @@ public readonly record struct Mass :
     };
 
     /// <summary>The value expressed in <paramref name="unit"/>.</summary>
-    public decimal To(MassUnit unit) => _grams / GramsPer(unit);
+    public decimal To(MassUnit unit) => Value / GramsPer(unit);
 
     // ── Factories ────────────────────────────────────────────────────────────
-    public static Mass FromGrams(decimal value) => new(value);
-    public static Mass Milligrams(decimal value) => new(value * GPerMilligram);
-    public static Mass Kilograms(decimal value) => new(value * GPerKilogram);
-    public static Mass Tonnes(decimal value) => new(value * GPerTonne);
-    public static Mass Ounces(decimal value) => new(value * GPerOunce);
-    public static Mass Pounds(decimal value) => new(value * GPerPound);
-    public static Mass Stones(decimal value) => new(value * GPerStone);
+    public static Mass FromGrams(decimal value) => From(value);
+    public static Mass Milligrams(decimal value) => From(value * GPerMilligram);
+    public static Mass Kilograms(decimal value) => From(value * GPerKilogram);
+    public static Mass Tonnes(decimal value) => From(value * GPerTonne);
+    public static Mass Ounces(decimal value) => From(value * GPerOunce);
+    public static Mass Pounds(decimal value) => From(value * GPerPound);
+    public static Mass Stones(decimal value) => From(value * GPerStone);
 
     /// <summary>Creates a mass from a value in an arbitrary <paramref name="unit"/>.</summary>
-    public static Mass From(decimal value, MassUnit unit) => new(value * GramsPer(unit));
+    public static Mass From(decimal value, MassUnit unit) => From(value * GramsPer(unit));
 
     // ── Well-known values ────────────────────────────────────────────────────
     public static readonly Mass Zero = default;
-    public static Mass MinValue => new(decimal.MinValue, false);
-    public static Mass MaxValue => new(decimal.MaxValue, false);
+    public static Mass MinValue => new(decimal.MinValue);   // the generated constructor: raw, no rounding
+    public static Mass MaxValue => new(decimal.MaxValue);
     static Mass IMinMaxValue<Mass>.MinValue => MinValue;
     static Mass IMinMaxValue<Mass>.MaxValue => MaxValue;
-    static Mass IAdditiveIdentity<Mass, Mass>.AdditiveIdentity => Zero;
 
-    /// <summary>Raw type <c>"mass"</c> (decimal storage, grams).</summary>
+    /// <summary>Raw type <c>"mass"</c> (decimal storage, grams); <c>ToRaw</c> and <c>TryFromRaw</c> are generated.</summary>
     public static RawType RawType { get; } = RawType.Define<Mass>("mass", ValueKind.Decimal);
 
-    public RawValue ToRaw() => RawValue.Typed(RawType, _grams);
-
-    /// <summary>Reads Mass (plain numbers are grams).</summary>
-    public static bool TryFromRaw(in RawValue raw, out Mass value)
-    {
-        bool ok = raw.TryRead(RawType, out decimal d);
-        value = ok ? FromGrams(d) : default;
-        return ok;
-    }
-
     // ── Operators ────────────────────────────────────────────────────────────
-    public static Mass operator +(Mass a, Mass b) => new(a._grams + b._grams);
-    public static Mass operator -(Mass a, Mass b) => new(a._grams - b._grams);
-    public static Mass operator -(Mass a) => new(-a._grams);
-    public static Mass operator *(Mass a, decimal factor) => new(a._grams * factor);
-    public static Mass operator *(decimal factor, Mass a) => new(a._grams * factor);
-    public static Mass operator /(Mass a, decimal divisor) => new(a._grams / divisor);
+    public static Mass operator +(Mass a, Mass b) => From(a.Value + b.Value);
+    public static Mass operator -(Mass a, Mass b) => From(a.Value - b.Value);
+    public static Mass operator -(Mass a) => From(-a.Value);
+    public static Mass operator *(Mass a, decimal factor) => From(a.Value * factor);
+    public static Mass operator *(decimal factor, Mass a) => From(a.Value * factor);
+    public static Mass operator /(Mass a, decimal divisor) => From(a.Value / divisor);
     /// <summary>The dimensionless ratio between two masses.</summary>
-    public static decimal operator /(Mass a, Mass b) => a._grams / b._grams;
-
-    public static bool operator <(Mass a, Mass b) => a._grams < b._grams;
-    public static bool operator >(Mass a, Mass b) => a._grams > b._grams;
-    public static bool operator <=(Mass a, Mass b) => a._grams <= b._grams;
-    public static bool operator >=(Mass a, Mass b) => a._grams >= b._grams;
+    public static decimal operator /(Mass a, Mass b) => a.Value / b.Value;
 
     /// <summary>Implicit from a gram <see cref="decimal"/> (canonical unit).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static implicit operator Mass(decimal grams) => new(grams);
-    public static explicit operator decimal(Mass m) => m._grams;
+    public static implicit operator Mass(decimal grams) => From(grams);
+    public static explicit operator decimal(Mass m) => m.Value;
 
-    public int CompareTo(Mass other) => _grams.CompareTo(other._grams);
     public int CompareTo(object? obj) => obj is Mass m ? CompareTo(m) : 1;
 
     // ── Formatting ───────────────────────────────────────────────────────────
@@ -180,10 +158,28 @@ public readonly record struct Mass :
     {
         provider ??= CultureInfo.CurrentCulture;
         if (string.IsNullOrEmpty(format))
-            return _grams.ToString("0.####", provider) + " g";
+            return Value.ToString("0.####", provider) + " g";
 
         var unit = ParseUnit(format);
         return To(unit).ToString("0.####", provider) + " " + Suffix(unit);
+    }
+
+    /// <summary>The text of <see cref="ToString(string?, IFormatProvider?)"/> without allocating; the current culture when <paramref name="provider"/> is null.</summary>
+    /// <exception cref="FormatException"><paramref name="format"/> is not a unit token.</exception>
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
+    {
+        var unit = format.IsEmpty ? MassUnit.Gram : ParseUnit(format);
+        string suffix = Suffix(unit);
+        if (To(unit).TryFormat(destination, out int number, "0.####", provider ?? CultureInfo.CurrentCulture)
+            && destination.Length >= number + 1 + suffix.Length)
+        {
+            destination[number] = ' ';
+            suffix.CopyTo(destination[(number + 1)..]);
+            charsWritten = number + 1 + suffix.Length;
+            return true;
+        }
+        charsWritten = 0;
+        return false;
     }
 
     /// <summary>Invariant kilograms, trimmed — the DF-e XML wire form (e.g. "3.5").</summary>
@@ -216,19 +212,17 @@ public readonly record struct Mass :
     // ── Parsing ──────────────────────────────────────────────────────────────
     // Accepts a bare number (grams) or "<number> <unit>", e.g. "3.5 kg", "16oz".
 
+    // Parse(string), Parse(span) and the TryParse overloads without a provider or over a string are generated and call this one.
+
     public static bool IsValid([NotNullWhen(true)] string? s) => TryParse(s, out _);
 
-    public static Mass Parse(string s) => Parse(s, null);
-    public static Mass Parse(string s, IFormatProvider? provider)
-        => TryParse(s, provider, out var m) ? m : throw new FormatException($"\"{s}\" is not a valid mass.");
-
-    public static bool TryParse([NotNullWhen(true)] string? s, out Mass result) => TryParse(s, null, out result);
-    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Mass result)
+    /// <summary>Reads a bare number (grams) or a number and a unit token; the current culture when <paramref name="provider"/> is null, then the invariant one.</summary>
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Mass result)
     {
         result = default;
-        if (string.IsNullOrWhiteSpace(s)) return false;
+        var span = s.Trim();
+        if (span.IsEmpty) return false;
 
-        var span = s.AsSpan().Trim();
         // Split the trailing unit letters (if any) from the leading number.
         int split = span.Length;
         while (split > 0 && (char.IsLetter(span[split - 1]) || span[split - 1] == ' ')) split--;
@@ -250,8 +244,6 @@ public readonly record struct Mass :
         result = From(value, unit);
         return true;
     }
-
-    // record struct supplies value Equals/GetHashCode over _grams.
 }
 
 /// <summary>XAML/<see cref="TypeConverter"/> support for <see cref="Mass"/> ↔ string.</summary>

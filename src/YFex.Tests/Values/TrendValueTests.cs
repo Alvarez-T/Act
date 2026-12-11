@@ -58,7 +58,7 @@ public sealed class TrendValueTests
         brl.Direction.Should().Be(TrendDirection.Up);
         TrendValue.TryOf(new Money(120m, Currency.USD), new Money(100m), out var mixed).Should().BeFalse();
         mixed.Should().Be(default(TrendValue));
-        TrendValue.TryOf(new Quantity(3m), new Quantity(4m), out var units).Should().BeTrue();
+        TrendValue.TryOf(Quantity.From(3m), Quantity.From(4m), out var units).Should().BeTrue();
         units.Direction.Should().Be(TrendDirection.Down);
     }
 
