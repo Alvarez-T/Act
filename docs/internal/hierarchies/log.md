@@ -1,5 +1,11 @@
 # Hierarchies — storing, loading and querying trees across the ecosystem — Log
 
+## 2026-12-10 · HR-P2 · pushed
+
+- Built: HR-P2 code YFex.Data 8cc13e2 (with FL-P3 step 5 1702c13) and core + docs YFex 78ae44d pushed to origin/main
+- Commits: YFex.Data 8cc13e2; YFex 78ae44d (pushed with origin/main at 235d26f)
+- Next: HR-P3 (recursive CTE, closure), then HR-P4 (ITreeSource); HR-P6 waits on YFex.Persistence ⚑HR38 (ordered scan, batch write, batch get not built)
+
 ## 2026-12-10 · HR-P2 · built
 
 - Built: YFex.Data.Hierarchies (attributes, IHierarchyPathStorage + TextHierarchyPathStorage, HierarchyTable<TRow, TKey>: children pages, descendants, subtree, ancestors, level, BelowAsync, InsertAsync, AddAsync, MoveAsync, RemoveAsync, ReorderAsync, VerifyAsync; HierarchyWriteException, HierarchyVerifyResult); core IHierarchyWriter<TKey>; generator: [Hierarchy] rows get the parent FK, ix_<table>_children, ux_<table>_path, an OrdinalString(n, ascii) path, Tree (columns, SchemaSql, For) and a reader + shape, YFHR001–006; ColumnType.OrdinalString(n, ascii) (⚑HR49); tests/YFex.Data.Hierarchies.Tests; AOT smoke tree section; all uncommitted (steps 1–4 below)
