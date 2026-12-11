@@ -29,15 +29,15 @@ public enum Severity : byte { Info = 0, Warning = 1, Error = 2 }
 /// Conventions: built-ins are short ("required", "len", "range", "email", "pattern");
 /// module codes are prefixed ("br.document", "sale.discount.cap", "nfe.539", "stock.out").
 /// Always create from string literals / static readonly fields so no allocation happens per use.
-public readonly record struct RuleCode(string Value)
+/// A primitive value (primitive values ⚑VO17): the YFex.Values generator writes storage, From, equality, format, parse.
+public readonly partial struct RuleCode : IPrimitiveValue<RuleCode, string>, IValueObject
 {
-    public static implicit operator RuleCode(string value) => new(value);
-    public override string ToString() => Value;
+    public static implicit operator RuleCode(string? value) => value is null ? default : From(value);
 }
 
 /// Compile-time field identifier inside ONE type, emitted by the generator as consts
 /// (e.g. CreateCustomer.FieldIds.Name = 0). Used as dictionary-free keys in ValidationBag.
-public readonly record struct FieldId(ushort Value);
+public readonly partial struct FieldId : IPrimitiveValue<FieldId, ushort>;   // FieldId.From(CreateCustomer.FieldIds.Name)
 ```
 
 ### 1.1 `ValueKind` / `RawValue` — **[YFex core]** (shared with Composer, Capabilities, Persistence…)

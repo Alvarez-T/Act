@@ -117,8 +117,8 @@ terminals decide at the same time.
 // ✍ App declares budget keys (plain constants, no attributes — like permission ids)
 public static class FarmaAllowances
 {
-    public static readonly AllowanceKey ConvenioCredito = new("convenio.credito");            // per agreement customer
-    public static readonly AllowanceKey DescontoOffline = new("desconto.aprovado.offline");   // total approved discount per site per day
+    public static readonly AllowanceKey ConvenioCredito = AllowanceKey.From("convenio.credito");            // per agreement customer
+    public static readonly AllowanceKey DescontoOffline = AllowanceKey.From("desconto.aprovado.offline");   // total approved discount per site per day
 }
 
 // (sketch) YFex.Offline — what central signs (BundleKind.Allowance)

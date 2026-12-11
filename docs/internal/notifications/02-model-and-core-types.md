@@ -100,7 +100,7 @@ Per destination, **Notifications** keeps the preferences whatever the source: pr
 
 ```csharp
 // (sketch)
-public readonly record struct NotificationKey(string Value);    // app-declared, e.g. "jobs.instance.failed", "logging.incident.opened"
+public readonly partial struct NotificationKey : IPrimitiveValue<NotificationKey, string>;  // app-declared, e.g. "jobs.instance.failed", "logging.incident.opened"
 public enum NotificationPurpose : byte { Transactional = 0, Operational = 1, Marketing = 2 }   // ⚑N7: only Marketing needs consent
 
 public sealed record NotificationRequest<TData>(

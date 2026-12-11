@@ -85,7 +85,7 @@ public sealed partial class FirstRunViewModel(IInstallationEnrollment enrollment
     [StateCommand]
     async Task EnrollAsync(CancellationToken cancellationToken)
     {
-        EnrollmentResult result = await enrollment.EnrollAsync(new EnrollmentCode(Code), displayName: "CAIXA-02", cancellationToken);
+        EnrollmentResult result = await enrollment.EnrollAsync(EnrollmentCode.From(Code), displayName: "CAIXA-02", cancellationToken);
         Message = result switch
         {
             EnrollmentSucceeded enrolled  => $"Instalado como {enrolled.Identity.DisplayName} em {enrolled.Identity.Scope}",

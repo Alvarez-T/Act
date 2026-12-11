@@ -238,7 +238,7 @@ Inventory 2026-12-09 over every `YFex*` repository (tests and samples left out);
 
 | Group | Fit | Examples |
 |---|---|---|
-| Single value, infrastructure | moves when touched (⚑VO17) | core `KeyId`, `InstallationId`, `Currency`, `OperationId`, `Quantity`, `Length`, `Mass`, `Temperature`, `MacAddress`; Authentication ids and names; Authorization `Role`, `PolicyName`, `ClaimType`; EventSourcing ids; Data `SqlIdentifier`, `SchemaVersionNumber`; Licensing, Notifications, Orchestration, Audit, Backup ids; Rules `ApprovalMessageName`; Validation `RuleCode` |
+| Single value, infrastructure | moved in one sweep, VO-P8 (⚑VO17); per-type outcome and the types that stay in the log 2026-12-10 VO-P8 | core `KeyId`, `InstallationId`, `Currency`, `OperationId`, `Quantity`, `Length`, `Mass`, `Temperature`, `MacAddress`; Authentication ids and names; Authorization `Role`, `PolicyName`, `ClaimType`; EventSourcing ids; Data `SqlIdentifier`, `SchemaVersionNumber`; Licensing, Notifications, Orchestration, Audit, Backup ids; Rules `ApprovalMessageName`; Validation `RuleCode` |
 | Single value, generated already | implement the marker (⚑VO19) | Devices' 13 device values (`UsbVendorId`, `ComPortNumber`, `SerialSettings`, `DeviceInstanceId`…) |
 | Single value, domain | follow-up (⚑VO18) | Farma `CustomerId` (Vogen), Fiscal codes (`Cfop`, `Ncm`, `ChaveNFe`…), Domain `Cep`, `City`, `CompanyName`, Payment `PaymentId` |
 | Two values | by hand, implements the marker when a column needs it | `Percentual` (⚑VO16), `EmailAddress`, `PhoneNumber`, `TenancyPath`, `MessageKey`, `JobKey` (text plus a cached index: rule 2 of ⚑DS35) |
